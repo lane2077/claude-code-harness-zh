@@ -1,32 +1,32 @@
 #!/bin/bash
 # show-failures.sh
-# StopFailure ログの集計サマリーを表示
+# 显示 StopFailure 日志的汇总摘要
 #
-# stop-failures.jsonl を読み込み、エラーコード別集計・直近5件・推奨アクションを出力。
-# harness-sync --show-failures から呼び出される。スタンドアロンでも実行可能。
+# 读取 stop-failures.jsonl，输出按错误码聚合的统计、最近 5 条记录和建议动作。
+# 可由 harness-sync --show-failures 调用，也可以独立运行。
 #
 # Usage: bash scripts/show-failures.sh [--days N] [--json]
-#   --days N  集計対象の日数（デフォルト: 30）
-#   --json    JSON 形式で出力（パイプライン用）
+#   --days N  统计的天数范围（默认：30）
+#   --json    以 JSON 格式输出（供流水线使用）
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# path-utils.sh の読み込み
+# 读取 path-utils.sh
 if [ -f "${SCRIPT_DIR}/path-utils.sh" ]; then
   source "${SCRIPT_DIR}/path-utils.sh"
 fi
 
-# プロジェクトルートを検出
+# 检测项目根目录
 if declare -F detect_project_root > /dev/null 2>&1; then
   PROJECT_ROOT="${PROJECT_ROOT:-$(detect_project_root 2>/dev/null || pwd)}"
 else
   PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
 fi
 
-# ステートディレクトリ（CLAUDE_PLUGIN_DATA 対応）
+# 状态目录（支持 CLAUDE_PLUGIN_DATA）
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   _project_hash="$(printf '%s' "${PROJECT_ROOT}" | { shasum -a 256 2>/dev/null || sha256sum 2>/dev/null || echo "default  -"; } | cut -c1-12)"
   [ -z "${_project_hash}" ] && _project_hash="default"
@@ -36,7 +36,7 @@ else
 fi
 LOG_FILE="${STATE_DIR}/stop-failures.jsonl"
 
-# === 引数パース ===
+# === 参数解析 ===
 DAYS=30
 JSON_OUTPUT=false
 
@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --days)
       if [ $# -lt 2 ] || ! [[ ${2} =~ ^[0-9]+$ ]]; then
-        echo "エラー: --days には正の整数を指定してください" >&2
+        echo "错误: --days 需要指定正整数" >&2
         exit 1
       fi
       DAYS="$2"; shift 2 ;;
@@ -53,31 +53,31 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# === ログファイル存在チェック ===
+# === 检查日志文件是否存在 ===
 if [ ! -f "${LOG_FILE}" ] || [ ! -s "${LOG_FILE}" ]; then
   if [ "${JSON_OUTPUT}" = true ]; then
     echo '{"total":0,"entries":[],"summary":"No StopFailure events recorded."}'
   else
-    echo "StopFailure ログがありません（${LOG_FILE}）"
+    echo "没有 StopFailure 日志（${LOG_FILE}）"
     echo ""
-    echo "これは良いニュースです — API エラーによるセッション停止失敗が発生していません。"
+    echo "这是个好消息：尚未发生因 API 错误导致的会话停止失败。"
   fi
   exit 0
 fi
 
-# === jq が必要 ===
+# === 需要 jq ===
 if ! command -v jq > /dev/null 2>&1; then
-  # jq なしの場合は行数だけ表示
+  # 没有 jq 时仅显示行数
   LINE_COUNT=$(wc -l < "${LOG_FILE}" | tr -d ' ')
-  echo "StopFailure ログ: ${LINE_COUNT} 件（詳細表示には jq が必要です）"
-  echo "ログファイル: ${LOG_FILE}"
+  echo "StopFailure 日志: ${LINE_COUNT} 条（查看详情需要 jq）"
+  echo "日志文件: ${LOG_FILE}"
   exit 0
 fi
 
-# === 集計 ===
+# === 汇总统计 ===
 CUTOFF_DATE=$(date -u -v-${DAYS}d +"%Y-%m-%dT" 2>/dev/null || date -u -d "${DAYS} days ago" +"%Y-%m-%dT" 2>/dev/null || echo "")
 
-# 全件 or 期間フィルタ
+# 全量或按时间范围过滤
 if [ -n "${CUTOFF_DATE}" ]; then
   FILTERED=$(jq -c "select(.timestamp >= \"${CUTOFF_DATE}\")" "${LOG_FILE}" 2>/dev/null || cat "${LOG_FILE}")
 else
@@ -90,22 +90,22 @@ if [ "${TOTAL}" -eq 0 ]; then
   if [ "${JSON_OUTPUT}" = true ]; then
     echo '{"total":0,"entries":[],"summary":"No events in the specified period."}'
   else
-    echo "直近 ${DAYS} 日間の StopFailure イベント: 0 件"
+    echo "最近 ${DAYS} 天内的 StopFailure 事件: 0 条"
   fi
   exit 0
 fi
 
-# エラーコード別集計
+# 按错误码统计
 COUNT_429=$(echo "${FILTERED}" | jq -r 'select(.error_code == "429") | .error_code' 2>/dev/null | wc -l | tr -d ' ')
 COUNT_401=$(echo "${FILTERED}" | jq -r 'select(.error_code == "401") | .error_code' 2>/dev/null | wc -l | tr -d ' ')
 COUNT_500=$(echo "${FILTERED}" | jq -r 'select(.error_code == "500") | .error_code' 2>/dev/null | wc -l | tr -d ' ')
 COUNT_OTHER=$(( TOTAL - COUNT_429 - COUNT_401 - COUNT_500 ))
 [ "${COUNT_OTHER}" -lt 0 ] && COUNT_OTHER=0
 
-# 直近 5 件
+# 最近 5 条
 RECENT=$(echo "${FILTERED}" | tail -5 | jq -r '[.timestamp, .error_code, .session_id, .message] | join(" | ")' 2>/dev/null || echo "(parse error)")
 
-# === 出力 ===
+# === 输出 ===
 if [ "${JSON_OUTPUT}" = true ]; then
   jq -nc \
     --argjson total "${TOTAL}" \
@@ -120,31 +120,31 @@ if [ "${JSON_OUTPUT}" = true ]; then
       by_code: { "429": $c429, "401": $c401, "500": $c500, other: $cother }
     }'
 else
-  echo "StopFailure サマリー（直近 ${DAYS} 日）"
+  echo "StopFailure 摘要（最近 ${DAYS} 天）"
   echo "========================================"
   echo ""
   echo "合計: ${TOTAL} 件"
   echo ""
-  echo "エラー分布:"
-  [ "${COUNT_429}" -gt 0 ] && echo "  429 (Rate Limit): ${COUNT_429} 回"
-  [ "${COUNT_401}" -gt 0 ] && echo "  401 (Auth):       ${COUNT_401} 回"
-  [ "${COUNT_500}" -gt 0 ] && echo "  500 (Server):     ${COUNT_500} 回"
-  [ "${COUNT_OTHER}" -gt 0 ] && echo "  その他:           ${COUNT_OTHER} 回"
-  [ "${TOTAL}" -eq 0 ] && echo "  （イベントなし）"
+  echo "错误分布:"
+  [ "${COUNT_429}" -gt 0 ] && echo "  429 (Rate Limit): ${COUNT_429} 次"
+  [ "${COUNT_401}" -gt 0 ] && echo "  401 (Auth):       ${COUNT_401} 次"
+  [ "${COUNT_500}" -gt 0 ] && echo "  500 (Server):     ${COUNT_500} 次"
+  [ "${COUNT_OTHER}" -gt 0 ] && echo "  其他:             ${COUNT_OTHER} 次"
+  [ "${TOTAL}" -eq 0 ] && echo "  （无事件）"
   echo ""
-  echo "直近 5 件:"
+  echo "最近 5 条:"
   echo "${RECENT}" | while IFS= read -r line; do
     [ -n "${line}" ] && echo "  ${line}"
   done
   echo ""
 
-  # 推奨アクション
+  # 建议动作
   if [ "${COUNT_429}" -ge 5 ]; then
-    echo "推奨: 429 エラーが多発しています。Breezing の並列 Worker 数を削減してください。"
+    echo "建议: 429 错误频发，请减少 Breezing 的并行 Worker 数量。"
   elif [ "${COUNT_429}" -ge 1 ]; then
-    echo "情報: 429 エラーが ${COUNT_429} 回発生しています。頻発するなら Worker 数の調整を検討してください。"
+    echo "提示: 已发生 ${COUNT_429} 次 429 错误。如继续频发，请考虑调整 Worker 数量。"
   fi
   if [ "${COUNT_401}" -ge 1 ]; then
-    echo "推奨: 認証エラーが発生しています。claude auth login で認証を更新してください。"
+    echo "建议: 出现认证错误，请用 claude auth login 更新认证。"
   fi
 fi

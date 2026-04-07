@@ -12,14 +12,14 @@ cat > "${TMP_DIR}/Plans.md" <<'EOF'
 
 | Task | 内容 | DoD | Depends | Status |
 |------|------|-----|---------|--------|
-| 29.1.1 | team mode を定義する | opt-in 条件が明記されている | - | cc:TODO |
-| 29.1.2 | issue payload の dry-run を作る | Plans.md から task が抽出できる | 29.1.1 | cc:TODO |
+| 29.1.1 | 定义 team mode | 明确写出 opt-in 条件 | - | cc:TODO |
+| 29.1.2 | 生成 issue payload 的 dry-run | 能从 Plans.md 中抽取任务 | 29.1.1 | cc:TODO |
 
-## Phase 29.3: 軽量 brief と machine-readable manifest
+## Phase 29.3: 轻量 brief 与 machine-readable manifest
 
 | Task | 内容 | DoD | Depends | Status |
 |------|------|-----|---------|--------|
-| 29.3.1 | design brief を付ける | UI brief のテンプレがある | - | cc:TODO |
+| 29.3.1 | 添加 design brief | 提供 UI brief 模板 | - | cc:TODO |
 EOF
 
 JSON_OUTPUT="${TMP_DIR}/bridge.json"
@@ -42,6 +42,6 @@ MARKDOWN_OUTPUT="${TMP_DIR}/bridge.md"
 
 grep -q "Plans.md issue bridge dry-run" "${MARKDOWN_OUTPUT}"
 grep -q "Team mode: enabled" "${MARKDOWN_OUTPUT}"
-grep -q "29.1.2 issue payload の dry-run を作る" "${MARKDOWN_OUTPUT}"
+grep -q "29.1.2 生成 issue payload 的 dry-run" "${MARKDOWN_OUTPUT}"
 
 echo "test-plans-issue-bridge: ok"

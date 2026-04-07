@@ -1,93 +1,94 @@
 ---
 name: notebookLM
-description: "NotebookLM用YAMLやスライドを生成。ドキュメント職人の腕の見せ所。Use when user mentions NotebookLM, YAML, slides, or presentations. Do NOT load for: implementation work, code fixes, reviews, or deployments."
+description: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
 description-en: "Generate NotebookLM YAML and slides. Document craftsman shows skill. Use when user mentions NotebookLM, YAML, slides, or presentations. Do NOT load for: implementation work, code fixes, reviews, or deployments."
-description-ja: "NotebookLM用YAMLやスライドを生成。ドキュメント職人の腕の見せ所。Use when user mentions NotebookLM, YAML, slides, or presentations. Do NOT load for: implementation work, code fixes, reviews, or deployments."
+description-zh: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
+description-ja: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
 allowed-tools: ["Read", "Write", "Edit"]
 argument-hint: "[yaml|slides]"
 ---
 
 # NotebookLM Skill
 
-ドキュメント生成を担当するスキル群です。
+这是一组负责文档生成的技能。
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
 | **NotebookLM YAML** | See [references/notebooklm-yaml.md](${CLAUDE_SKILL_DIR}/references/notebooklm-yaml.md) |
-| **スライド YAML** | See [references/notebooklm-slides.md](${CLAUDE_SKILL_DIR}/references/notebooklm-slides.md) |
+| **幻灯片 YAML** | See [references/notebooklm-slides.md](${CLAUDE_SKILL_DIR}/references/notebooklm-slides.md) |
 
-## 実行手順
+## 执行步骤
 
-1. ユーザーのリクエストを分類
-2. 上記の「機能詳細」から適切な参照ファイルを読む
-3. その内容に従って生成
+1. 对用户请求进行分类
+2. 从上面的“功能详情”中读取合适的参考文件
+3. 按参考内容生成
 
 ---
 
-## 🔧 PDF ページ範囲読み取り（Claude Code 2.1.49+）
+## 🔧 PDF 页范围读取（Claude Code 2.1.49+）
 
-大型 PDF を効率的に扱うための機能です。
+这是一个用于高效处理大型 PDF 的功能。
 
-### ページ範囲指定で読み取り
+### 按页范围读取
 
 ```javascript
-// ページ範囲指定で読み取り
+// 读取指定页范围
 Read({ file_path: "docs/spec.pdf", pages: "1-10" })
 
-// 目次だけ確認
+// 只查看目录
 Read({ file_path: "docs/manual.pdf", pages: "1-3" })
 
-// 特定のセクションのみ
+// 只读特定章节
 Read({ file_path: "docs/api-reference.pdf", pages: "25-45" })
 ```
 
-### ユースケース別の推奨アプローチ
+### 按使用场景推荐的读取方式
 
-| ケース | 推奨読み取り方法 | 理由 |
+| 场景 | 推荐读取方式 | 理由 |
 |--------|----------------|------|
-| **100ページ超のPDF** | 目次(1-3) → 関連章のみ | トークン消費を最小化 |
-| **仕様書レビュー** | セクション単位で範囲指定 | 必要な部分のみ精読 |
-| **APIドキュメント** | エンドポイント一覧(目次)から開始 | 全体構造を把握してから詳細へ |
-| **学術論文** | Abstract + 結論 → 本文 | 要点を先に把握 |
-| **技術マニュアル** | 目次 + トラブルシューティング章 | 実用的な部分を優先 |
+| **100 页以上的 PDF** | 先读目录(1-3) → 再读相关章节 | 最小化 token 消耗 |
+| **规格书评审** | 按章节范围读取 | 只精读必要部分 |
+| **API 文档** | 从端点目录开始 | 先掌握整体结构再读细节 |
+| **学术论文** | Abstract + 结论 → 正文 | 先抓住重点 |
+| **技术手册** | 目录 + 故障排查章节 | 优先读实用部分 |
 
-### NotebookLM YAML 生成時の活用例
+### 生成 NotebookLM YAML 时的使用示例
 
 ```markdown
-大型PDF（300ページの技術仕様書）からYAMLを生成する場合：
+例如从大型 PDF（300 页技术规格书）生成 YAML：
 
-1. **目次を読む**（1-5ページ）
+1. **先读目录**（1-5 页）
    Read({ file_path: "spec.pdf", pages: "1-5" })
-   → 章立てを把握
+   → 理解章节结构
 
-2. **各章の冒頭を読む**（各章の最初の2ページ）
-   Read({ file_path: "spec.pdf", pages: "10-11" })  // 第1章
-   Read({ file_path: "spec.pdf", pages: "45-46" })  // 第2章
-   → 各章の概要を把握
+2. **读取各章开头**（每章前 2 页）
+   Read({ file_path: "spec.pdf", pages: "10-11" })  // 第 1 章
+   Read({ file_path: "spec.pdf", pages: "45-46" })  // 第 2 章
+   → 掌握各章概要
 
-3. **重要セクションを精読**
-   Read({ file_path: "spec.pdf", pages: "78-95" })  // APIリファレンス
-   → 詳細な内容を抽出
+3. **精读关键章节**
+   Read({ file_path: "spec.pdf", pages: "78-95" })  // API Reference
+   → 提取详细内容
 
-この方法で、300ページすべてを読むことなく効率的にYAMLを生成できます。
+通过这种方式，不需要把 300 页全部读完，也能高效生成 YAML。
 ```
 
-### ベストプラクティス
+### 最佳实践
 
-| 原則 | 説明 |
+| 原则 | 说明 |
 |------|------|
-| **段階的読み込み** | 目次 → 概要 → 詳細の順に読む |
-| **関連ページのみ** | タスクに必要なページだけ指定 |
-| **トークン節約** | 全ページ読み込みは最終手段 |
-| **構造理解優先** | 目次で全体像を把握してから詳細へ |
+| **分阶段读取** | 按“目录 → 概要 → 细节”的顺序读取 |
+| **只读相关页** | 只指定任务需要的页面 |
+| **节省 token** | 全页通读是最后手段 |
+| **先理解结构** | 先通过目录掌握全貌，再读细节 |
 
-### 従来の方法との比較
+### 与传统做法的比较
 
-| 方法 | トークン消費 | 処理時間 | 精度 |
+| 方法 | token 消耗 | 处理时间 | 精度 |
 |------|------------|---------|------|
-| **全ページ読み込み**（300ページ） | ~150,000 | 長い | 高 |
-| **ページ範囲指定**（必要な30ページ） | ~15,000 | 短い | 高 |
+| **整份读取**（300 页） | ~150,000 | 长 | 高 |
+| **按范围读取**（所需 30 页） | ~15,000 | 短 | 高 |
 
-→ **90%のトークン削減と処理時間短縮が可能**
+→ **可以减少约 90% token 消耗并缩短处理时间**

@@ -1,37 +1,38 @@
 /**
- * lifecycle.ts — セッションライフサイクル管理
+ * lifecycle.ts — Session lifecycle management
  *
- * 旧セッション系スキル（session / session-init / session-control /
- * session-state / session-memory）のロジックを吸収。
- * セッション開始・終了・状態遷移を一元管理する。
+ * Consolidates the old session-related skills
+ * (session / session-init / session-control /
+ * session-state / session-memory).
+ * Centralizes session startup, shutdown, and state transitions.
  */
 
 import type { SessionState, SessionMode, Signal } from "../types.js";
 
 // ============================================================
-// セッション実行状態（内部 enum 相当）
+// Session runtime state (internal enum-like type)
 // ============================================================
 
-/** セッションの実行フェーズ */
+/** Runtime phase of a session. */
 export type SessionPhase = "active" | "paused" | "completed" | "failed";
 
-/** セッションコンテキスト */
+/** Session context. */
 export interface SessionContext {
   sessionId: string;
   startedAt: Date;
   phase: SessionPhase;
   state: SessionState;
-  /** 直近の agent-trace エントリ */
+  /** Most recent agent-trace entries. */
   recentFiles: string[];
 }
 
 // ============================================================
-// セッション開始（session-init 相当）
+// Session initialization (equivalent to session-init)
 // ============================================================
 
 /**
- * セッション開始処理。
- * 環境チェック・タスク状況把握・引き継ぎ確認を行う。
+ * Initialize a session.
+ * Handles environment checks, task status inspection, and handoff readiness.
  */
 export function initSession(opts: {
   sessionId: string;
@@ -55,10 +56,10 @@ export function initSession(opts: {
 }
 
 // ============================================================
-// セッション状態遷移（session-state / session-control 相当）
+// Session state transitions (equivalent to session-state / session-control)
 // ============================================================
 
-/** 許可された状態遷移マップ */
+/** Allowed state transition map. */
 const VALID_TRANSITIONS: Record<SessionPhase, SessionPhase[]> = {
   active: ["paused", "completed", "failed"],
   paused: ["active", "completed", "failed"],
@@ -67,8 +68,8 @@ const VALID_TRANSITIONS: Record<SessionPhase, SessionPhase[]> = {
 };
 
 /**
- * セッションフェーズを遷移させる。
- * 不正な遷移の場合は Error をスロー。
+ * Transition a session phase.
+ * Throws an error if the transition is invalid.
  */
 export function transitionSession(
   ctx: SessionContext,
@@ -84,20 +85,20 @@ export function transitionSession(
 }
 
 // ============================================================
-// セッション終了処理（session-memory 相当）
+// Session finalization (equivalent to session-memory)
 // ============================================================
 
-/** セッション終了時のサマリー */
+/** Summary emitted when a session finishes. */
 export interface SessionSummary {
   sessionId: string;
-  duration: number; // ミリ秒
+  duration: number; // milliseconds
   finalPhase: SessionPhase;
   signals: Signal[];
 }
 
 /**
- * セッション終了処理。
- * 完了・失敗いずれの場合も呼び出す。
+ * Finalize a session.
+ * Called for both successful and failed runs.
  */
 export function finalizeSession(
   ctx: SessionContext,
@@ -113,12 +114,12 @@ export function finalizeSession(
 }
 
 // ============================================================
-// セッションフォーク（session-control の --fork 相当）
+// Session fork (equivalent to session-control --fork)
 // ============================================================
 
 /**
- * 現在のセッションコンテキストをフォークする。
- * 新しいセッション ID を割り当てた独立したコピーを返す。
+ * Fork the current session context.
+ * Returns an isolated copy with a newly assigned session ID.
  */
 export function forkSession(
   parent: SessionContext,
@@ -140,10 +141,10 @@ export function forkSession(
 }
 
 // ============================================================
-// セッション再開（session-control の --resume 相当）
+// Session resume (equivalent to session-control --resume)
 // ============================================================
 
-/** セッション再開用の最小情報 */
+/** Minimal data required to resume a session. */
 export interface ResumeInfo {
   sessionId: string;
   projectRoot: string;
@@ -152,8 +153,8 @@ export interface ResumeInfo {
 }
 
 /**
- * 過去セッションを再開する。
- * lastPhase が completed / failed の場合は新規セッションとして扱う。
+ * Resume a previous session.
+ * If `lastPhase` is completed or failed, treat it as a new resumed session.
  */
 export function resumeSession(info: ResumeInfo): SessionContext {
   const isResumable =

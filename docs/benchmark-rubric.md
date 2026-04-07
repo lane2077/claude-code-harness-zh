@@ -1,16 +1,16 @@
 # Benchmark Rubric
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-この文書は `claude-code-harness` と他ツールを比較するときの再実行可能な rubric です。
-README の印象ではなく、静的証拠と実行証拠を分けて採点します。
+这份文档是用于比较 `claude-code-harness` 与其他工具的可重复执行 rubric。
+它不依赖 README 的“印象分”，而是区分静态证据和执行证据来评分。
 
 ## Evidence Classes
 
-| Class | 例 | 使いどころ |
+| Class | 示例 | 适用场景 |
 |------|----|-----------|
-| Static evidence | README, repo tree, hooks 定義, tests, docs, package metadata | 仕組みの有無、設計の明確さ、配布導線の比較 |
-| Executed evidence | test run, smoke run, benchmark logs, evidence pack, CI artifact | 主張が再現できるか、guardrail が実際に効くかの比較 |
+| Static evidence | README, repo tree, hooks 定义, tests, docs, package metadata | 判断机制是否存在、设计是否清晰、分发路径是否明确 |
+| Executed evidence | test run, smoke run, benchmark logs, evidence pack, CI artifact | 判断主张是否可复现、guardrail 是否真实生效 |
 
 ## Scoring Axes
 
@@ -22,26 +22,26 @@ README の印象ではなく、静的証拠と実行証拠を分けて採点し�
 | Scope discipline and maintainability | 15 | distribution boundary, compatibility story, residue management |
 | Positioning and adoption proof | 15 | public narrative, stars/users, reproducible showcase, differentiation |
 
-合計: 100 点
+总分：100 分
 
 ## Review Flow
 
-1. Static evidence を集める
-2. Executed evidence が必要な claim を列挙する
-3. 実行できた claim と、未実行で保留の claim を分ける
-4. 各 axis を採点し、証拠の種別を明記する
-5. 「設計は強いが未実証」「市場は強いが runtime enforcement は薄い」など、強みと弱みを別々に書く
+1. 收集 Static evidence
+2. 列出哪些 claim 需要 Executed evidence 才能成立
+3. 区分“已经执行验证的 claim”和“尚未执行、暂时保留的 claim”
+4. 对每个 axis 打分，并写明证据类型
+5. 把强项和弱项拆开写，例如“设计很强但未实证”“市场很强但 runtime enforcement 较弱”
 
 ## Required Output Format
 
-比較レポートは最低でも次を含める。
+比较报告至少应包含以下内容。
 
-- 比較日時
-- 対象リポジトリ / バージョン / commit or default branch snapshot
-- 実行したコマンド一覧
-- Static evidence と Executed evidence の区分
-- 軸ごとの点数
-- 再現しきれなかった項目
+- 比较时间
+- 目标仓库 / 版本 / commit 或 default branch snapshot
+- 执行过的命令列表
+- Static evidence 与 Executed evidence 的区分
+- 各维度分数
+- 未能完整复现的项目
 
 ## Reusable Template
 
@@ -76,10 +76,10 @@ README の印象ではなく、静的証拠と実行証拠を分けて採点し�
 
 ## Unverified or blocked items
 
-- なし
+- 无
 
 ## Harness-specific Notes
 
-- `/harness-work all` のような強い claim は、`docs/evidence/work-all.md` の実行証拠が揃ってから高得点化する
-- `commands/` や `mcp-server/` のような残置物は減点対象ではなく、**説明が曖昧なときだけ減点**する
-- README の主張とテスト/CI/配布境界が噛み合っていない場合は `Onboarding and operator clarity` を下げる
+- 像 `/harness-work all` 这类强 claim，只有在 `docs/evidence/work-all.md` 的执行证据补齐后才应给高分
+- `commands/` 或 `mcp-server/` 这类残留物本身不是扣分项，**只有在说明模糊时才扣分**
+- 如果 README 的主张与测试 / CI / 分发边界不一致，应降低 `Onboarding and operator clarity`

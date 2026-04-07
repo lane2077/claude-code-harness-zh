@@ -1,6 +1,6 @@
 # Sync Project Specs Reference
 
-**作業完了後に「Plans.md ちゃんと更新されてるかな？」と不安な時に実行します。**
+**当你在完成工作后担心“Plans.md 到底有没有更新好？”时，就执行这个参考流程。**
 
 ## When to Use
 

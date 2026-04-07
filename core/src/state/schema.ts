@@ -1,23 +1,23 @@
 /**
  * core/src/state/schema.ts
- * Harness v3 SQLite テーブル定義
+ * SQLite table definitions for Harness v3
  *
- * better-sqlite3 を使用して、セッション状態・エージェント間シグナル・
- * タスク失敗イベントを単一の SQLite ファイルで管理する。
+ * Uses better-sqlite3 to store session state, inter-agent signals,
+ * and task failure events in a single SQLite database file.
  */
 
 // ============================================================
-// テーブル作成 DDL
+// Table creation DDL
 // ============================================================
 
 /**
- * sessions テーブル
- * - session_id: Claude Code が発行するセッション識別子
+ * sessions table
+ * - session_id: session identifier issued by Claude Code
  * - mode: normal | work | codex | breezing
- * - project_root: セッションが紐付くプロジェクトルート
- * - started_at: セッション開始時刻（Unix タイムスタンプ秒）
- * - ended_at: セッション終了時刻（NULL = アクティブ）
- * - context_json: 任意の追加情報（JSON テキスト）
+ * - project_root: project root associated with the session
+ * - started_at: session start time (Unix timestamp in seconds)
+ * - ended_at: session end time (NULL = active)
+ * - context_json: optional extra context (JSON text)
  */
 export const CREATE_SESSIONS = `
   CREATE TABLE IF NOT EXISTS sessions (
@@ -31,14 +31,14 @@ export const CREATE_SESSIONS = `
 ` as const;
 
 /**
- * signals テーブル
- * - id: 自動採番 PK
- * - type: シグナル種別（SignalType）
- * - from_session_id: 送信元セッション
- * - to_session_id: 宛先セッション（NULL = ブロードキャスト）
- * - payload_json: ペイロード（JSON テキスト）
- * - sent_at: 送信時刻（Unix タイムスタンプ秒）
- * - consumed: 受信済みフラグ
+ * signals table
+ * - id: auto-increment primary key
+ * - type: signal type (SignalType)
+ * - from_session_id: source session
+ * - to_session_id: target session (NULL = broadcast)
+ * - payload_json: payload (JSON text)
+ * - sent_at: sent time (Unix timestamp in seconds)
+ * - consumed: consumed flag
  */
 export const CREATE_SIGNALS = `
   CREATE TABLE IF NOT EXISTS signals (
@@ -53,15 +53,15 @@ export const CREATE_SIGNALS = `
 ` as const;
 
 /**
- * task_failures テーブル
- * - id: 自動採番 PK
- * - task_id: 失敗したタスクの識別子
- * - session_id: タスクを実行していたセッション（外部参照）
+ * task_failures table
+ * - id: auto-increment primary key
+ * - task_id: identifier of the failed task
+ * - session_id: session that ran the task (foreign reference)
  * - severity: warning | error | critical
- * - message: 失敗の説明
- * - detail: スタックトレース等の詳細情報（NULL 可）
- * - failed_at: 失敗時刻（Unix タイムスタンプ秒）
- * - attempt: 試行回数（1 始まり）
+ * - message: failure description
+ * - detail: detailed information such as a stack trace (nullable)
+ * - failed_at: failure time (Unix timestamp in seconds)
+ * - attempt: attempt count (starting at 1)
  */
 export const CREATE_TASK_FAILURES = `
   CREATE TABLE IF NOT EXISTS task_failures (
@@ -77,13 +77,13 @@ export const CREATE_TASK_FAILURES = `
 ` as const;
 
 /**
- * work_states テーブル
- * - work-active.json の後継。work/codex/breezing モードの状態を管理
- * - session_id: 紐付くセッション ID
- * - codex_mode: codex モードフラグ
- * - bypass_rm_rf: rm -rf ガードバイパスフラグ
- * - bypass_git_push: git push ガードバイパスフラグ
- * - expires_at: 有効期限（24 時間後の Unix タイムスタンプ秒）
+ * work_states table
+ * - Successor to work-active.json, used to track work/codex/breezing state
+ * - session_id: linked session ID
+ * - codex_mode: codex mode flag
+ * - bypass_rm_rf: rm -rf guard bypass flag
+ * - bypass_git_push: git push guard bypass flag
+ * - expires_at: expiration time (Unix timestamp in seconds, 24 hours later)
  */
 export const CREATE_WORK_STATES = `
   CREATE TABLE IF NOT EXISTS work_states (
@@ -97,7 +97,7 @@ export const CREATE_WORK_STATES = `
 ` as const;
 
 // ============================================================
-// インデックス
+// Indexes
 // ============================================================
 
 export const CREATE_INDEXES = [
@@ -112,7 +112,7 @@ export const CREATE_INDEXES = [
 ] as const;
 
 // ============================================================
-// スキーマバージョン管理
+// Schema version management
 // ============================================================
 
 export const SCHEMA_VERSION = 1;
@@ -125,10 +125,10 @@ export const CREATE_SCHEMA_META = `
 ` as const;
 
 // ============================================================
-// エクスポート: 初期化時に実行する DDL リスト
+// Ordered DDL list used during initialization
 // ============================================================
 
-/** DB 初期化時に順番に実行する DDL の配列 */
+/** Ordered DDL statements executed during DB initialization. */
 export const ALL_DDL: readonly string[] = [
   CREATE_SCHEMA_META,
   CREATE_SESSIONS,

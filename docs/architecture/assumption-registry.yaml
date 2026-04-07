@@ -4,35 +4,35 @@ entries:
   - id: independent-review-before-complete
     component: harness-work
     kind: workflow-contract
-    assumption: "実装した本人は、自分の変更の抜け漏れを安定して見つけきれない。"
-    model_limit_addressed: "自己評価バイアス"
-    retirement_signal: "単独モデル実行でも、独立レビューありと同等の不具合検出率を複数ラウンドで維持できる。"
-    validation: "Solo と Breezing の defect escape rate を比較する。"
+    assumption: "实现者本人无法稳定地发现自己改动中的遗漏与缺陷。"
+    model_limit_addressed: "自我评估偏差"
+    retirement_signal: "即使只运行单模型，也能在多个回合中保持与独立评审相当的缺陷发现率。"
+    validation: "比较 Solo 与 Breezing 的 defect escape rate。"
   - id: sprint-contract-before-worker
     component: sprint-contract
     kind: artifact
-    assumption: "Plans.md の DoD だけでは成功条件が粗く、実装とレビューが別の基準で動きやすい。"
-    model_limit_addressed: "ゴールの解像度不足"
-    retirement_signal: "DoD だけでも contract ありと同等の再作業率に下がる。"
-    validation: "contract あり/なしで修正ループ回数を比較する。"
+    assumption: "仅靠 Plans.md 里的 DoD，成功条件仍然过粗，实现与评审容易按不同标准推进。"
+    model_limit_addressed: "目标分辨率不足"
+    retirement_signal: "即使只有 DoD，返工率也能下降到与引入 contract 时相同的水平。"
+    validation: "比较有无 contract 时的修复循环次数。"
   - id: structured-handoff-artifact
     component: context-reset
     kind: state-transfer
-    assumption: "長時間実行では、要約だけの引き継ぎでは次の行動と失敗理由が抜ける。"
-    model_limit_addressed: "context anxiety と handoff 劣化"
-    retirement_signal: "compaction 後の resume でも未完了率と再説明コストが増えない。"
-    validation: "resume 後の first-action latency と handoff 不足件数を追う。"
+    assumption: "在长时间运行中，仅靠摘要式交接会丢失下一步动作与失败原因。"
+    model_limit_addressed: "context anxiety 与 handoff 劣化"
+    retirement_signal: "即使在 compaction 后 resume，未完成率和重新解释成本也不会上升。"
+    validation: "跟踪 resume 之后的 first-action latency 与 handoff 不足次数。"
   - id: runtime-review-profile
     component: reviewer-profile-runtime
     kind: evaluator
-    assumption: "静的レビューだけでは、実行すると壊れる変更を十分に捕まえられない。"
-    model_limit_addressed: "静的解析の見逃し"
-    retirement_signal: "runtime 実行なしでも defect escape rate が十分低い。"
-    validation: "runtime profile 実行有無でテスト起因の見逃し件数を比較する。"
+    assumption: "仅靠静态评审，无法充分捕获那些一运行就会坏掉的改动。"
+    model_limit_addressed: "静态分析漏检"
+    retirement_signal: "即使不做 runtime 执行，defect escape rate 也足够低。"
+    validation: "比较是否执行 runtime profile 时，由测试相关问题导致的漏检数量。"
   - id: browser-review-profile
     component: reviewer-profile-browser
     kind: evaluator
-    assumption: "ユーザー画面の崩れや操作不良は、コード差分だけでは判断しにくい。"
-    model_limit_addressed: "視覚・操作品質の盲点"
-    retirement_signal: "静的 + runtime だけで UI バグの流出率が許容範囲に収まる。"
-    validation: "browser evaluator 導入前後で UI 不具合の後追い件数を測る。"
+    assumption: "用户界面的错位和交互异常，仅靠代码 diff 很难判断。"
+    model_limit_addressed: "视觉与交互质量盲区"
+    retirement_signal: "仅靠静态 + runtime 就能把 UI bug 泄漏率压到可接受范围内。"
+    validation: "测量引入 browser evaluator 前后，UI 缺陷事后追查的数量。"

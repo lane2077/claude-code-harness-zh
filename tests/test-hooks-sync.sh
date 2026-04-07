@@ -1,25 +1,25 @@
 #!/bin/bash
 # test-hooks-sync.sh
-# hooks/hooks.json と .claude-plugin/hooks.json の同期を検証
+# 验证 hooks/hooks.json 与 .claude-plugin/hooks.json 是否保持同步
 #
-# TDD: Phase 7 テストケース
+# TDD: Phase 7 测试用例
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# テスト結果カウンター
+# 测试结果计数器
 TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# カラー出力
+# 颜色输出
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'
 
-# テスト関数
+# 测试辅助函数
 run_test() {
   local test_name="$1"
   local test_func="$2"
@@ -37,7 +37,7 @@ run_test() {
 }
 
 # ==================================================
-# Test 1: 両方のファイルが存在するか
+# Test 1: 两个文件是否都存在
 # ==================================================
 test_both_files_exist() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -57,7 +57,7 @@ test_both_files_exist() {
 }
 
 # ==================================================
-# Test 2: 両ファイルの内容が同一か
+# Test 2: 两个文件的内容是否一致
 # ==================================================
 test_files_identical() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -73,7 +73,7 @@ test_files_identical() {
 }
 
 # ==================================================
-# Test 3: JSON が有効か
+# Test 3: JSON 是否有效
 # ==================================================
 test_valid_json() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -93,7 +93,7 @@ test_valid_json() {
 }
 
 # ==================================================
-# Test 4: 必須フックイベントが存在するか
+# Test 4: 是否包含必需的 hook 事件
 # ==================================================
 test_required_hook_events() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -116,13 +116,13 @@ test_required_hook_events() {
 }
 
 # ==================================================
-# Test 5: 禁止パターン (type: "prompt" の不正使用) がないか
+# Test 5: 是否不存在被禁止的模式（非法使用 type: "prompt"）
 # ==================================================
 test_no_forbidden_prompt_usage() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
 
-  # PreToolUse, PostToolUse, UserPromptSubmit で prompt 型は禁止
-  # (セキュリティ上の理由 - D13)
+  # 禁止在 PreToolUse、PostToolUse、UserPromptSubmit 中使用 prompt 类型
+  # （出于安全原因 - D13）
   local forbidden_events=("PreToolUse" "PostToolUse" "UserPromptSubmit")
   local violations=""
 
@@ -142,29 +142,29 @@ test_no_forbidden_prompt_usage() {
 }
 
 # ==================================================
-# メイン実行
+# 主执行流程
 # ==================================================
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo " Hooks 同期テスト"
+echo " Hooks 同步测试"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# jq が利用可能か確認
+# 检查 jq 是否可用
 if ! command -v jq &> /dev/null; then
   echo -e "${RED}Error: jq is required but not installed${NC}"
   exit 1
 fi
 
-run_test "両方の hooks.json が存在する" test_both_files_exist
-run_test "hooks.json の内容が同一" test_files_identical
-run_test "JSON が有効" test_valid_json
-run_test "必須フックイベントが存在" test_required_hook_events
-run_test "禁止された prompt 使用がない" test_no_forbidden_prompt_usage
+run_test "两个 hooks.json 都存在" test_both_files_exist
+run_test "hooks.json 内容一致" test_files_identical
+run_test "JSON 有效" test_valid_json
+run_test "存在必需 hook 事件" test_required_hook_events
+run_test "不存在被禁止的 prompt 用法" test_no_forbidden_prompt_usage
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo " テスト結果: $TESTS_PASSED/$TESTS_RUN passed"
+echo " 测试结果: $TESTS_PASSED/$TESTS_RUN passed"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 

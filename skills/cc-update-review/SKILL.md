@@ -1,7 +1,8 @@
 ---
 name: cc-update-review
-description: "CC アプデ統合の品質ガードレール。Feature Table 追加時に「書いただけ」を検出し、実装案を強制出力。Use when reviewing CC update integration PRs. Do NOT load for: implementation work, standard reviews, setup."
+description: "用于 CC 更新集成的质量护栏。会检测只改 Feature Table 文档却没有落实现的情况，并强制要求给出实现方案。仅供内部使用。"
 description-en: "Quality guardrail for CC update integration. Detects doc-only Feature Table additions and requires implementation proposals. Internal use only."
+description-zh: "用于 CC 更新集成的质量护栏。会检测只改 Feature Table 文档却没有落实现的情况，并强制要求给出实现方案。仅供内部使用。"
 description-ja: "CC アプデ統合の品質ガードレール。Feature Table 追加時に「書いただけ」を検出し、実装案を強制出力。内部専用。"
 user-invocable: false
 allowed-tools: ["Read", "Grep", "Glob"]

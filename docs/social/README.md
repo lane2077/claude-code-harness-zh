@@ -1,39 +1,39 @@
 # Social Content
 
-このディレクトリは、X などの外向き発信用コンテンツの正本を置く場所です。
+这个目录用于存放面向外部发布内容（如 X）的正本。
 
-## 置くもの
+## 放什么
 
-- 投稿文
-- スレッド原稿
-- 画像生成プロンプト
-- alt テキスト
-- 投稿メモ
+- 发文正文
+- 线程草稿
+- 图片生成提示词
+- alt 文本
+- 发文备注
 
-補足:
-- `x-article` の生成途中 package は `out/social/<slug>/` にまとまる
-- その中には `article.md`、画像、品質レポート、API 応答が入る
-- `docs/social/` は公開用に昇格させた正本を置く場所として使う
+补充说明：
+- `x-article` 生成过程中的 package 会统一放在 `out/social/<slug>/`
+- 其中会包含 `article.md`、图片、质量报告和 API 响应
+- `docs/social/` 用来存放已提升为公开正本的内容
 
-## 置かないもの
+## 不放什么
 
-- 生成済み画像
-- 候補レンダリング
-- 比較用の派生画像
-- 一時出力
+- 已生成的图片
+- 候选渲染图
+- 用于比较的派生图
+- 临时输出
 
-それらは `out/social/` に置きます。
+这些内容应放在 `out/social/`。
 
-`out/x-post/` や `out/x-promo/` などの旧ディレクトリは互換のため残っていますが、新しい social 系成果物は `out/social/` を優先します。
+`out/x-post/`、`out/x-promo/` 等旧目录会为了兼容继续保留，但新的 social 类产物应优先写入 `out/social/`。
 
-## 命名ルール
+## 命名规则
 
-- 更新紹介: `claude-code-<version>-harness-update.md`
-- 一般告知: `harness-<topic>-x-post.md`
-- 連番よりもテーマ名優先
+- 更新介绍：`claude-code-<version>-harness-update.md`
+- 一般公告：`harness-<topic>-x-post.md`
+- 优先使用主题名，而不是流水号
 
-## 運用ルール
+## 运营规则
 
-- 投稿前に文面を直すなら、このディレクトリの原稿を更新する
-- 画像生成後の成果物だけ `out/social/` に追加する
-- 迷ったら `docs/content-layout.md` を正本ルールとして参照する
+- 如果发文前需要改文案，就直接改这个目录下的正本
+- 生成图片后的产物只追加到 `out/social/`
+- 如果拿不准，就以 `docs/content-layout.md` 作为正本规则

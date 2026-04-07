@@ -40,14 +40,15 @@ else
 fi
 
 detect_lang() {
-  # Default to Japanese for this harness (can be overridden).
+  # Default to Simplified Chinese for this harness (can be overridden).
+  # - CLAUDE_CODE_HARNESS_LANG=zh で简体中文
   # - CLAUDE_CODE_HARNESS_LANG=en で英語
-  # - CLAUDE_CODE_HARNESS_LANG=ja で日本語
+  # - CLAUDE_CODE_HARNESS_LANG=ja で日本語（互換モード）
   if [ -n "${CLAUDE_CODE_HARNESS_LANG:-}" ]; then
     echo "${CLAUDE_CODE_HARNESS_LANG}"
     return 0
   fi
-  echo "ja"
+  echo "zh"
 }
 
 LANG_CODE="$(detect_lang)"

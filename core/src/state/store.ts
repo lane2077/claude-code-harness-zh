@@ -1,10 +1,11 @@
 /**
  * core/src/state/store.ts
- * Harness v3 SQLite ストア
+ * Harness v3 SQLite store
  *
- * better-sqlite3 を使って sessions / signals / task_failures / work_states
- * テーブルを操作するラッパークラス。
- * 同期 API（better-sqlite3 の特性）を活用し、単純で堅牢な実装とする。
+ * Wrapper around better-sqlite3 for operating on the
+ * sessions / signals / task_failures / work_states tables.
+ * Uses the synchronous API exposed by better-sqlite3 to keep
+ * the implementation simple and robust.
  */
 
 import { createRequire } from "node:module";
@@ -12,18 +13,18 @@ import { ALL_DDL, SCHEMA_VERSION, CREATE_SCHEMA_META } from "./schema.js";
 import type { Signal, SessionState, TaskFailure } from "../types.js";
 import type DatabaseConstructor from "better-sqlite3";
 
-// ESM から CommonJS ネイティブアドオンを読み込む標準パターン
+// Standard pattern for loading a CommonJS native addon from ESM.
 const require = createRequire(import.meta.url);
 const Database = require("better-sqlite3") as typeof DatabaseConstructor;
 
 // ============================================================
-// 型定義
+// Type definitions
 // ============================================================
 
-/** better-sqlite3 の Database インスタンス型 */
+/** Database instance type from better-sqlite3. */
 type BetterSqliteDB = InstanceType<typeof Database>;
 
-/** work_states レコードの行型 */
+/** Row shape for records in `work_states`. */
 interface WorkStateRow {
   session_id: string;
   codex_mode: number;
@@ -32,7 +33,7 @@ interface WorkStateRow {
   expires_at: number;
 }
 
-/** sessions レコードの行型 */
+/** Row shape for records in `sessions`. */
 interface SessionRow {
   session_id: string;
   mode: string;
@@ -43,7 +44,7 @@ interface SessionRow {
 }
 
 // ============================================================
-// HarnessStore クラス
+// HarnessStore class
 // ============================================================
 
 export class HarnessStore {
@@ -51,14 +52,14 @@ export class HarnessStore {
 
   constructor(dbPath: string) {
     this.db = new Database(dbPath);
-    // WAL モードで並列読み取りを改善
+    // Improve concurrent reads with WAL mode.
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("foreign_keys = ON");
     this.initSchema();
   }
 
   // ============================================================
-  // スキーマ初期化
+  // Schema initialization
   // ============================================================
 
   private initSchema(): void {
@@ -69,7 +70,7 @@ export class HarnessStore {
       .get();
 
     if (versionRow === undefined) {
-      // 初回: 全 DDL を実行してバージョンを記録
+      // First run: execute the full DDL set and record the schema version.
       for (const ddl of ALL_DDL) {
         this.db.exec(ddl);
       }
@@ -77,14 +78,14 @@ export class HarnessStore {
         .prepare("INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('version', ?)")
         .run(String(SCHEMA_VERSION));
     }
-    // マイグレーションは将来の migration.ts で担当
+    // Future schema migrations are handled in migration.ts.
   }
 
   // ============================================================
-  // セッション管理
+  // Session management
   // ============================================================
 
-  /** セッションを登録または更新する */
+  /** Insert or update a session record. */
   upsertSession(session: SessionState): void {
     const startedAt = Math.floor(new Date(session.started_at).getTime() / 1000);
     const contextJson = JSON.stringify(session.context ?? {});
@@ -107,7 +108,7 @@ export class HarnessStore {
       );
   }
 
-  /** セッションを終了済みにする */
+  /** Mark a session as finished. */
   endSession(sessionId: string): void {
     const endedAt = Math.floor(Date.now() / 1000);
     this.db
@@ -117,7 +118,7 @@ export class HarnessStore {
       .run(endedAt, sessionId);
   }
 
-  /** セッション情報を取得する */
+  /** Get session information. */
   getSession(sessionId: string): SessionState | null {
     const row = this.db
       .prepare<[string], SessionRow>(
@@ -137,10 +138,10 @@ export class HarnessStore {
   }
 
   // ============================================================
-  // シグナル管理
+  // Signal management
   // ============================================================
 
-  /** シグナルを送信する */
+  /** Send a signal. */
   sendSignal(signal: Omit<Signal, "timestamp">): number {
     const sentAt = Math.floor(Date.now() / 1000);
     const payloadJson = JSON.stringify(signal.payload);
@@ -161,7 +162,7 @@ export class HarnessStore {
     return result.lastInsertRowid as number;
   }
 
-  /** 未消費のシグナルを受信する（宛先 = sessionId またはブロードキャスト） */
+  /** Receive unread signals for a session or broadcast channel. */
   receiveSignals(sessionId: string): Signal[] {
     const rows = this.db
       .prepare<
@@ -185,7 +186,7 @@ export class HarnessStore {
 
     if (rows.length === 0) return [];
 
-    // 消費済みにマーク
+    // Mark retrieved signals as consumed.
     const ids = rows.map((r) => r.id);
     const placeholders = ids.map(() => "?").join(",");
     this.db
@@ -207,10 +208,10 @@ export class HarnessStore {
   }
 
   // ============================================================
-  // タスク失敗管理
+  // Task failure management
   // ============================================================
 
-  /** タスク失敗を記録する */
+  /** Record a task failure. */
   recordFailure(
     failure: Omit<TaskFailure, "timestamp">,
     sessionId: string
@@ -235,7 +236,7 @@ export class HarnessStore {
     return result.lastInsertRowid as number;
   }
 
-  /** タスクの失敗履歴を取得する */
+  /** Get the recorded failure history for a task. */
   getFailures(taskId: string): TaskFailure[] {
     const rows = this.db
       .prepare<
@@ -272,7 +273,7 @@ export class HarnessStore {
   // work_states 管理
   // ============================================================
 
-  /** work/codex モードを登録する（TTL 24 時間） */
+  /** Register a work/codex mode state with a 24-hour TTL. */
   setWorkState(
     sessionId: string,
     options: {
@@ -302,7 +303,7 @@ export class HarnessStore {
       );
   }
 
-  /** 有効な work_state を取得する（期限切れは null） */
+  /** Get an active work_state. Returns null if it has expired. */
   getWorkState(sessionId: string): {
     codexMode: boolean;
     bypassRmRf: boolean;
@@ -324,7 +325,7 @@ export class HarnessStore {
     };
   }
 
-  /** 期限切れの work_states を削除する */
+  /** Delete expired work_states records. */
   cleanExpiredWorkStates(): number {
     const now = Math.floor(Date.now() / 1000);
     const result = this.db
@@ -334,10 +335,10 @@ export class HarnessStore {
   }
 
   // ============================================================
-  // schema_meta キー/バリュー管理
+  // schema_meta key/value management
   // ============================================================
 
-  /** schema_meta テーブルから値を取得する（存在しない場合は null） */
+  /** Read a value from schema_meta. Returns null if the key is missing. */
   getMeta(key: string): string | null {
     const row = this.db
       .prepare<[string], { value: string }>("SELECT value FROM schema_meta WHERE key = ?")
@@ -345,7 +346,7 @@ export class HarnessStore {
     return row?.value ?? null;
   }
 
-  /** schema_meta テーブルに値を保存する（upsert） */
+  /** Persist a value into schema_meta using upsert semantics. */
   setMeta(key: string, value: string): void {
     this.db
       .prepare<[string, string]>(
@@ -356,7 +357,7 @@ export class HarnessStore {
   }
 
   // ============================================================
-  // クローズ
+  // Close
   // ============================================================
 
   close(): void {

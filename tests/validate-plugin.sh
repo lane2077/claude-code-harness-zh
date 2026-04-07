@@ -1,6 +1,6 @@
 #!/bin/bash
-# VibeCoder向けプラグイン検証テスト
-# このスクリプトは、claude-code-harnessが正しく構成されているかを検証します
+# 面向 VibeCoder 的插件验证测试
+# 这个脚本用于验证 claude-code-harness 的结构是否正确
 
 set -u
 set -o pipefail
@@ -9,11 +9,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(dirname "$SCRIPT_DIR")"
 
 echo "=========================================="
-echo "Claude harness - プラグイン検証テスト"
+echo "Claude harness - 插件验证测试"
 echo "=========================================="
 echo ""
 
-# カラー出力
+# 颜色输出
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
@@ -23,7 +23,7 @@ PASS_COUNT=0
 FAIL_COUNT=0
 WARN_COUNT=0
 
-# テスト結果を記録
+# 记录测试结果
 pass_test() {
     echo -e "${GREEN}✓${NC} $1"
     PASS_COUNT=$((PASS_COUNT + 1))
@@ -64,7 +64,7 @@ PY
 
 has_frontmatter_description() {
     local file="$1"
-    # frontmatter があり、その中に description: があるか
+    # 检查是否存在 frontmatter，且其中包含 description:
     awk '
       NR==1 { if ($0 != "---") exit 1 }
       NR>1 && $0=="---" { exit 2 }  # end of frontmatter without description
@@ -73,83 +73,83 @@ has_frontmatter_description() {
     ' "$file"
 }
 
-echo "1. プラグイン構造の検証"
+echo "1. 插件结构验证"
 echo "----------------------------------------"
 
-# plugin.jsonの存在確認
+# 检查 plugin.json 是否存在
 if [ -f "$PLUGIN_ROOT/.claude-plugin/plugin.json" ]; then
-    pass_test "plugin.json が存在します"
+    pass_test "plugin.json 存在"
 else
-    fail_test "plugin.json が見つかりません"
+    fail_test "未找到 plugin.json"
     exit 1
 fi
 
-# plugin.jsonの妥当性チェック
+# 检查 plugin.json 是否合法
 if json_is_valid "$PLUGIN_ROOT/.claude-plugin/plugin.json"; then
-    pass_test "plugin.json は有効なJSONです"
+    pass_test "plugin.json 是合法 JSON"
 else
-    fail_test "plugin.json が不正なJSONです"
+    fail_test "plugin.json 不是合法 JSON"
     exit 1
 fi
 
-# 必須フィールドの確認
+# 检查必需字段
 REQUIRED_FIELDS=("name" "version" "description" "author")
 for field in "${REQUIRED_FIELDS[@]}"; do
     if json_has_key "$PLUGIN_ROOT/.claude-plugin/plugin.json" "$field"; then
-        pass_test "plugin.json に $field フィールドがあります"
+        pass_test "plugin.json 包含 $field 字段"
     else
-        fail_test "plugin.json に $field フィールドがありません"
+        fail_test "plugin.json 缺少 $field 字段"
     fi
 done
 
 echo ""
-echo "2. コマンドの検証（レガシー）"
+echo "2. 命令验证（兼容旧结构）"
 echo "----------------------------------------"
 
-# v2.17.0 以降: コマンドは Skills に移行済み
-# commands/ ディレクトリが存在する場合のみ検証（後方互換性）
+# 自 v2.17.0 起：命令已迁移到 Skills
+# 仅在 commands/ 目录存在时才验证（为兼容旧结构）
 if [ -d "$PLUGIN_ROOT/commands" ]; then
     CMD_COUNT=$(find "$PLUGIN_ROOT/commands" -name "*.md" -type f | wc -l | tr -d ' ')
-    pass_test "commands/ に ${CMD_COUNT} 個のコマンドファイルがあります（レガシー）"
+    pass_test "commands/ 中存在 ${CMD_COUNT} 个命令文件（兼容保留）"
 
-    # サブディレクトリ構造を表示
+    # 显示子目录结构
     for subdir in "$PLUGIN_ROOT/commands"/*/; do
         if [ -d "$subdir" ]; then
             subdir_name=$(basename "$subdir")
             subdir_count=$(find "$subdir" -name "*.md" -type f | wc -l | tr -d ' ')
             if [ "$subdir_count" -gt 0 ]; then
-                pass_test "  └─ ${subdir_name}/ に ${subdir_count} 個のコマンド"
+                pass_test "  └─ ${subdir_name}/ 中有 ${subdir_count} 个命令"
             else
-                warn_test "  └─ ${subdir_name}/ は空です（コマンドファイルがありません）"
+                warn_test "  └─ ${subdir_name}/ 为空（没有命令文件）"
             fi
         fi
     done
 
-    # frontmatter description の存在確認（SlashCommand tool / /help の発見性向上）
+    # 检查 frontmatter 中是否存在 description（提升 SlashCommand / /help 可发现性）
     MISSING_DESC=0
     while IFS= read -r cmd_file; do
         if has_frontmatter_description "$cmd_file"; then
             pass_test "frontmatter description: $(basename "$cmd_file")"
         else
-            warn_test "frontmatter description が見つかりません: $(basename "$cmd_file")"
+            warn_test "未找到 frontmatter description: $(basename "$cmd_file")"
             MISSING_DESC=$((MISSING_DESC + 1))
         fi
     done < <(find "$PLUGIN_ROOT/commands" -name "*.md" -type f | sort)
 else
-    # v2.17.0+: Skills に移行済みのため、commands/ は不要
-    pass_test "commands/ は Skills に移行済み（v2.17.0+）"
+    # 自 v2.17.0 起已迁移到 Skills，因此 commands/ 非必需
+    pass_test "commands/ 已迁移到 Skills（v2.17.0+）"
 fi
 
 echo ""
-echo "3. スキルの検証"
+echo "3. 技能验证"
 echo "----------------------------------------"
 
-# スキルディレクトリの存在
+# 检查技能目录是否存在
 if [ -d "$PLUGIN_ROOT/skills" ]; then
     SKILL_COUNT=$(find "$PLUGIN_ROOT/skills" -name "SKILL.md" | wc -l)
-    pass_test "$SKILL_COUNT 個のスキルが定義されています"
+    pass_test "已定义 $SKILL_COUNT 个技能"
     
-    # スキルのフロントマター確認（サンプル）
+    # 检查技能 frontmatter（抽样）
     SKILLS_WITH_DESCRIPTION=0
     SKILLS_WITH_ALLOWED_TOOLS=0
     
@@ -163,41 +163,40 @@ if [ -d "$PLUGIN_ROOT/skills" ]; then
     done
     
     if [ $SKILL_COUNT -gt 0 ]; then
-        pass_test "スキルファイルが適切に配置されています"
+        pass_test "技能文件已正确放置"
     fi
 else
-    warn_test "skills ディレクトリが見つかりません"
+    warn_test "未找到 skills 目录"
 fi
 
 echo ""
-echo "4. エージェントの検証"
+echo "4. Agent 验证"
 echo "----------------------------------------"
 
 if [ -d "$PLUGIN_ROOT/agents" ]; then
     AGENT_COUNT=$(find "$PLUGIN_ROOT/agents" -name "*.md" | wc -l)
     if [ $AGENT_COUNT -gt 0 ]; then
-        pass_test "$AGENT_COUNT 個のエージェントが定義されています"
+        pass_test "已定义 $AGENT_COUNT 个 agent"
     else
-        warn_test "エージェントが定義されていません"
+        warn_test "未定义任何 agent"
     fi
 else
-    warn_test "agents ディレクトリが見つかりません"
+    warn_test "未找到 agents 目录"
 fi
 
 echo ""
-echo "5. フックの検証"
+echo "5. Hooks 验证"
 echo "----------------------------------------"
 
 if [ -f "$PLUGIN_ROOT/hooks/hooks.json" ]; then
     if json_is_valid "$PLUGIN_ROOT/hooks/hooks.json"; then
-        pass_test "hooks.json は有効なJSONです"
-        
-        pass_test "hooks.json が読み込めます"
+        pass_test "hooks.json 是合法 JSON"
+        pass_test "hooks.json 可正常读取"
     else
-        fail_test "hooks.json が不正なJSONです"
+        fail_test "hooks.json 不是合法 JSON"
     fi
 else
-    warn_test "hooks.json が見つかりません"
+    warn_test "未找到 hooks.json"
 fi
 
 POST_TOOL_FAILURE="$PLUGIN_ROOT/scripts/hook-handlers/post-tool-failure.sh"
@@ -212,9 +211,9 @@ if [ -f "$POST_TOOL_FAILURE" ]; then
     target_after="$(cat "$target_file" 2>/dev/null || true)"
 
     if [ "$hook_output" = "{}" ] && [ "$target_after" = "SAFE" ]; then
-        pass_test "post-tool-failure.sh は symlink state file を上書きしません"
+        pass_test "post-tool-failure.sh 不会覆盖 symlink state file"
     else
-        fail_test "post-tool-failure.sh の symlink 防御が不足しています"
+        fail_test "post-tool-failure.sh 的 symlink 防护不足"
     fi
 
     rm -rf "$tmp_dir"
@@ -231,122 +230,122 @@ MEMORY_WRAPPERS=(
 )
 for wrapper in "${MEMORY_WRAPPERS[@]}"; do
     if [ -f "$wrapper" ]; then
-        pass_test "memory wrapper が存在します: $(basename "$wrapper")"
+        pass_test "memory wrapper 存在: $(basename "$wrapper")"
     else
-        fail_test "memory wrapper が見つかりません: $wrapper"
+        fail_test "未找到 memory wrapper: $wrapper"
     fi
 done
 
 if bash "$PLUGIN_ROOT/tests/test-memory-hook-wiring.sh" >/dev/null 2>&1; then
-    pass_test "memory hook wiring が有効です"
+    pass_test "memory hook wiring 有效"
 else
-    fail_test "memory hook wiring の整合が崩れています"
+    fail_test "memory hook wiring 一致性已损坏"
 fi
 
 if bash "$PLUGIN_ROOT/tests/test-sync-plugin-cache.sh" >/dev/null 2>&1; then
-    pass_test "sync-plugin-cache が memory wrapper を配布キャッシュへ同期できます"
+    pass_test "sync-plugin-cache 可以把 memory wrapper 同步到分发缓存"
 else
-    fail_test "sync-plugin-cache が memory wrapper を配布キャッシュへ同期できません"
+    fail_test "sync-plugin-cache 无法把 memory wrapper 同步到分发缓存"
 fi
 
 if bash "$PLUGIN_ROOT/tests/test-runtime-reactive-hooks.sh" >/dev/null 2>&1; then
-    pass_test "reactive hook runtime (TaskCreated/FileChanged/CwdChanged) が動作します"
+    pass_test "reactive hook runtime（TaskCreated/FileChanged/CwdChanged）工作正常"
 else
-    fail_test "reactive hook runtime (TaskCreated/FileChanged/CwdChanged) に問題があります"
+    fail_test "reactive hook runtime（TaskCreated/FileChanged/CwdChanged）存在问题"
 fi
 
 if bash "$PLUGIN_ROOT/tests/test-claude-upstream-integration.sh" >/dev/null 2>&1; then
-    pass_test "Claude Code 2.1.80-2.1.86 の統合ポイントが配線されています"
+    pass_test "Claude Code 2.1.80-2.1.86 的集成点已正确接线"
 else
-    fail_test "Claude Code 2.1.80-2.1.86 の統合ポイントに欠落があります"
+    fail_test "Claude Code 2.1.80-2.1.86 的集成点存在缺失"
 fi
 
 echo ""
-echo "6. スクリプトの検証"
+echo "6. 脚本验证"
 echo "----------------------------------------"
 
 if [ -d "$PLUGIN_ROOT/scripts" ]; then
     SCRIPT_COUNT=$(find "$PLUGIN_ROOT/scripts" -name "*.sh" -type f | wc -l)
     if [ $SCRIPT_COUNT -gt 0 ]; then
-        pass_test "$SCRIPT_COUNT 個のスクリプトが存在します"
+        pass_test "存在 $SCRIPT_COUNT 个脚本"
         
-        # 実行権限の確認（GNU/BSD 両対応: -perm -111 を使用）
+        # 检查执行权限（GNU/BSD 通用：使用 -perm -111）
         EXECUTABLE_COUNT=$(find "$PLUGIN_ROOT/scripts" -name "*.sh" -type f -perm -111 | wc -l | tr -d ' ')
         if [ $EXECUTABLE_COUNT -eq $SCRIPT_COUNT ]; then
-            pass_test "全てのスクリプトに実行権限があります"
+            pass_test "所有脚本都具有执行权限"
         else
-            warn_test "一部のスクリプトに実行権限がありません ($EXECUTABLE_COUNT/$SCRIPT_COUNT)"
+            warn_test "部分脚本缺少执行权限 ($EXECUTABLE_COUNT/$SCRIPT_COUNT)"
         fi
     else
-        warn_test "スクリプトが見つかりません"
+        warn_test "未找到脚本"
     fi
 else
-    warn_test "scripts ディレクトリが見つかりません"
+    warn_test "未找到 scripts 目录"
 fi
 
 echo ""
-echo "7. ドキュメントの検証"
+echo "7. 文档验证"
 echo "----------------------------------------"
 
 if [ -f "$PLUGIN_ROOT/README.md" ]; then
     README_SIZE=$(wc -c < "$PLUGIN_ROOT/README.md")
     if [ $README_SIZE -gt 1000 ]; then
-        pass_test "README.md が存在します (${README_SIZE} bytes)"
+        pass_test "README.md 存在 (${README_SIZE} bytes)"
     else
-        warn_test "README.md が簡潔すぎます (${README_SIZE} bytes)"
+        warn_test "README.md 过于简短 (${README_SIZE} bytes)"
     fi
 else
-    fail_test "README.md が見つかりません"
+    fail_test "未找到 README.md"
 fi
 
 if [ -f "$PLUGIN_ROOT/IMPLEMENTATION_GUIDE.md" ]; then
-    pass_test "IMPLEMENTATION_GUIDE.md が存在します"
+    pass_test "IMPLEMENTATION_GUIDE.md 存在"
 else
-    warn_test "IMPLEMENTATION_GUIDE.md が見つかりません（推奨）"
+    warn_test "未找到 IMPLEMENTATION_GUIDE.md（推荐补充）"
 fi
 
 echo ""
-echo "7. Claude Code プラグイン検証（v2.1.77+）"
+echo "7. Claude Code 插件验证（v2.1.77+）"
 echo "----------------------------------------"
 
-# claude コマンドが利用可能な場合のみ実行
+# 仅在 claude 命令可用时执行
 if command -v claude > /dev/null 2>&1; then
-    # サブコマンドの存在を確認（v2.1.77 未満では plugin validate が無い）
+    # 检查子命令是否存在（v2.1.77 之前没有 plugin validate）
     if claude plugin validate --help > /dev/null 2>&1; then
         if claude plugin validate "$PLUGIN_ROOT/.claude-plugin/plugin.json" > /dev/null 2>&1; then
-            pass_test "claude plugin validate に合格"
+            pass_test "claude plugin validate 通过"
         else
-            fail_test "claude plugin validate でエラー検出（CC v2.1.77+ 必須）"
+            fail_test "claude plugin validate 检测到错误（需要 CC v2.1.77+）"
         fi
     else
-        warn_test "claude plugin validate が未サポート（CC v2.1.77+ にアップデート推奨）"
+        warn_test "当前不支持 claude plugin validate（建议升级到 CC v2.1.77+）"
     fi
 else
-    warn_test "claude コマンドが未インストール（claude plugin validate をスキップ）"
+    warn_test "未安装 claude 命令（已跳过 claude plugin validate）"
 fi
 
 echo ""
-echo "8. Hardening parity の検証"
+echo "8. Hardening parity 验证"
 echo "----------------------------------------"
 
 HARDENING_DOC="$PLUGIN_ROOT/docs/hardening-parity.md"
 HARDENING_CONTRACT="$PLUGIN_ROOT/scripts/lib/codex-hardening-contract.txt"
 if [ -f "$HARDENING_DOC" ]; then
-    pass_test "hardening parity 文書が存在します"
+    pass_test "hardening parity 文档存在"
 else
-    fail_test "docs/hardening-parity.md が見つかりません"
+    fail_test "未找到 docs/hardening-parity.md"
 fi
 
 if [ -f "$HARDENING_CONTRACT" ] && grep -q "HARNESS_HARDENING_CONTRACT_V1" "$HARDENING_CONTRACT"; then
-    pass_test "Codex hardening contract テンプレートが存在します"
+    pass_test "Codex hardening contract 模板存在"
 else
-    fail_test "scripts/lib/codex-hardening-contract.txt が見つかりません"
+    fail_test "未找到 scripts/lib/codex-hardening-contract.txt"
 fi
 
 if grep -q "docs/hardening-parity.md" "$PLUGIN_ROOT/README.md"; then
-    pass_test "README.md から hardening parity 文書へリンクされています"
+    pass_test "README.md 已链接到 hardening parity 文档"
 else
-    fail_test "README.md に hardening parity 文書へのリンクがありません"
+    fail_test "README.md 中缺少 hardening parity 文档链接"
 fi
 
 RULES_FILE="$PLUGIN_ROOT/core/src/guardrails/rules.ts"
@@ -360,44 +359,44 @@ for rule_id in "${RULE_IDS[@]}"; do
     if grep -q "$rule_id" "$RULES_FILE"; then
         pass_test "guardrail rule: $rule_id"
     else
-        fail_test "guardrail rule が見つかりません: $rule_id"
+        fail_test "未找到 guardrail rule: $rule_id"
     fi
 done
 
 CODEX_WRAPPER="$PLUGIN_ROOT/scripts/codex/codex-exec-wrapper.sh"
 if grep -q "codex-hardening-contract.txt" "$CODEX_WRAPPER"; then
-    pass_test "Codex wrapper が hardening contract テンプレートを参照しています"
+    pass_test "Codex wrapper 已引用 hardening contract 模板"
 else
-    fail_test "Codex wrapper が hardening contract テンプレートを参照していません"
+    fail_test "Codex wrapper 未引用 hardening contract 模板"
 fi
 
 CODEX_ENGINE="$PLUGIN_ROOT/scripts/codex-worker-engine.sh"
 if grep -q "codex-hardening-contract.txt" "$CODEX_ENGINE"; then
-    pass_test "Codex worker engine が hardening contract テンプレートを参照しています"
+    pass_test "Codex worker engine 已引用 hardening contract 模板"
 else
-    fail_test "Codex worker engine が hardening contract テンプレートを参照していません"
+    fail_test "Codex worker engine 未引用 hardening contract 模板"
 fi
 
 CODEX_GATE="$PLUGIN_ROOT/scripts/codex-worker-quality-gate.sh"
 if grep -q "gate_hardening()" "$CODEX_GATE" && grep -q '"hardening"' "$CODEX_GATE"; then
-    pass_test "Codex quality gate に hardening parity チェックがあります"
+    pass_test "Codex quality gate 包含 hardening parity 检查"
 else
-    fail_test "Codex quality gate に hardening parity チェックがありません"
+    fail_test "Codex quality gate 缺少 hardening parity 检查"
 fi
 
 echo ""
 echo "=========================================="
-echo "テスト結果サマリー"
+echo "测试结果汇总"
 echo "=========================================="
-echo -e "${GREEN}合格:${NC} $PASS_COUNT"
+echo -e "${GREEN}通过:${NC} $PASS_COUNT"
 echo -e "${YELLOW}警告:${NC} $WARN_COUNT"
-echo -e "${RED}失敗:${NC} $FAIL_COUNT"
+echo -e "${RED}失败:${NC} $FAIL_COUNT"
 echo ""
 
 if [ $FAIL_COUNT -eq 0 ]; then
-    echo -e "${GREEN}✓ 全てのテストに合格しました！${NC}"
+    echo -e "${GREEN}✓ 所有测试均已通过！${NC}"
     exit 0
 else
-    echo -e "${RED}✗ $FAIL_COUNT 件のテストが失敗しました${NC}"
+    echo -e "${RED}✗ 有 $FAIL_COUNT 项测试失败${NC}"
     exit 1
 fi

@@ -3,19 +3,19 @@
   "version": "1.0",
 
   "i18n": {
-    "language": "ja",
-    "comment": "ja: 日本語 / en: 英語 - 生成物・ドキュメント・対話の言語を統一"
+    "language": "zh",
+    "comment": "zh: 简体中文（推荐）/ ja: 兼容保留的日文模式 / en: English - 统一生成物、文档和交互语言"
   },
 
   "constitution": {
     "path": "docs/constitution.md",
-    "comment": "品質ゲート・DoD・原則を集約したファイル（プロジェクトごとにカスタマイズ可）"
+    "comment": "汇总质量门禁、DoD 和原则的文件（可按项目自定义）"
   },
 
   "work": {
     "auto_commit": true,
     "commit_on_pm_approve": false,
-    "comment": "commit_on_pm_approve: true にすると 2-Agent モードで PM 承認後にコミット"
+    "comment": "当 commit_on_pm_approve: true 时，会在 2-Agent 模式下于 PM 批准后自动提交"
   },
 
   "safety": {
@@ -75,5 +75,3 @@
     "max_files_to_modify": 20
   }
 }
-
-

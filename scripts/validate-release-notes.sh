@@ -76,12 +76,12 @@ fi
 # 4. 日英混在チェック（詳細）
 # 英語の見出しパターン
 if echo "$NOTES" | grep -qE "^## (What's New|What's Changed|Summary)$"; then
-    log_warn "英語の見出しが使用されています（日本語推奨）"
+    log_warn "检测到英文标题（建议优先使用简体中文）"
 fi
 
-# 日本語と英語の説明が並列で存在
+# 中日英说明混排检查
 if echo "$NOTES" | grep -qE "^\*\*.+\*\*$" | grep -q "[a-zA-Z]" && echo "$NOTES" | grep -qE "^\*\*.+\*\*$" | grep -q "[ぁ-んァ-ン一-龥]"; then
-    log_warn "説明文に日英混在の可能性があります"
+    log_warn "说明文字中可能混入日语/英语，请检查是否需要统一为简体中文"
 fi
 
 # 5. セクションチェック

@@ -1,26 +1,26 @@
 # Claims Audit
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-この文書は公開向けの主張を「いま証明済みか」「追加証跡が必要か」で分類する監査メモです。
-README やリリース文面を更新するときは、この表を先に見直します。
+这份文档是一个审计备忘，用来把对外主张划分成“当前已证实”或“仍需补证据”两类。
+更新 README 或 release 文案前，应先回看这张表。
 
 ## Current Classification
 
 | Claim | Status | Current evidence | Before stronger wording |
 |------|--------|------------------|-------------------------|
-| Harness is built around **5 verb skills** | Proven now | `skills-v3/`, `README`, `validate-plugin-v3.sh` | なし |
-| Harness uses a **TypeScript guardrail engine** | Proven now | `core/`, `core npm test`, `hooks/` | なし |
-| README / docs / Plans no longer contradict each other on version and missing links | Proven now | `README*`, `docs/CLAUDE_CODE_COMPATIBILITY.md`, `docs/CURSOR_INTEGRATION.md`, `check-consistency.sh` | 今後ドキュメント変更時も同時更新を継続 |
-| `commands/` and `mcp-server/` are intentionally retained with clear boundaries | Proven now | `docs/distribution-scope.md`, `.gitignore`, `Plans.md` wording repair | 境界変更時に scope table を同時更新 |
-| `/harness-work all` has a rerunnable success/failure contract | Proven now | `docs/evidence/work-all.md`, fixture smoke, failure contract, success replay-fallback artifact | strict-live success artifact があれば live proof も追加できる |
-| `/harness-work all` can be trusted as a default production path | Not yet safe to claim strongly | README now avoids this wording | success full run の安定再現、必要なら CI or captured artifact を追加 |
-| Codex setup and path-based loading are aligned with current package layout | Proven now | `codex/README.md`, `tests/test-codex-package.sh`, setup script fixes | path-based loading の実機確認を続ける |
-| Cursor 2-agent workflow is documented | Proven as documentation | `docs/CURSOR_INTEGRATION.md` | 実環境スクリーンショット or smoke log があれば補強可 |
-| README includes a dated feature matrix against popular GitHub harness plugins | Proven as dated snapshot | `docs/github-harness-plugin-benchmark.md`, linked GitHub repos, README / README_ja comparison table | stars と比較対象は release 前に更新する |
+| Harness is built around **5 verb skills** | Proven now | `skills-v3/`, `README`, `validate-plugin-v3.sh` | none |
+| Harness uses a **TypeScript guardrail engine** | Proven now | `core/`, `core npm test`, `hooks/` | none |
+| README / docs / Plans no longer contradict each other on version and missing links | Proven now | `README*`, `docs/CLAUDE_CODE_COMPATIBILITY.md`, `docs/CURSOR_INTEGRATION.md`, `check-consistency.sh` | 持续保持“改文档时同步更新” |
+| `commands/` and `mcp-server/` are intentionally retained with clear boundaries | Proven now | `docs/distribution-scope.md`, `.gitignore`, `Plans.md` wording repair | 边界变化时同步更新 scope table |
+| `/harness-work all` has a rerunnable success/failure contract | Proven now | `docs/evidence/work-all.md`, fixture smoke, failure contract, success replay-fallback artifact | 如补齐 strict-live success artifact，可进一步声明 live proof |
+| `/harness-work all` can be trusted as a default production path | Not yet safe to claim strongly | README 目前已避免这种表述 | 需要稳定复现 success full run，必要时补充 CI 或捕获 artifact |
+| Codex setup and path-based loading are aligned with current package layout | Proven now | `codex/README.md`, `tests/test-codex-package.sh`, setup script fixes | 继续做 path-based loading 的实机确认 |
+| Cursor 2-agent workflow is documented | Proven as documentation | `docs/CURSOR_INTEGRATION.md` | 如果有真实环境截图或 smoke log，可进一步增强 |
+| README includes a dated feature matrix against popular GitHub harness plugins | Proven as dated snapshot | `docs/github-harness-plugin-benchmark.md`, linked GitHub repos, README / README_ja comparison table | 发布前更新 stars 和比较对象 |
 
 ## Notes
 
-- 2026-03-06 の success full runner は、Claude Code 利用上限 (`You've hit your limit · resets 12pm (Asia/Tokyo)`) を検出したら replay overlay に自動フォールバックするよう修正しました。
-- そのため、artifact 生成自体は quota に塞がれません。ただし **live Claude run のみで完走した証拠** は、`--strict-live` の成功 artifact が別途必要です。
-- failure path は「red のまま commit しない」契約を確認しやすい構成になっています。
+- 自 2026-03-06 起，success full runner 在检测到 Claude Code 配额上限（`You've hit your limit · resets 12pm (Asia/Tokyo)`）后，会自动回退到 replay overlay。
+- 因此，artifact 生成本身不会被 quota 卡死。但如果要证明 **完全由 live Claude run 跑通**，仍然需要单独获取 `--strict-live` 成功 artifact。
+- failure path 的设计重点是便于确认“测试保持红灯时不会提交”这条契约。

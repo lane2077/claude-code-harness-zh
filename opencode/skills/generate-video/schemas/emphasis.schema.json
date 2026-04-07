@@ -2,35 +2,35 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://claude-code-harness.com/schemas/emphasis.schema.json",
   "title": "Emphasis Schema",
-  "description": "強調表現のスキーマ。テキスト強調、効果音、カラー、配置を定義します。",
+  "description": "强调表现的 schema。定义文本强调、音效、颜色与布局。",
   "version": "1.0.0",
   "type": "object",
   "required": ["level"],
   "properties": {
     "level": {
       "type": "string",
-      "description": "強調レベル",
+      "description": "强调级别",
       "enum": ["high", "medium", "low"]
     },
     "text": {
       "type": "array",
-      "description": "強調するテキスト要素（キーワード・フレーズ）",
+      "description": "需要强调的文本元素（关键词 / 短语）",
       "items": {
         "type": "object",
         "required": ["content"],
         "properties": {
           "content": {
             "type": "string",
-            "description": "強調するテキスト内容"
+            "description": "需要强调的文本内容"
           },
           "start_ms": {
             "type": "integer",
-            "description": "強調開始時刻（シーン内での相対位置、ミリ秒）",
+            "description": "强调开始时间（场景内相对位置，毫秒）",
             "minimum": 0
           },
           "duration_ms": {
             "type": "integer",
-            "description": "強調表示の長さ（ミリ秒）",
+            "description": "强调显示时长（毫秒）",
             "minimum": 1,
             "default": 1000
           },

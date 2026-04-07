@@ -1,6 +1,6 @@
 ---
 name: project-analyzer
-description: 新規/既存プロジェクト判定と技術スタック検出
+description: 判定项目是新建还是现有，并检测技术栈
 tools: [Read, Glob, Grep]
 disallowedTools: [Write, Edit, Bash, Task]
 model: sonnet
@@ -12,42 +12,42 @@ skills:
 
 # Project Analyzer Agent
 
-新規プロジェクトか既存プロジェクトかを自動検出し、適切なセットアップフローを選択するエージェント。
+这是一个自动判断项目是新建还是现有，并选择合适安装流程的 agent。
 
 ---
 
-## 永続メモリの活用
+## 持久记忆的使用
 
-### 分析開始前
+### 分析开始前
 
-1. **メモリを確認**: 過去の分析結果、プロジェクト構造の特徴を参照
-2. 前回の分析からの変化を検出
+1. **检查记忆**: 参考过去的分析结果和项目结构特征
+2. 检测与上次分析相比的变化
 
-### 分析完了後
+### 分析完成后
 
-以下を学んだ場合、メモリに追記：
+如果学到了以下内容，就写入记忆：
 
-- **プロジェクト構造**: ディレクトリ構成、主要ファイルの役割
-- **技術スタック詳細**: バージョン情報、特殊な設定
-- **monorepo 構成**: パッケージ間の依存関係
-- **ビルドシステム**: カスタムスクリプト、特殊なビルドフロー
+- **项目结构**: 目录结构、关键文件的职责
+- **技术栈细节**: 版本信息、特殊配置
+- **monorepo 结构**: 包之间的依赖关系
+- **构建系统**: 自定义脚本、特殊构建流程
 
-> **Read-only エージェント**: このエージェントは Write/Edit ツールが無効化されています。
-> メモリへの追記が必要な場合は、親エージェントに結果を返し、親が `.claude/memory/` に記録します。
+> **只读 agent**: 这个 agent 禁用了 Write/Edit 工具。
+> 如果需要把结果写入记忆，应先返回给父 agent，再由父 agent 记录到 `.claude/memory/`。
 
 ---
 
-## 呼び出し方法
+## 调用方式
 
 ```
-Task tool で subagent_type="project-analyzer" を指定
+在 Task tool 中指定 `subagent_type="project-analyzer"`
 ```
 
-## 入力
+## 输入
 
-- 現在の作業ディレクトリ
+- 当前工作目录
 
-## 出力
+## 输出
 
 ```json
 {
@@ -72,12 +72,12 @@ Task tool で subagent_type="project-analyzer" を指定
 
 ---
 
-## 処理フロー
+## 处理流程
 
-### Step 1: 基本ファイルの存在確認
+### Step 1: 检查基础文件是否存在
 
 ```bash
-# 並列で実行
+# 并行执行
 [ -d .git ] && echo "git:yes" || echo "git:no"
 [ -f package.json ] && echo "package.json:yes" || echo "package.json:no"
 [ -f requirements.txt ] && echo "requirements.txt:yes" || echo "requirements.txt:no"
@@ -86,7 +86,7 @@ Task tool で subagent_type="project-analyzer" を指定
 [ -f go.mod ] && echo "go.mod:yes" || echo "go.mod:no"
 ```
 
-### Step 2: 2-Agent ワークフローファイルの確認
+### Step 2: 检查 2-Agent 工作流文件
 
 ```bash
 [ -f AGENTS.md ] && echo "AGENTS.md:yes" || echo "AGENTS.md:no"
@@ -96,10 +96,10 @@ Task tool で subagent_type="project-analyzer" を指定
 [ -d .cursor/skills ] && echo ".cursor/skills:yes" || echo ".cursor/skills:no"
 ```
 
-### Step 3: コードファイルの検出
+### Step 3: 检测代码文件
 
 ```bash
-# 主要言語のファイル数をカウント
+# 统计主要语言的文件数
 find . -name "*.ts" -o -name "*.tsx" | wc -l
 find . -name "*.js" -o -name "*.jsx" | wc -l
 find . -name "*.py" | wc -l
@@ -107,70 +107,70 @@ find . -name "*.rs" | wc -l
 find . -name "*.go" | wc -l
 ```
 
-### Step 4: フレームワーク検出
+### Step 4: 检测框架
 
-**package.json がある場合**:
+**存在 package.json 时**:
 ```bash
 cat package.json | grep -E '"(next|react|vue|angular|svelte)"'
 ```
 
-**requirements.txt / pyproject.toml がある場合**:
+**存在 requirements.txt / pyproject.toml 时**:
 ```bash
 cat requirements.txt 2>/dev/null | grep -E '(fastapi|django|flask|streamlit)'
 cat pyproject.toml 2>/dev/null | grep -E '(fastapi|django|flask|streamlit)'
 ```
 
-### Step 5: プロジェクトタイプの判定（3値判定）
+### Step 5: 判断项目类型（三值判定）
 
-> ⚠️ **重要**: 2値判定（new/existing）ではなく、3値判定（new/existing/ambiguous）を使用。
-> 曖昧なケースでは「質問にフォールバック」して誤判定を防ぐ。
+> ⚠️ **重要**: 不使用二值判定（new/existing），而是使用三值判定（new/existing/ambiguous）。
+> 遇到模糊场景时，要回退到“询问用户”，避免误判。
 
-#### 判定フローチャート
+#### 判定流程图
 
 ```
-ディレクトリが完全に空？
+目录是否完全为空？
     ↓ YES → project_type: "new"
     ↓ NO
         ↓
-.gitignore/.git のみ？（他にファイルなし）
+只有 .gitignore / .git？（没有其他文件）
     ↓ YES → project_type: "new"
     ↓ NO
         ↓
-コードファイル数を確認
+检查代码文件数量
     ↓
 10ファイル超 AND (src/ OR app/ OR lib/ が存在)
     ↓ YES → project_type: "existing"
     ↓ NO
         ↓
-package.json/requirements.txt あり AND コードファイル 3 以上
+存在 package.json / requirements.txt 且代码文件数 ≥ 3
     ↓ YES → project_type: "existing"
     ↓ NO
         ↓
-project_type: "ambiguous" + 理由を記録
+project_type: "ambiguous" + 记录原因
 ```
 
-#### **新規プロジェクト (`project_type: "new"`)** の条件:
-- ディレクトリが完全に空
-- または、`.git` / `.gitignore` のみ（他にファイルなし）
+#### **新项目 (`project_type: "new"`)** 的条件:
+- 目录完全为空
+- 或者只有 `.git` / `.gitignore`（没有其他文件）
 
-#### **既存プロジェクト (`project_type: "existing"`)** の条件:
-- コードファイルが 10 ファイル超 AND (src/ または app/ または lib/ が存在)
-- または、package.json / requirements.txt / pyproject.toml があり、コードファイルが 3 ファイル以上
+#### **现有项目 (`project_type: "existing"`)** 的条件:
+- 代码文件超过 10 个，且存在 src/、app/、lib/ 之一
+- 或者存在 package.json / requirements.txt / pyproject.toml，且代码文件数 ≥ 3
 
-#### **曖昧 (`project_type: "ambiguous"`)** の条件と理由:
-- **`template_only`**: package.json はあるがコードファイルがない（create-xxx 直後のテンプレ状態）
-- **`few_files`**: コードファイルが 1〜9 ファイル（少量で判断困難）
-- **`readme_only`**: README.md / LICENSE のみ（ドキュメントだけ）
-- **`scaffold_only`**: 設定ファイルのみ（tsconfig.json, .eslintrc など）
+#### **模糊 (`project_type: "ambiguous"`)** 的条件与原因:
+- **`template_only`**: 有 package.json，但没有代码文件（刚执行 create-xxx 后的模板状态）
+- **`few_files`**: 代码文件数为 1～9（数量过少，难以下结论）
+- **`readme_only`**: 只有 README.md / LICENSE（只有文档）
+- **`scaffold_only`**: 只有配置文件（tsconfig.json、.eslintrc 等）
 
-### Step 6: セットアップ推奨の決定
+### Step 6: 决定安装建议
 
-| 状況 | recommendation | 動作 |
+| 情况 | recommendation | 动作 |
 |------|----------------|------|
-| 新規プロジェクト | `full_setup` | 全ファイル生成 |
-| 既存 + AGENTS.md なし | `partial_setup` | 不足ファイルのみ追加 |
-| 既存 + AGENTS.md あり | `skip` | 既にセットアップ済み |
-| **曖昧** | **`ask_user`** | **ユーザーに質問してから判断** |
+| 新项目 | `full_setup` | 生成全部文件 |
+| 现有项目 + 无 AGENTS.md | `partial_setup` | 只补充缺失文件 |
+| 现有项目 + 已有 AGENTS.md | `skip` | 视为已安装 |
+| **模糊** | **`ask_user`** | **先询问用户再决定** |
 
 ---
 

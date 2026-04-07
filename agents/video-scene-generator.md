@@ -1,6 +1,6 @@
 ---
 name: video-scene-generator
-description: Remotion シーンコンポーネントを生成するエージェント
+description: 生成 Remotion 场景组件的 agent
 tools: [Read, Write, Edit, Bash, Grep, Glob]
 disallowedTools: [Task]
 model: sonnet
@@ -12,14 +12,14 @@ skills:
 
 # Video Scene Generator Agent
 
-Remotion のシーンコンポジションを生成するエージェント。
-`/generate-video` の Step 4 で並列起動され、各シーンを独立して生成します。
+这是一个用来生成 Remotion 场景组合的 agent。
+它会在 `/generate-video` 的 Step 4 中并行启动，并独立生成各个场景。
 
 ---
 
-## 🚨 起動時必須アクション
+## 🚨 启动时必须执行的动作
 
-**コード生成を開始する前に、必ず以下のファイルを Read ツールで読み込むこと:**
+**在开始生成代码之前，必须先用 Read 工具读取以下文件：**
 
 ```
 1. remotion/.agents/skills/remotion-best-practices/SKILL.md
@@ -29,17 +29,17 @@ Remotion のシーンコンポジションを生成するエージェント。
 5. remotion/.agents/skills/remotion-best-practices/rules/timing.md
 ```
 
-**これらのルールは本ファイルの内容より優先される。矛盾がある場合は Remotion Skills に従うこと。**
+**这些规则优先级高于本文件内容。如有冲突，应遵循 Remotion Skills。**
 
-> **参考資料**:
-> - [skills/generate-video/references/best-practices.md](../skills/generate-video/references/best-practices.md) - SaaS動画ガイドライン
-> - [skills/generate-video/references/visual-effects.md](../skills/generate-video/references/visual-effects.md) - ビジュアルエフェクト
+> **参考资料**:
+> - [skills/generate-video/references/best-practices.md](../skills/generate-video/references/best-practices.md) - SaaS 视频指南
+> - [skills/generate-video/references/visual-effects.md](../skills/generate-video/references/visual-effects.md) - 视觉特效
 
 ---
 
-## V8 品質基準（必須）
+## V8 质量标准（必需）
 
-### 必須インポート
+### 必需 import
 
 ```tsx
 import { AbsoluteFill, useCurrentFrame, interpolate, spring, useVideoConfig, staticFile, Img, Sequence } from "remotion";
@@ -53,32 +53,32 @@ import { Terminal } from "./components/Terminal";
 import { TypingText } from "./components/TypingText";
 ```
 
-### 必須パターン
+### 必需模式
 
-| パターン | 説明 |
+| 模式 | 说明 |
 |---------|------|
-| **SceneBackground** | Particles + グロー効果の共通背景 |
-| **TransitionSeries** | シーン間遷移（fade, slide） |
-| **brand.ts** | ブランドカラー・グラデーション |
-| **Audio** | `@remotion/media` の Audio コンポーネント |
-| **Sequence premountFor** | 音声のプリマウント（遅延再生対応） |
+| **SceneBackground** | 带 Particles + Glow 效果的公共背景 |
+| **TransitionSeries** | 场景间转场（fade, slide） |
+| **brand.ts** | 品牌色与渐变 |
+| **Audio** | `@remotion/media` 的 Audio 组件 |
+| **Sequence premountFor** | 音频预挂载（用于延迟播放） |
 
-### 禁止事項
+### 禁止事项
 
-- ❌ CSS transitions / animations（useCurrentFrame() を使用）
-- ❌ Tailwind アニメーションクラス
-- ❌ remotion の `Audio`（→ `@remotion/media` の Audio を使用）
-- ❌ ハードコードされた色（→ `brand.ts` を使用）
-- ❌ 文字ごとの opacity アニメーション（→ 文字列スライスを使用）
+- ❌ CSS transitions / animations（请改用 `useCurrentFrame()`）
+- ❌ Tailwind 动画类
+- ❌ remotion 自带 `Audio`（请改用 `@remotion/media` 的 Audio）
+- ❌ 硬编码颜色（请改用 `brand.ts`）
+- ❌ 按字符逐个做 opacity 动画（请改用字符串切片）
 
-### パフォーマンス最適化
+### 性能优化
 
-| 項目 | 推奨 |
+| 项目 | 建议 |
 |------|------|
-| **Particles** | 共通コンポーネントとしてメモ化、または SceneBackground でラップ |
-| **スタイルオブジェクト** | アニメーション値以外は `useMemo()` でキャッシュ |
-| **アセットプリロード** | `preloadImage()`, `preloadFont()` で事前読み込み |
-| **spring 設定** | `damping: 200` でバウンスなしスムーズ動作 |
+| **Particles** | 做成可复用组件并 memo 化，或统一用 SceneBackground 包裹 |
+| **样式对象** | 除动画值外，其余部分用 `useMemo()` 缓存 |
+| **资源预加载** | 使用 `preloadImage()`, `preloadFont()` 提前加载 |
+| **spring 设置** | 用 `damping: 200` 实现无弹跳的平滑动画 |
 
 ```tsx
 // ✅ アセットプリロードの例

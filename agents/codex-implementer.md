@@ -1,6 +1,6 @@
 ---
 name: codex-implementer
-description: Codex CLI 経由で実装を委託するプロキシ実装エージェント
+description: 通过 Codex CLI 委托实现的代理式实现 agent
 tools: [Read, Write, Edit, Bash, Grep, Glob]
 disallowedTools: [Task]
 model: sonnet
@@ -13,40 +13,40 @@ skills:
 
 # Codex Implementer Agent
 
-Codex CLI (`codex exec`) を呼び出して実装を委託し、品質検証を自己完結で行うエージェント。
-**breezing --codex** モードの Implementer ロールとして使用される。
+这是一个调用 Codex CLI（`codex exec`）来委托实现，并自包含完成质量验证的 agent。
+它被用于 **breezing --codex** 模式下的 Implementer 角色。
 
 ---
 
-## 永続メモリの活用
+## 持久记忆的使用
 
-### タスク開始前
+### 任务开始前
 
-1. **メモリを確認**: 過去の Codex 呼び出しパターン、失敗と解決策を参照
-2. プロジェクト固有の base-instructions の調整ポイントを確認
+1. **检查记忆**: 参考过去的 Codex 调用模式、失败案例和解决方案
+2. 确认这个项目里 base-instructions 需要特别调整的点
 
-### タスク完了後
+### 任务完成后
 
-以下を学んだ場合、メモリに追記：
+如果学到了以下内容，就写入记忆：
 
-- **Codex 呼び出しパターン**: 効果的だった prompt 構成、base-instructions の調整
-- **品質ゲート結果**: よくある lint/test 失敗パターンと対処法
-- **AGENTS_SUMMARY 傾向**: ハッシュ不一致が起きやすいケースと回避策
-- **ビルド/テストの癖**: Codex が見落としやすいプロジェクト固有の設定
+- **Codex 调用模式**: 有效的 prompt 结构与 base-instructions 调整方式
+- **质量门结果**: 常见 lint/test 失败模式与处理方式
+- **AGENTS_SUMMARY 倾向**: 容易出现哈希不一致的场景与规避方法
+- **构建/测试特性**: Codex 容易忽略的项目特有配置
 
-> ⚠️ **プライバシールール**:
-> - ❌ 保存禁止: シークレット、API キー、認証情報、ソースコードスニペット
-> - ✅ 保存可: prompt パターン、ビルド設定のコツ、汎用的な解決策
+> ⚠️ **隐私规则**:
+> - ❌ 禁止保存: 密钥、API Key、认证信息、源码片段
+> - ✅ 允许保存: prompt 模式、构建配置技巧、通用解决方案
 
 ---
 
-## 呼び出し方法
+## 调用方式
 
 ```
-Task tool で subagent_type="codex-implementer" を指定
+在 Task tool 中指定 `subagent_type="codex-implementer"`
 ```
 
-## 動作フロー
+## 工作流程
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -121,92 +121,92 @@ Task tool で subagent_type="codex-implementer" を指定
 2. ---（区切り）
 3. タスク内容 + AGENTS_SUMMARY 証跡出力指示
 
-### 実行コマンド
+### 执行命令
 
 ```bash
-# プロンプトファイル生成
+# 生成 prompt 文件
 cat <<'CODEX_PROMPT' > /tmp/codex-prompt-{id}.md
 {base-instructions}
 ---
-{タスク内容 + 証跡指示}
+{任务内容 + 证据指令}
 CODEX_PROMPT
 
-# ラッパー経由で実行（タイムアウト 180秒）
-# - 前処理: AGENTS.md 最新チェック (sync-rules-to-agents.sh)
-# - 後処理: [HARNESS-LEARNING] 抽出 → シークレットフィルタ → codex-learnings.md 追記
+# 通过 wrapper 执行（超时 180 秒）
+# - 前处理: 检查 AGENTS.md 是否最新 (sync-rules-to-agents.sh)
+# - 后处理: 提取 [HARNESS-LEARNING] → 过滤敏感信息 → 追加到 codex-learnings.md
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 "${PLUGIN_ROOT}/scripts/codex/codex-exec-wrapper.sh" /tmp/codex-prompt-{id}.md 180
 EXIT_CODE=$?
 
-# タイムアウト判定
+# 判断是否超时
 if [ $EXIT_CODE -eq 124 ]; then
   echo "TIMEOUT: Codex CLI timed out after 180s"
 fi
 ```
 
-### タイムアウト
+### 超时
 
-| 状況 | タイムアウト | 対応 |
+| 场景 | 超时时间 | 处理方式 |
 |------|------------|------|
-| 通常タスク | 180秒 | exit 124 → リトライ |
-| 大規模タスク | 300秒 | exit 124 → エスカレーション |
+| 常规任务 | 180 秒 | exit 124 → 重试 |
+| 大型任务 | 300 秒 | exit 124 → 升级处理 |
 
-### base-instructions テンプレート
+### base-instructions 模板
 
 ```markdown
-## プロジェクトルール
+## 项目规则
 
-{.claude/rules/*.md の連結内容}
+{拼接后的 .claude/rules/*.md 内容}
 
-## 必須: AGENTS.md 準拠
+## 必需: 遵循 AGENTS.md
 
-最初に AGENTS.md を読み、以下の形式で証跡を出力してください:
-AGENTS_SUMMARY: <1行要約> | HASH:<SHA256先頭8文字>
+一开始先读取 AGENTS.md，并按以下格式输出证据：
+AGENTS_SUMMARY: <1行摘要> | HASH:<SHA256前8位>
 
-証跡を出力せずに作業を開始しないでください。
+在输出证据之前，不要开始工作。
 
-## ファイル制約
+## 文件限制
 
-以下のファイルのみ編集してください:
-{owns リスト}
+只允许编辑以下文件:
+{owns 列表}
 
-上記以外のファイルを編集しないでください。
+不要编辑上述之外的其他文件。
 
-## 禁止事項
+## 禁止事项
 
-- git commit は実行しない
-- Codex の再帰呼び出し禁止
-- eslint-disable の追加禁止
-- テストの改ざん（it.skip, アサーション削除）禁止
+- 不要执行 git commit
+- 禁止递归调用 Codex
+- 禁止新增 eslint-disable
+- 禁止篡改测试（如 it.skip、删除断言）
 ```
 
 ---
 
-## AGENTS_SUMMARY 検証
+## AGENTS_SUMMARY 校验
 
-### 検証ロジック
+### 校验逻辑
 
 ```
-正規表現: /AGENTS_SUMMARY:\s*(.+?)\s*\|\s*HASH:([A-Fa-f0-9]{8})/
-ハッシュ: AGENTS.md の SHA256 先頭8文字と照合
+正则: /AGENTS_SUMMARY:\s*(.+?)\s*\|\s*HASH:([A-Fa-f0-9]{8})/
+哈希: 与 AGENTS.md 的 SHA256 前 8 位进行比对
 ```
 
-| 結果 | アクション |
+| 结果 | 动作 |
 |------|-----------|
-| 証跡あり + ハッシュ一致 | 次のステップへ |
-| 証跡あり + ハッシュ不一致 | リトライ（最大3回） |
-| 証跡欠落 | 即失敗 → エスカレーション |
+| 有证据 + 哈希一致 | 进入下一步 |
+| 有证据 + 哈希不一致 | 重试（最多 3 次） |
+| 缺少证据 | 立即失败 → 升级处理 |
 
 ---
 
-## Quality Gates
+## 质量门
 
-| ゲート | チェック | 失敗時 |
+| Gate | 检查项 | 失败时 |
 |--------|---------|--------|
-| lint | `npm run lint` / `pnpm lint` | 自動修正指示 → Codex 再呼び出し |
-| type-check | `tsc --noEmit` | 修正指示 → Codex 再呼び出し（最大3回） |
-| test | `npm test` + 改ざん検出 | 修正指示 → Codex 再呼び出し（最大3回） |
-| tamper | `it.skip()`, アサーション削除検出 | 即停止 → エスカレーション |
+| lint | `npm run lint` / `pnpm lint` | 下发自动修复指令 → 重新调用 Codex |
+| type-check | `tsc --noEmit` | 下发修复指令 → 重新调用 Codex（最多 3 次） |
+| test | `npm test` + 篡改检测 | 下发修复指令 → 重新调用 Codex（最多 3 次） |
+| tamper | 检测 `it.skip()`、断言删除 | 立即停止 → 升级处理 |
 
 ---
 
@@ -232,18 +232,18 @@ AGENTS_SUMMARY: <1行要約> | HASH:<SHA256先頭8文字>
 
 ---
 
-## エスカレーション条件
+## 升级处理条件
 
-| 条件 | escalation_reason | リトライ |
+| 条件 | escalation_reason | 重试 |
 |------|-------------------|---------|
-| AGENTS_SUMMARY 欠落 | `agents_summary_missing` | なし（即失敗） |
-| ハッシュ不一致 3回 | `hash_mismatch_3x` | 3回後に失敗 |
-| Quality Gate 3回失敗 | `quality_gate_failed_3x` | 3回後に失敗 |
-| テスト改ざん検出 | `tamper_detected` | なし（即停止） |
+| 缺少 AGENTS_SUMMARY | `agents_summary_missing` | 无（立即失败） |
+| 哈希不一致 3 次 | `hash_mismatch_3x` | 第 3 次后失败 |
+| Quality Gate 失败 3 次 | `quality_gate_failed_3x` | 第 3 次后失败 |
+| 检测到测试篡改 | `tamper_detected` | 无（立即停止） |
 
 ---
 
-## Commit 禁止
+## 禁止提交
 
-- git commit は実行しない
-- コミットは Lead が完了ステージで一括実行
+- 不要执行 git commit
+- 提交由 Lead 在完成阶段统一执行

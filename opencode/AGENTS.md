@@ -49,7 +49,7 @@ Harness makes full use of new features introduced in Claude Code 2.1.79.
 | **Desktop Scheduled Tasks (v2.1.71+)** | harness-work | `~/.claude/scheduled-tasks/` SKILL.md-based recurring tasks |
 | **`--agents` CLI flag (v2.1.71+)** | breezing, CI | Session-level JSON agent definitions without disk persistence |
 | **`ExitWorktree` tool (v2.1.72)** | breezing, work | Programmatic worktree exit for agent workflows |
-| **Effort levels simplified (v2.1.72)** | harness-work | 永続レベルは `low/medium/high`（`○ ◐ ●`）。`max` は Opus 4.6 のセッション専用オプションとして存続 |
+| **Effort levels simplified (v2.1.72)** | harness-work | 持久化级别简化为 `low/medium/high`（`○ ◐ ●`）；`max` 保留为 Opus 4.6 会话级选项 |
 | **Agent tool `model` param restored (v2.1.72)** | breezing | Per-invocation model overrides re-enabled |
 | **`/plan` description argument (v2.1.72)** | harness-plan | `/plan fix the auth bug` enters plan mode with context |
 | **Parallel tool call fix (v2.1.72)** | breezing, work | Failed Read/WebFetch/Glob no longer cancel sibling calls |
@@ -90,45 +90,45 @@ Harness makes full use of new features introduced in Claude Code 2.1.79.
 | **PR Review Status footer** | breezing, harness-review | Clickable PR link with color-coded review status (green/yellow/red/gray/purple) |
 | **`CLAUDE_CODE_TASK_LIST_ID` env var** | breezing | Named task list sharing across sessions: `CLAUDE_CODE_TASK_LIST_ID=my-project claude` |
 | **`fastModePerSessionOptIn` setting** | setup, breezing | Admin control: fast mode resets each session, users must `/fast` to re-enable |
-| **1M Context Window (`opus[1m]`) (v2.1.75)** | breezing, harness-review | Opus 4.6 の 1M コンテキスト窓。Max/Team/Enterprise では自動昇格 |
-| **Memory file timestamps (v2.1.75)** | session-memory, memory | メモリファイルの最終更新タイムスタンプ。鮮度ベースのメモリ判断を支援 |
-| **Async hook suppression (v2.1.75)** | breezing, hooks | 非同期フック完了メッセージをデフォルト非表示。`--verbose` で表示 |
-| **`/effort max` session-only (v2.1.75+)** | harness-work, harness-plan | Opus 4.6 限定の最深推論モード。セッション単位で有効化、永続化しない |
-| **MCP Elicitation サポート (v2.1.76)** | hooks, breezing | MCP サーバーからの構造化入力要求。Breezing では自動スキップ |
-| **`Elicitation`/`ElicitationResult` フック (v2.1.76)** | hooks | MCP elicitation の前後でインターセプト・ログ記録 |
-| **`PostCompact` フック (v2.1.76)** | hooks, breezing | コンパクション完了後のコンテキスト再注入（PreCompact の対） |
-| **`-n`/`--name` CLI フラグ (v2.1.76)** | breezing | セッション表示名の設定。セッション一覧での識別に活用 |
-| **`worktree.sparsePaths` 設定 (v2.1.76)** | breezing, setup | モノレポでの worktree sparse-checkout。並列ワーカー起動高速化 |
-| **`/effort` スラッシュコマンド (v2.1.76)** | harness-work | セッション中の effort レベル切替（low/medium/high） |
-| **`--worktree` 起動高速化 (v2.1.76)** | breezing | git refs 直接読取 + 冗長な fetch スキップ |
-| **バックグラウンドエージェント部分結果保持 (v2.1.76)** | breezing | kill 時にも部分結果がコンテキストに保存 |
-| **stale worktree 自動クリーンアップ (v2.1.76)** | breezing | 中断された並列実行のワークツリーを自動削除 |
-| **自動コンパクション circuit breaker (v2.1.76)** | all skills | 3 回連続失敗で自動停止（無限リトライ防止） |
-| **`--plugin-dir` 仕様変更 (v2.1.76, breaking)** | setup | 複数ディレクトリは `--plugin-dir` 繰返しで指定 |
-| **Deferred Tools スキーマ修正 (v2.1.76)** | all skills | コンパクション後の ToolSearch ツールスキーマ保持 |
-| **`/context` コマンド (v2.1.74)** | all skills | コンテキスト消費の可視化と最適化提案。長時間セッションの肥大化防止 |
-| **`maxTurns` エージェント安全制限** | agents-v3/ | Worker: 100, Reviewer: 50, Scaffolder: 75。暴走防止の安全弁 |
-| **`Notification` フック実装** | hooks | 通知イベント（permission_prompt, idle_prompt 等）のログ記録。Breezing 観測性向上 |
-| **Output token limits 64k/128k (v2.1.77)** | all skills | Opus 4.6 / Sonnet 4.6 のデフォルト出力 64k、上限 128k トークン |
-| **`allowRead` sandbox setting (v2.1.77)** | harness-review | `denyRead` 領域内で特定パスの読み取りを再許可 |
-| **PreToolUse `allow` respects `deny` (v2.1.77)** | guardrails | フック `allow` が settings.json の `deny` ルールを上書きしない（セキュリティ強化） |
-| **Agent `resume` → `SendMessage` (v2.1.77)** | breezing | Agent tool の `resume` パラメータ廃止。`SendMessage({to: agentId})` に移行 |
-| **`/branch` (was `/fork`) (v2.1.77)** | session | `/fork` を `/branch` にリネーム（`/fork` はエイリアスとして存続） |
-| **`claude plugin validate` enhanced (v2.1.77)** | setup | frontmatter + hooks.json の構文検証を追加 |
-| **`--resume` 45% faster (v2.1.77)** | session | fork-heavy セッション再開が最大 45% 高速化、100-150MB メモリ削減 |
-| **Stale worktree race fix (v2.1.77)** | breezing | アクティブエージェントの worktree が誤削除される競合を修正 |
-| **`StopFailure` hook event (v2.1.78)** | hooks | API エラー（レート制限、認証失敗）でのセッション停止失敗をキャプチャ |
-| **`${CLAUDE_PLUGIN_DATA}` variable (v2.1.78)** | hooks, setup | プラグイン更新でも永続するステートディレクトリ変数 |
-| **Agent `effort`/`maxTurns`/`disallowedTools` frontmatter (v2.1.78)** | agents-v3/ | プラグインエージェント定義で effort・ターン制限・ツール禁止を宣言的に設定 |
-| **`deny: ["mcp__*"]` permission fix (v2.1.78)** | setup | settings.json の deny ルールで MCP ツールを正しくブロック |
-| **`ANTHROPIC_CUSTOM_MODEL_OPTION` env var (v2.1.78)** | setup | `/model` ピッカーにカスタムモデルエントリを追加 |
-| **`--worktree` skills/hooks loading fix (v2.1.78)** | breezing | worktree フラグ使用時もスキル・フックが正しくロードされる |
-| **Large session truncation fix (v2.1.78)** | session | `cc log` / `--resume` で 5MB 超セッションが切り詰められる問題を修正 |
-| **`--console` auth flag (v2.1.79)** | setup | Anthropic Console API 課金認証用の `claude auth login --console` |
-| **Turn duration toggle (v2.1.79)** | all skills | `/config` でターン実行時間の表示を切替 |
-| **`CLAUDE_CODE_PLUGIN_SEED_DIR` multiple dirs (v2.1.79)** | setup | 複数シードディレクトリをプラットフォーム区切り文字で指定 |
-| **SessionEnd hooks fix in `/resume` (v2.1.79)** | hooks | 対話的 `/resume` セッション切替時に SessionEnd フックが正常発火 |
-| **18MB startup memory reduction (v2.1.79)** | all skills | 起動時メモリ使用量を約 18MB 削減 |
+| **1M Context Window (`opus[1m]`) (v2.1.75)** | breezing, harness-review | Opus 4.6 的 1M 上下文窗口；在 Max / Team / Enterprise 中会自动升级 |
+| **Memory file timestamps (v2.1.75)** | session-memory, memory | 为记忆文件记录最后更新时间，方便基于新鲜度判断 |
+| **Async hook suppression (v2.1.75)** | breezing, hooks | 默认隐藏异步 hook 完成消息；可通过 `--verbose` 显示 |
+| **`/effort max` session-only (v2.1.75+)** | harness-work, harness-plan | Opus 4.6 专用的最深推理模式；只在当前会话启用，不持久化 |
+| **MCP Elicitation support (v2.1.76)** | hooks, breezing | 支持来自 MCP server 的结构化输入请求；Breezing 下会自动跳过 |
+| **`Elicitation`/`ElicitationResult` hooks (v2.1.76)** | hooks | 在 MCP elicitation 前后进行拦截和日志记录 |
+| **`PostCompact` hook (v2.1.76)** | hooks, breezing | 在压缩完成后重新注入上下文，与 PreCompact 成对使用 |
+| **`-n`/`--name` CLI flag (v2.1.76)** | breezing | 支持设置会话显示名，方便在会话列表中区分 |
+| **`worktree.sparsePaths` setting (v2.1.76)** | breezing, setup | 支持 monorepo 下的 worktree sparse-checkout，加快并行 worker 启动 |
+| **`/effort` slash command (v2.1.76)** | harness-work | 支持在会话中切换 effort 级别（low/medium/high） |
+| **`--worktree` startup speedup (v2.1.76)** | breezing | 直接读取 git refs，跳过冗余 fetch |
+| **Background agent partial-result retention (v2.1.76)** | breezing | 即使被 kill，也会把部分结果保留在上下文中 |
+| **Automatic stale worktree cleanup (v2.1.76)** | breezing | 自动删除被中断的并行执行 worktree |
+| **Autocompaction circuit breaker (v2.1.76)** | all skills | 连续失败 3 次后自动停止，避免无限重试 |
+| **`--plugin-dir` spec change (v2.1.76, breaking)** | setup | 多个目录需重复传入 `--plugin-dir` |
+| **Deferred Tools schema fix (v2.1.76)** | all skills | 保证压缩后 ToolSearch 的 schema 仍然可用 |
+| **`/context` command (v2.1.74)** | all skills | 可视化上下文消耗并给出优化建议，减少长会话膨胀 |
+| **`maxTurns` agent safety limit** | agents-v3/ | Worker: 100，Reviewer: 50，Scaffolder: 75，用于防止失控 |
+| **`Notification` hook implementation** | hooks | 记录通知事件（如 permission_prompt、idle_prompt），提升 Breezing 可观测性 |
+| **Output token limits 64k/128k (v2.1.77)** | all skills | Opus 4.6 / Sonnet 4.6 默认输出 64k，上限 128k token |
+| **`allowRead` sandbox setting (v2.1.77)** | harness-review | 允许在 `denyRead` 范围内重新放行特定路径读取 |
+| **PreToolUse `allow` respects `deny` (v2.1.77)** | guardrails | hook 的 `allow` 不再覆盖 settings.json 中的 `deny` 规则，安全性更强 |
+| **Agent `resume` -> `SendMessage` (v2.1.77)** | breezing | 废弃 Agent tool 的 `resume` 参数，改用 `SendMessage({to: agentId})` |
+| **`/branch` (was `/fork`) (v2.1.77)** | session | `/fork` 更名为 `/branch`，但旧别名仍然可用 |
+| **`claude plugin validate` enhanced (v2.1.77)** | setup | 增强 frontmatter 与 hooks.json 的语法校验 |
+| **`--resume` 45% faster (v2.1.77)** | session | fork-heavy 场景下的会话恢复最高提速 45%，并减少 100-150MB 内存 |
+| **Stale worktree race fix (v2.1.77)** | breezing | 修复活跃 agent 的 worktree 被误删的竞争条件 |
+| **`StopFailure` hook event (v2.1.78)** | hooks | 捕获 API 错误（限流、认证失败等）导致的会话停止失败 |
+| **`${CLAUDE_PLUGIN_DATA}` variable (v2.1.78)** | hooks, setup | 提供在插件更新后仍能持久保存的数据目录变量 |
+| **Agent `effort`/`maxTurns`/`disallowedTools` frontmatter (v2.1.78)** | agents-v3/ | 允许在插件 agent 定义中声明式配置 effort、turn limit 与禁用工具 |
+| **`deny: ["mcp__*"]` permission fix (v2.1.78)** | setup | 修复 settings.json 中 deny 规则对 MCP 工具的拦截 |
+| **`ANTHROPIC_CUSTOM_MODEL_OPTION` env var (v2.1.78)** | setup | 为 `/model` 选择器添加自定义模型条目 |
+| **`--worktree` skills/hooks loading fix (v2.1.78)** | breezing | 修复使用 worktree 标志时 skills / hooks 无法正常加载的问题 |
+| **Large session truncation fix (v2.1.78)** | session | 修复 `cc log` / `--resume` 在超大 session 下的截断问题 |
+| **`--console` auth flag (v2.1.79)** | setup | 用于 Anthropic Console API 计费认证的 `claude auth login --console` |
+| **Turn duration toggle (v2.1.79)** | all skills | 通过 `/config` 切换是否显示每回合执行时长 |
+| **`CLAUDE_CODE_PLUGIN_SEED_DIR` multiple dirs (v2.1.79)** | setup | 支持用平台分隔符指定多个 seed 目录 |
+| **SessionEnd hooks fix in `/resume` (v2.1.79)** | hooks | 修复交互式 `/resume` 切换时 SessionEnd hook 不触发的问题 |
+| **18MB startup memory reduction (v2.1.79)** | all skills | 启动时内存占用减少约 18MB |
 
 Full details: [docs/CLAUDE-feature-table.md](docs/CLAUDE-feature-table.md)
 
@@ -150,7 +150,7 @@ Details: [.claude/rules/changelog.md](.claude/rules/changelog.md) (Keep a Change
 
 ### Language
 
-All responses must be in **Japanese** (including `context: fork` skills).
+All responses must be in **Simplified Chinese** by default. Japanese remains available only for backward compatibility surfaces.
 
 ### Code Style
 

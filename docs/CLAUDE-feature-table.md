@@ -1,225 +1,225 @@
-# Claude Code 2.1.74+ 新機能活用ガイド（完全版）
+# Claude Code 2.1.74+ 新功能适配指南（完整版）
 
-> **概要**: Harness が活用する Claude Code 2.1.74+ の全機能一覧。
-> CLAUDE.md の Feature Table の完全版（詳細説明付き）。
+> **概览**：这里列出 Harness 已利用的全部 Claude Code 2.1.74+ 功能。
+> 这是 `CLAUDE.md` 中 Feature Table 的完整版（附详细说明）。
 
-## 機能一覧
+## 功能列表
 
-| 機能 | 活用スキル | 用途 |
-|------|-----------|------|
-| **Task tool メトリクス** | parallel-workflows | サブエージェントのトークン/ツール/時間を集計 |
-| **`/debug` コマンド** | troubleshoot | 複雑なセッション問題の診断 |
-| **PDF ページ範囲** | notebookLM, harness-review | 大型ドキュメントの効率的な処理 |
-| **Git log フラグ** | harness-review, CI, harness-release | 構造化されたコミット分析 |
-| **OAuth 認証** | codex-review | DCR 非対応 MCP サーバーの設定 |
-| **68% メモリ最適化** | session-memory, session | `--resume` の積極的活用 |
-| **サブエージェント MCP** | task-worker | 並列実行時の MCP ツール共有 |
-| **Reduced Motion** | harness-ui | アクセシビリティ設定 |
-| **TeammateIdle/TaskCompleted Hook** | breezing | チーム監視の自動化 |
-| **Agent Memory (memory frontmatter)** | task-worker, code-reviewer | 永続的学習 |
-| **Fast mode (Opus 4.6)** | 全スキル | 高速出力モード |
-| **自動メモリ記録** | session-memory | セッション間知識の自動永続化 |
-| **スキルバジェットスケーリング** | 全スキル | コンテキスト窓の 2% に自動調整 |
-| **Task(agent_type) 制限** | agents/ | サブエージェント種類制限 |
-| **Plugin settings.json** | setup | init トークン削減・即時セキュリティ保護 |
-| **Worktree isolation** | breezing, parallel-workflows | 同一ファイル並列書き込み安全化 |
-| **Background agents** | generate-video | 非同期シーン生成 |
-| **ConfigChange hook** | hooks | 設定変更監査 |
-| **last_assistant_message** | session-memory | セッション品質評価 |
-| **Sonnet 4.6 (1M context)** | 全スキル | 大規模コンテキスト処理 |
-| **メモリリーク修正 (v2.1.50〜v2.1.63)** | breezing, work | 長時間チームセッションの安定性向上 |
-| **`claude agents` CLI (v2.1.50)** | troubleshoot | エージェント定義の診断・確認 |
-| **WorktreeCreate/Remove hook (v2.1.50)** | breezing | Worktree ライフサイクル自動セットアップ・クリーンアップ（実装済み） |
-| **`claude remote-control` (v2.1.51)** | 調査済み・将来対応 | 外部ビルドとローカル環境サービング |
-| **`/simplify` (v2.1.63)** | work | Phase 3.5 Auto-Refinement: 実装後の自動コード洗練 |
-| **`/batch` (v2.1.63)** | breezing | 横展開タスクの並列マイグレーション委任 |
-| **`code-simplifier` プラグイン** | work | `--deep-simplify` 時の深いリファクタリング |
-| **HTTP hooks (v2.1.63)** | hooks | JSON POST テンプレート提供。`HARNESS_WEBHOOK_URL` 設定時に TaskCompleted 通知が有効化 |
-| **Auto-memory worktree 共有 (v2.1.63)** | breezing | worktree エージェント間のメモリ共有 |
-| **`/clear` スキルキャッシュリセット (v2.1.63)** | troubleshoot | スキル開発時のキャッシュ問題診断 |
-| **`ENABLE_CLAUDEAI_MCP_SERVERS` (v2.1.63)** | setup | claude.ai MCP サーバーの無効化オプション |
-| **Effort levels + ultrathink (v2.1.68)** | harness-work | 多要素スコアリングで複雑タスクに ultrathink 自動注入 |
-| **Agent hooks (v2.1.68)** | hooks | type: "agent" による LLM エージェントコード品質ガード |
-| **Opus 4/4.1 削除（v2.1.68）** | — | first-party API から削除。Opus 4.6 へ自動移行 |
-| **`${CLAUDE_SKILL_DIR}` 変数 (v2.1.69)** | 全スキル | スキル内の参照パスを実行環境非依存で解決 |
-| **InstructionsLoaded hook (v2.1.69)** | hooks | セッション前の instructions 読み込みイベントを追跡 |
-| **`agent_id` / `agent_type` 追加 (v2.1.69)** | hooks, breezing | teammate の識別・ロール判定を安定化 |
-| **`{"continue": false}` teammate 応答 (v2.1.69)** | breezing | 全タスク完了時の自動停止を実現 |
-| **`/reload-plugins` (v2.1.69)** | 全スキル | スキル・フック編集後の即時反映 |
-| **`includeGitInstructions: false` (v2.1.69)** | work, breezing | git 指示が不要な場面のトークン削減 |
-| **`git-subdir` plugin source (v2.1.69)** | setup, release | サブディレクトリ管理された plugin source に対応 |
-| **Auto Mode (RP Phase 1)** | breezing, work | CC native 機能。Harness 側は PermissionDenied 追跡のみ。判断ロジック未実装。現行 default は `bypassPermissions` |
-| **Per-agent hooks (v2.1.69+)** | agents-v3/ | エージェント定義の frontmatter に `hooks` フィールドを追加。Worker に PreToolUse ガード、Reviewer に Stop ログを設定 |
-| **Agent `isolation: worktree` (v2.1.50+)** | agents-v3/worker | Worker エージェント定義に `isolation: worktree` を追加。並列書き込み時の自動 worktree 分離 |
-| **Compaction 画像保持 (v2.1.70)** | notebookLM, harness-review | サマリーリクエストで画像を保持。プロンプトキャッシュ再利用改善 |
-| **サブエージェント最終レポート簡潔化 (v2.1.70)** | breezing, harness-work | サブエージェント完了レポートのトークン消費削減 |
-| **`--resume` スキルリスト再注入廃止 (v2.1.70)** | session | セッション再開時に ~600 tokens 節約 |
-| **Plugin hooks 修正 (v2.1.70)** | hooks | Stop/SessionEnd が /plugin 後に発火、テンプレート衝突解消、WorktreeCreate/Remove 正常動作 |
-| **Teammate ネスト防止追加修正 (v2.1.70)** | breezing | v2.1.69 対応に加え、追加のネスト防止修正 |
-| **PostToolUseFailure hook (v2.1.70)** | hooks | ツール呼び出し失敗時に発火する新フックイベント |
-| **`/loop` + Cron スケジューリング (v2.1.71)** | breezing, harness-work | `/loop 5m <prompt>` で定期実行。タスク進捗の自動監視に活用 |
-| **Background Agent 出力パス修正 (v2.1.71)** | breezing, parallel-workflows | 完了通知に出力ファイルパスを含む。圧縮後も結果回収可能 |
-| **`--print` チームエージェント hang 修正 (v2.1.71)** | CI 連携 | `--print` モードでのチームエージェント hang を修正 |
-| **Plugin インストール並列実行修正 (v2.1.71)** | breezing | 複数インスタンス時のプラグイン状態安定化 |
-| **Marketplace 改善 (v2.1.71)** | setup | @ref パーサー修正、update merge conflict 修正、MCP server 重複排除、/plugin uninstall が settings.local.json 使用 |
-| **Subagent `background` フィールド (v2.1.71+)** | breezing, parallel-workflows | エージェント定義に `background: true` を追加。常にバックグラウンドタスクとして実行 |
-| **Subagent `local` メモリスコープ (v2.1.71+)** | agents-v3/ | `memory: local` で `.claude/agent-memory-local/` に保存。VCS にコミットしない機密性の高い学習を分離 |
-| **Agent Teams 実験フラグ (v2.1.71+)** | breezing | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 環境変数で Agent Teams を有効化。公式ドキュメント化済み |
-| **`/agents` コマンド (v2.1.71+)** | troubleshoot, setup | エージェントの対話的管理UI。作成・編集・削除・一覧を GUI で操作 |
-| **Desktop Scheduled Tasks (v2.1.71+)** | harness-work | CC native 機能。Harness 側のデフォルト設定なし（CronCreate ツールは利用可） |
-| **`CronCreate/CronList/CronDelete` ツール (v2.1.71+)** | breezing, harness-work | `/loop` の内部ツール。セッション内での定期タスク作成・管理 |
-| **`CLAUDE_CODE_DISABLE_CRON` 環境変数 (v2.1.71+)** | setup | `=1` で Cron スケジューラを無効化。セキュリティポリシーで定期実行を制限する環境向け |
-| **`--agents` CLI フラグ (v2.1.71+)** | breezing, CI | JSON でセッションレベルのエージェント定義を渡す。ディスクに保存されない一時的なエージェント構成 |
-| **`ExitWorktree` ツール (v2.1.72)** | breezing, harness-work | プログラム的に worktree セッションを離脱するツール |
-| **Effort levels 簡素化 (v2.1.72)** | harness-work | `max` 廃止、`low/medium/high` の3段階 + `○ ◐ ●` シンボル。`/effort auto` でデフォルトリセット |
-| **Agent tool `model` パラメータ復活 (v2.1.72)** | breezing | per-invocation model override が再度利用可能に |
-| **`/plan` description 引数 (v2.1.72)** | harness-plan | `/plan fix the auth bug` のように説明付きでプランモードに入れる |
-| **並列ツール呼び出し修正 (v2.1.72)** | breezing, harness-work | Read/WebFetch/Glob 失敗が sibling 呼び出しをキャンセルしなくなった（Bash エラーのみカスケード） |
-| **Worktree isolation 修正 (v2.1.72)** | breezing | Task resume 時の cwd 復元、background 通知に worktreePath を含む |
-| **`/clear` バックグラウンドエージェント保持 (v2.1.72)** | breezing | `/clear` はフォアグラウンドタスクのみ停止。バックグラウンドエージェントは存続 |
-| **Hooks 修正群 (v2.1.72)** | hooks | transcript_path 修正、PostToolUse ダブル表示修正、async hooks stdin 修正、skill hooks 二重発火修正 |
-| **HTML コメント非表示 (v2.1.72)** | 全スキル | CLAUDE.md の `<!-- -->` が自動注入時に非表示。Read ツールでは引き続き可視 |
-| **Bash auto-approval 追加 (v2.1.72)** | guardrails | `lsof`, `pgrep`, `tput`, `ss`, `fd`, `fdfind` が許可リストに追加 |
-| **プロンプトキャッシュ修正 (v2.1.72)** | 全スキル | SDK `query()` のキャッシュ無効化修正。入力トークンコスト最大 12 倍削減 |
-| **Output Styles (v2.1.72+)** | 全スキル | `.claude/output-styles/` にカスタム出力スタイルを定義。`harness-ops` で Plan/Work/Review の構造化出力を提供 |
-| **`permissionMode` in agent frontmatter (v2.1.72+)** | agents-v3/ | エージェント定義 YAML に `permissionMode` を明示宣言。spawn 時の `mode` 指定が不要に |
-| **Agent Teams 公式ベストプラクティス (v2.1.72+)** | breezing | 5-6 tasks/teammate ガイドライン、`teammateMode` 設定、plan approval パターンを team-composition に反映 |
-| **Sandboxing (`/sandbox`)** | breezing, harness-work | OS レベルのファイルシステム/ネットワーク隔離。`bypassPermissions` の補完レイヤー |
-| **`opusplan` モデルエイリアス** | breezing | Plan 時は Opus、実行時は Sonnet に自動切替。Lead の Plan → Execute フローに最適 |
-| **`CLAUDE_CODE_SUBAGENT_MODEL` 環境変数** | breezing, harness-work | サブエージェントのモデルを一括指定。Worker/Reviewer のモデル制御を集約 |
-| **`availableModels` 設定** | setup | 利用可能モデルの制限リスト。エンタープライズ運用でのモデルガバナンス |
-| **Checkpointing (`/rewind`)** | harness-work | セッション状態の追跡・巻き戻し・要約。安全な探索と実験をサポート |
-| **Code Review (managed service)** | harness-review | マルチエージェント PR レビュー + `REVIEW.md`。Teams/Enterprise 向け Research Preview |
-| **Status Line (`/statusline`)** | 全スキル | カスタムシェルスクリプトで状態表示バー。コンテキスト使用量・コスト・git 状態を常時モニタリング |
-| **1M Context Window (`sonnet[1m]`)** | harness-review, breezing | 大規模コードベース分析に 100 万トークンコンテキスト窓を活用 |
-| **Per-model Prompt Caching Control** | 全スキル | `DISABLE_PROMPT_CACHING_*` でモデル別にキャッシュ制御。デバッグ・コスト最適化 |
-| **`CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`** | harness-work | Adaptive Reasoning 無効化で固定 thinking budget に復帰。予測可能なコスト制御 |
-| **Chrome Integration (`--chrome`, beta)** | harness-work, harness-review | ブラウザ自動化でUI テスト・フォーム入力・コンソールデバッグ。`/chrome` でセッション内切替 |
-| **LSP サーバー統合 (`.lsp.json`)** | setup | CC native 機能。Harness 側の `.lsp.json` デフォルト設定なし（`/setup lsp` で個別設定可） |
-| **`SubagentStart`/`SubagentStop` matcher (v2.1.72+)** | breezing, hooks | settings.json レベルで agent type 別にサブエージェントライフサイクルを監視。Worker/Reviewer/Scaffolder/Video Generator を個別トラッキング |
-| **Agent Teams: Task Dependencies** | breezing | タスク間依存の自動管理。依存完了で blocked タスクが自動 unblock。ファイルロックで claiming 競合防止 |
-| **`--teammate-mode` CLI フラグ (v2.1.72+)** | breezing | セッション単位で `in-process`/`tmux` 表示モードを切替。`claude --teammate-mode in-process` |
-| **`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` (v2.1.72+)** | setup | `=1` で全バックグラウンドタスク機能を無効化。セキュリティポリシーでバックグラウンド実行を制限する環境向け |
-| **`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (v2.1.72+)** | breezing, harness-work | サブエージェントの auto-compaction しきい値を調整（デフォルト 95%）。`50` で早期圧縮、長時間 Worker の安定性向上 |
-| **`cleanupPeriodDays` 設定 (v2.1.72+)** | setup | サブエージェント transcript の自動クリーンアップ期間（デフォルト 30 日） |
-| **`/btw` サイドクエスチョン (v2.1.72+)** | 全スキル | 現在のコンテキストを保持したまま短い質問。ツールアクセスなし、履歴に残らない。サブエージェント起動の軽量代替 |
-| **Plugin CLI コマンド群 (v2.1.72+)** | setup | `claude plugin install/uninstall/enable/disable/update` + `--scope` フラグ。スクリプトによる自動化対応 |
-| **Remote Control 強化 (v2.1.72+)** | 調査済み・将来対応 | `/remote-control` (`/rc`) でセッション内から有効化。`--name`, `--sandbox`, `--verbose` フラグ。`/mobile` で QR コード表示。自動再接続対応 |
-| **`skills` フィールド in agent frontmatter (v2.1.72+)** | agents-v3/ | サブエージェントにスキルをプリロード。Worker に `harness-work`+`harness-review`、Reviewer に `harness-review`、Scaffolder に `harness-setup`+`harness-plan` を注入（実装済み） |
-| **`modelOverrides` 設定 (v2.1.73)** | setup, breezing | モデルピッカーのエントリを Bedrock ARN 等のカスタムプロバイダモデル ID にマッピング |
-| **`/output-style` 非推奨化 (v2.1.73)** | 全スキル | `/config` に移行。出力スタイル選択はコンフィグメニューに統合 |
-| **Bedrock/Vertex Opus 4.6 デフォルト化 (v2.1.73)** | breezing | クラウドプロバイダのデフォルト Opus が 4.1 → 4.6 に更新 |
-| **`autoMemoryDirectory` 設定 (v2.1.74)** | session-memory, setup | 自動メモリの保存パスをカスタマイズ。プロジェクト固有のメモリ分離に対応 |
-| **`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (v2.1.74)** | hooks | SessionEnd フックのタイムアウトを設定可能に（従来は 1.5 秒固定で kill） |
-| **Full model ID 修正 (v2.1.74)** | agents-v3/, breezing | `claude-opus-4-6` 等の完全モデル ID がエージェント frontmatter・JSON config で認識されるように |
-| **Streaming API メモリリーク修正 (v2.1.74)** | breezing, harness-work | ストリーミングレスポンスバッファの無制限 RSS 増大を修正 |
-| **`--remote` / Cloud Sessions** | breezing, harness-work | `--remote` でターミナルからクラウドセッションを起動。非同期タスク実行 |
-| **`/teleport` (`/tp`)** | session | クラウドセッションをローカルターミナルに取り込み |
-| **`CLAUDE_CODE_REMOTE` 環境変数** | hooks, session-env-setup | クラウド vs ローカル実行の検出。フックの条件分岐に活用 |
-| **`CLAUDE_ENV_FILE` SessionStart 永続化** | hooks, session-env-setup | SessionStart フックから後続 Bash コマンドへ環境変数を永続化 |
-| **Slack Integration (`@Claude`)** | — | 将来対応（Teams/Enterprise 前提）。Harness 側の実装なし |
-| **Server-managed settings (public beta)** | setup | サーバー配信による一括設定管理。Teams/Enterprise 向け |
-| **Microsoft Foundry** | setup, breezing | 新クラウドプロバイダとして追加 |
-| **`PreCompact` hook** | hooks | コンテキスト圧縮前の状態保存と WIP タスク警告（実装済み） |
-| **`Notification` hook event** | hooks | 通知発火時のカスタムハンドラ（実装済み） |
-| **`/context` コマンド (v2.1.74)** | all skills | コンテキスト消費の可視化と最適化提案 |
-| **`maxTurns` エージェント安全制限** | agents-v3/ | ターン上限による暴走防止。Worker: 100, Reviewer: 50, Scaffolder: 75 |
-| **Output token limits 64k/128k (v2.1.77)** | all skills | Opus 4.6 / Sonnet 4.6 デフォルト 64k、上限 128k トークン |
-| **`allowRead` sandbox 設定 (v2.1.77)** | harness-review | `denyRead` 内で特定パスの読み取りを再許可 |
-| **PreToolUse `allow` が `deny` を尊重 (v2.1.77)** | guardrails | フック `allow` が settings.json `deny` を上書きしない |
-| **Agent `resume` → `SendMessage` (v2.1.77)** | breezing | Agent tool `resume` 廃止、`SendMessage({to: agentId})` に移行 |
-| **`/branch` (旧 `/fork`) (v2.1.77)** | session | `/fork` → `/branch` リネーム。エイリアス存続 |
-| **`claude plugin validate` 強化 (v2.1.77)** | setup | frontmatter + hooks.json 構文検証追加 |
-| **`--resume` 45% 高速化 (v2.1.77)** | session | fork-heavy セッション再開の高速化・メモリ削減 |
-| **Stale worktree 競合修正 (v2.1.77)** | breezing | アクティブ worktree 誤削除の防止 |
-| **`StopFailure` hook event (v2.1.78)** | hooks | API エラーでのセッション停止失敗をキャプチャ |
-| **`${CLAUDE_PLUGIN_DATA}` 変数 (v2.1.78)** | hooks, setup | プラグイン更新でも永続するステートディレクトリ |
-| **Agent `effort`/`maxTurns`/`disallowedTools` frontmatter (v2.1.78)** | agents-v3/ | プラグインエージェントの宣言的制御 |
-| **`deny: ["mcp__*"]` 修正 (v2.1.78)** | setup | settings.json deny で MCP ツールを正しくブロック |
-| **`ANTHROPIC_CUSTOM_MODEL_OPTION` (v2.1.78)** | setup | カスタムモデルピッカーエントリ |
-| **`--worktree` skills/hooks 読込修正 (v2.1.78)** | breezing | worktree フラグ時のスキル・フック正常ロード |
-| **Skill `effort` frontmatter (v2.1.80)** | harness-work, harness-review, harness-plan, harness-release | 5動詞スキル自体に思考量を持たせ、重いフローの初動品質を引き上げる |
-| **Agent `initialPrompt` frontmatter (v2.1.83)** | agents-v3/ | Worker / Reviewer / Scaffolder の最初の1ターンを役割ごとに安定化 |
-| **`sandbox.failIfUnavailable` (v2.1.83)** | setup, guardrails | sandbox 起動失敗時に unsandboxed へ silently fallback しない |
-| **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` (v2.1.83)** | hooks, setup | hook / Bash / MCP stdio subprocess への資格情報流出面を縮小 |
-| **`TaskCreated` / `CwdChanged` / `FileChanged` hooks (v2.1.83-2.1.84)** | hooks, session | reactive state tracking と Plans / ルール再読リマインドを追加 |
-| **Rules / skills `paths:` YAML list (v2.1.84)** | setup, localize-rules | 複数 glob を構造化して保持し、ルールの適用範囲を読みやすく壊れにくくする |
-| **Hooks conditional `if` field (v2.1.85)** | hooks, guardrails | `PermissionRequest` を安全な Bash と編集系だけに絞り、不要な hook 起動と誤警告を減らす |
-| **Large session truncation 修正 (v2.1.78)** | session | 5MB 超セッションの切り詰め修正 |
-| **`--console` auth フラグ (v2.1.79)** | setup | Anthropic Console API 課金認証 |
-| **Turn duration 表示 (v2.1.79)** | all skills | `/config` でターン実行時間の表示切替 |
-| **`CLAUDE_CODE_PLUGIN_SEED_DIR` 複数対応 (v2.1.79)** | setup | 複数シードディレクトリ指定 |
-| **SessionEnd hooks `/resume` 修正 (v2.1.79)** | hooks | 対話的セッション切替時の SessionEnd 正常発火 |
-| **18MB startup memory 削減 (v2.1.79)** | all skills | 起動時メモリ使用量削減 |
-| **MCP tool description cap 2KB (v2.1.84)** | all skills | OpenAPI 由来の巨大 MCP スキーマによるコンテキスト肥大化を防止。CC 自動継承 |
-| **`TaskCreated` hook blocking (v2.1.84)** | hooks | TaskCreate 時にフックが同期ブロックで発火。runtime-reactive で state tracking に活用 |
-| **Idle-return prompt 75min (v2.1.84)** | session | 75 分以上離席後に `/clear` を提案。stale セッションのトークン浪費防止。CC 自動継承 |
-| **`X-Claude-Code-Session-Id` header (v2.1.86)** | setup | API リクエストにセッション ID ヘッダ追加。プロキシ側の集計に利用可能。CC 自動継承 |
-| **Cowork Dispatch 修正 (v2.1.87)** | breezing | Cowork Dispatch のメッセージ配信修正。CC 自動継承 |
-| **`PermissionDenied` hook event (v2.1.89)** | hooks, breezing | auto mode classifier 拒否時に発火。`{retry:true}` でリトライ誘導。Breezing Worker の拒否追跡・Lead 通知に実装 |
-| **`"defer"` permission decision (v2.1.89)** | hooks, breezing | PreToolUse から `"defer"` を返すとヘッドレスセッションを一時停止→resume で再評価。Breezing の安全弁 |
-| **`updatedInput` + `AskUserQuestion` (v2.1.89)** | hooks | ヘッドレス環境で外部 UI が質問を収集し `allow` + 回答を注入。将来の対話型フロー正規化に活用予定 |
-| **Hook output >50K disk save (v2.1.89)** | hooks | 大出力フックをディスク保存＋プレビュー。コンテキスト肥大化防止 |
-| **Hooks `if` compound command fix (v2.1.89)** | hooks | `ls && git push` や `FOO=bar git push` のような複合コマンドが `if` 条件にマッチするよう修正。CC 自動継承 |
-| **Autocompact thrash loop fix (v2.1.89)** | all skills | 3 回連続 compact→即再充填で actionable error を出して停止。CC 自動継承 |
-| **Nested CLAUDE.md re-injection fix (v2.1.89)** | all skills | 長セッションで CLAUDE.md が数十回再注入されるバグを修正。CC 自動継承 |
-| **Thinking summaries default off (v2.1.89)** | all skills | thinking summaries のデフォルト生成を停止。`showThinkingSummaries:true` で復元。CC 自動継承 |
-| **PreToolUse exit 2 JSON fix (v2.1.90)** | hooks, guardrails | JSON stdout + exit 2 でのブロック動作を修正。pre-tool.sh の deny がより確実に動作 |
-| **PostToolUse format-on-save fix (v2.1.90)** | hooks | PostToolUse フックがファイルを書き換えた後の Edit/Write 失敗を修正。CC 自動継承 |
-| **`--resume` prompt-cache miss fix (v2.1.90)** | session | v2.1.69 以降の回帰バグ修正。deferred tools/MCP/agents 使用時の resume キャッシュミス。CC 自動継承 |
-| **SSE/transcript performance (v2.1.90)** | all skills | SSE フレーム O(n²)→O(n)、transcript writes 二次関数→線形。CC 自動継承 |
-| **`/powerup` interactive lessons (v2.1.90)** | — | Claude Code 機能学習のアニメーションデモ。CC 自動継承 |
+| 功能 | 使用技能 | 用途 |
+|------|---------|------|
+| **Task tool 指标** | parallel-workflows | 汇总子代理消耗的 token / 工具调用 / 执行时长 |
+| **`/debug` 命令** | troubleshoot | 诊断复杂会话问题 |
+| **PDF 页范围选择** | notebookLM, harness-review | 更高效地处理大型文档 |
+| **Git log 标志** | harness-review, CI, harness-release | 做结构化提交分析 |
+| **OAuth 认证** | codex-review | 配置不支持 DCR 的 MCP server |
+| **68% 内存优化** | session-memory, session | 更积极地使用 `--resume` |
+| **子代理 MCP** | task-worker | 并行执行时共享 MCP 工具 |
+| **Reduced Motion** | harness-ui | 辅助可访问性设置 |
+| **TeammateIdle/TaskCompleted Hook** | breezing | 自动化团队监控 |
+| **Agent Memory (memory frontmatter)** | task-worker, code-reviewer | 持久学习 |
+| **Fast mode (Opus 4.6)** | 全技能 | 高速输出模式 |
+| **自动记忆记录** | session-memory | 自动持久化跨会话知识 |
+| **技能预算缩放** | 全技能 | 自动按上下文窗口的 2% 调整 |
+| **Task(agent_type) 限制** | agents/ | 限制可启动的子代理类型 |
+| **Plugin settings.json** | setup | 减少 init token，并立即启用安全保护 |
+| **Worktree isolation** | breezing, parallel-workflows | 安全地并行写同一文件 |
+| **Background agents** | generate-video | 异步生成场景 |
+| **ConfigChange hook** | hooks | 审计配置修改 |
+| **last_assistant_message** | session-memory | 评估会话质量 |
+| **Sonnet 4.6 (1M context)** | 全技能 | 处理大规模上下文 |
+| **内存泄漏修复 (v2.1.50~v2.1.63)** | breezing, work | 提升长时团队会话稳定性 |
+| **`claude agents` CLI (v2.1.50)** | troubleshoot | 诊断与确认 agent 定义 |
+| **WorktreeCreate/Remove hook (v2.1.50)** | breezing | 自动完成 Worktree 生命周期的初始化与清理（已实现） |
+| **`claude remote-control` (v2.1.51)** | 已调研，未来支持 | 连接外部构建与本地环境服务 |
+| **`/simplify` (v2.1.63)** | work | Phase 3.5 Auto-Refinement：实现后的自动代码精炼 |
+| **`/batch` (v2.1.63)** | breezing | 并行委托横向迁移任务 |
+| **`code-simplifier` 插件** | work | 在 `--deep-simplify` 时做更深层重构 |
+| **HTTP hooks (v2.1.63)** | hooks | 提供 JSON POST 模板；配置 `HARNESS_WEBHOOK_URL` 后可启用 TaskCompleted 通知 |
+| **Auto-memory worktree 共享 (v2.1.63)** | breezing | 在 worktree agent 之间共享记忆 |
+| **`/clear` 技能缓存重置 (v2.1.63)** | troubleshoot | 诊断技能开发时的缓存问题 |
+| **`ENABLE_CLAUDEAI_MCP_SERVERS` (v2.1.63)** | setup | 关闭 claude.ai MCP server 的可选开关 |
+| **Effort levels + ultrathink (v2.1.68)** | harness-work | 通过多因素评分，为复杂任务自动注入 ultrathink |
+| **Agent hooks (v2.1.68)** | hooks | 通过 `type: "agent"` 实现 LLM 级代码质量防护 |
+| **移除 Opus 4/4.1（v2.1.68）** | — | 从 first-party API 中移除，并自动迁移到 Opus 4.6 |
+| **`${CLAUDE_SKILL_DIR}` 变量 (v2.1.69)** | 全技能 | 让技能内引用路径不依赖具体运行环境 |
+| **InstructionsLoaded hook (v2.1.69)** | hooks | 跟踪会话前 instructions 的加载事件 |
+| **新增 `agent_id` / `agent_type` (v2.1.69)** | hooks, breezing | 稳定识别 teammate 及其角色 |
+| **`{"continue": false}` teammate 响应 (v2.1.69)** | breezing | 在全部任务完成时自动停止团队循环 |
+| **`/reload-plugins` (v2.1.69)** | 全技能 | 编辑技能 / hook 后立即生效 |
+| **`includeGitInstructions: false` (v2.1.69)** | work, breezing | 在不需要 git 提示时减少 token 消耗 |
+| **`git-subdir` plugin source (v2.1.69)** | setup, release | 支持位于子目录中的 plugin source |
+| **Auto Mode (RP Phase 1)** | breezing, work | CC 原生能力；Harness 侧目前只跟踪 PermissionDenied，判断逻辑尚未实现，默认仍使用 `bypassPermissions` |
+| **Per-agent hooks (v2.1.69+)** | agents-v3/ | 在 agent frontmatter 中增加 `hooks` 字段，为 Worker 配置 PreToolUse guard，为 Reviewer 配置 Stop 日志 |
+| **Agent `isolation: worktree` (v2.1.50+)** | agents-v3/worker | 在 Worker agent 定义中加入 `isolation: worktree`，并发写入时自动隔离 worktree |
+| **Compaction 图片保留 (v2.1.70)** | notebookLM, harness-review | 在 summary 请求中保留图片，并提升 prompt cache 复用效果 |
+| **子代理最终报告精简化 (v2.1.70)** | breezing, harness-work | 减少子代理完成报告的 token 消耗 |
+| **`--resume` 不再重新注入技能列表 (v2.1.70)** | session | 会话恢复时节省约 600 token |
+| **Plugin hooks 修复 (v2.1.70)** | hooks | 修复 `/plugin` 后 Stop/SessionEnd 触发、模板冲突及 WorktreeCreate/Remove 行为 |
+| **Teammate 嵌套防护追加修复 (v2.1.70)** | breezing | 在 v2.1.69 适配基础上追加更多嵌套防护 |
+| **PostToolUseFailure hook (v2.1.70)** | hooks | 新增在工具调用失败时触发的 hook 事件 |
+| **`/loop` + Cron 调度 (v2.1.71)** | breezing, harness-work | 可通过 `/loop 5m <prompt>` 定期运行，用于自动监控任务进度 |
+| **Background Agent 输出路径修复 (v2.1.71)** | breezing, parallel-workflows | 完成通知中包含输出文件路径，即使压缩后也能回收结果 |
+| **`--print` 团队 agent hang 修复 (v2.1.71)** | CI 相关 | 修复 `--print` 模式下团队 agent 卡住的问题 |
+| **Plugin 安装并发修复 (v2.1.71)** | breezing | 提升多实例场景下的插件状态稳定性 |
+| **Marketplace 改进 (v2.1.71)** | setup | 修复 @ref 解析器、update merge conflict、MCP server 去重，以及 `/plugin uninstall` 使用 settings.local.json |
+| **Subagent `background` 字段 (v2.1.71+)** | breezing, parallel-workflows | 在 agent 定义中加入 `background: true`，使其始终作为后台任务执行 |
+| **Subagent `local` memory scope (v2.1.71+)** | agents-v3/ | 通过 `memory: local` 存入 `.claude/agent-memory-local/`，与 VCS 隔离敏感学习内容 |
+| **Agent Teams 实验开关 (v2.1.71+)** | breezing | 通过 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 启用 Agent Teams，且已写入官方文档 |
+| **`/agents` 命令 (v2.1.71+)** | troubleshoot, setup | 提供交互式 agent 管理 UI，可创建、编辑、删除和浏览 |
+| **Desktop Scheduled Tasks (v2.1.71+)** | harness-work | CC 原生能力；Harness 侧无默认配置，但可使用 CronCreate 工具 |
+| **`CronCreate/CronList/CronDelete` 工具 (v2.1.71+)** | breezing, harness-work | `/loop` 背后使用的工具，可在会话中管理定时任务 |
+| **`CLAUDE_CODE_DISABLE_CRON` 环境变量 (v2.1.71+)** | setup | 设为 `1` 可禁用 Cron 调度器，适合受限安全环境 |
+| **`--agents` CLI flag (v2.1.71+)** | breezing, CI | 以 JSON 形式传入会话级 agent 定义，不落盘保存 |
+| **`ExitWorktree` 工具 (v2.1.72)** | breezing, harness-work | 用于程序化离开 worktree 会话 |
+| **Effort levels 简化 (v2.1.72)** | harness-work | 移除 `max` 持久档位，仅保留 `low/medium/high` 三档 + `○ ◐ ●` 符号，`/effort auto` 可重置默认 |
+| **Agent tool `model` 参数恢复 (v2.1.72)** | breezing | 恢复按调用覆盖模型的能力 |
+| **`/plan` description 参数 (v2.1.72)** | harness-plan | 支持像 `/plan fix the auth bug` 这样带描述直接进入计划模式 |
+| **并行工具调用修复 (v2.1.72)** | breezing, harness-work | Read/WebFetch/Glob 失败不再取消兄弟调用（仅 Bash 错误会级联） |
+| **Worktree isolation 修复 (v2.1.72)** | breezing | 修复 Task resume 时 cwd 恢复，以及 background 通知带 worktreePath |
+| **`/clear` 保留后台 agent (v2.1.72)** | breezing | `/clear` 只结束前台任务，后台 agent 保持运行 |
+| **一组 Hooks 修复 (v2.1.72)** | hooks | 修复 transcript_path、PostToolUse 双重显示、async hooks stdin 与 skill hooks 重复触发问题 |
+| **HTML 注释隐藏 (v2.1.72)** | 全技能 | `CLAUDE.md` 中的 `<!-- -->` 在自动注入时隐藏，但 Read 工具仍可看到 |
+| **新增 Bash auto-approval (v2.1.72)** | guardrails | 将 `lsof`、`pgrep`、`tput`、`ss`、`fd`、`fdfind` 加入允许列表 |
+| **Prompt cache 修复 (v2.1.72)** | 全技能 | 修复 SDK `query()` 的缓存行为，最高可减少 12 倍输入 token 成本 |
+| **Output Styles (v2.1.72+)** | 全技能 | 支持在 `.claude/output-styles/` 中定义自定义输出风格，`harness-ops` 提供 Plan/Work/Review 结构化输出 |
+| **`permissionMode` in agent frontmatter (v2.1.72+)** | agents-v3/ | 在 agent frontmatter 中声明 `permissionMode`，spawn 时无需额外传 `mode` |
+| **Agent Teams 官方最佳实践 (v2.1.72+)** | breezing | 把 5-6 tasks/teammate、`teammateMode` 和 plan approval 模式固化进 team-composition |
+| **Sandboxing (`/sandbox`)** | breezing, harness-work | 提供 OS 级文件系统 / 网络隔离，作为 `bypassPermissions` 的补充层 |
+| **`opusplan` 模型别名** | breezing | Plan 时用 Opus、执行时自动切到 Sonnet，适合 Lead 的 Plan → Execute 流程 |
+| **`CLAUDE_CODE_SUBAGENT_MODEL` 环境变量** | breezing, harness-work | 统一指定子代理使用的模型，集中控制 Worker / Reviewer |
+| **`availableModels` 设置** | setup | 通过白名单约束可用模型，支持企业级模型治理 |
+| **Checkpointing (`/rewind`)** | harness-work | 跟踪会话状态、支持回滚与摘要，便于安全探索与实验 |
+| **Code Review (managed service)** | harness-review | 提供多代理 PR 评审 + `REVIEW.md`，面向 Teams / Enterprise 的 Research Preview |
+| **Status Line (`/statusline`)** | 全技能 | 用自定义 shell 脚本持续显示上下文占用、成本与 git 状态 |
+| **1M Context Window (`sonnet[1m]`)** | harness-review, breezing | 用 100 万 token 上下文窗口做大代码库分析 |
+| **Per-model Prompt Caching Control** | 全技能 | 通过 `DISABLE_PROMPT_CACHING_*` 对不同模型分别控制缓存，用于调试和成本优化 |
+| **`CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`** | harness-work | 关闭 Adaptive Reasoning，回到固定 thinking budget，便于成本可预测 |
+| **Chrome Integration (`--chrome`, beta)** | harness-work, harness-review | 提供浏览器自动化，用于 UI 测试、表单输入和控制台调试；可通过 `/chrome` 在会话中切换 |
+| **LSP 服务器集成 (`.lsp.json`)** | setup | CC 原生能力；Harness 不提供默认 `.lsp.json`，可通过 `/setup lsp` 单独配置 |
+| **`SubagentStart`/`SubagentStop` matcher (v2.1.72+)** | breezing, hooks | 可在 settings.json 层按 agent type 监控子代理生命周期，分别跟踪 Worker / Reviewer / Scaffolder / Video Generator |
+| **Agent Teams: Task Dependencies** | breezing | 自动管理任务依赖，依赖完成后 blocked 任务自动解锁，并用文件锁避免 claiming 冲突 |
+| **`--teammate-mode` CLI 标志 (v2.1.72+)** | breezing | 支持在单个会话里切换 `in-process` / `tmux` 展示模式 |
+| **`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` (v2.1.72+)** | setup | 设为 `1` 可禁用所有后台任务能力，适合限制后台执行的安全环境 |
+| **`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (v2.1.72+)** | breezing, harness-work | 可调整子代理 auto-compaction 阈值（默认 95%），如设为 `50` 可更早压缩以提高长时 Worker 稳定性 |
+| **`cleanupPeriodDays` 设置 (v2.1.72+)** | setup | 控制子代理 transcript 的自动清理周期（默认 30 天） |
+| **`/btw` 侧问题模式 (v2.1.72+)** | 全技能 | 保留当前上下文提一个短问题，不调用工具、不写入历史，是轻量级子代理替代方案 |
+| **Plugin CLI 命令组 (v2.1.72+)** | setup | 提供 `claude plugin install/uninstall/enable/disable/update` + `--scope`，便于脚本化自动化 |
+| **Remote Control 强化 (v2.1.72+)** | 已调研，未来支持 | 可通过 `/remote-control`（`/rc`）在会话内启用，并支持 `--name`、`--sandbox`、`--verbose`、`/mobile` 二维码与自动重连 |
+| **`skills` field in agent frontmatter (v2.1.72+)** | agents-v3/ | 支持为子代理预加载技能。当前 Worker 预注入 `harness-work` + `harness-review`，Reviewer 注入 `harness-review`，Scaffolder 注入 `harness-setup` + `harness-plan`（已实现） |
+| **`modelOverrides` setting (v2.1.73)** | setup, breezing | 将模型选择器中的条目映射到 Bedrock ARN 等自定义 provider model ID |
+| **`/output-style` deprecated (v2.1.73)** | 全技能 | 已迁移到 `/config`，输出风格选择统一进入配置菜单 |
+| **Bedrock/Vertex Opus 4.6 default (v2.1.73)** | breezing | 云服务环境中的默认 Opus 从 4.1 升级为 4.6 |
+| **`autoMemoryDirectory` setting (v2.1.74)** | session-memory, setup | 支持自定义自动记忆目录，实现项目级记忆隔离 |
+| **`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (v2.1.74)** | hooks | SessionEnd hook 的超时时间可配置，不再固定为 1.5 秒后强杀 |
+| **Full model ID fix (v2.1.74)** | agents-v3/, breezing | 修复 `claude-opus-4-6` 这类完整模型 ID 在 agent frontmatter / JSON config 中的识别 |
+| **Streaming API 内存泄漏修复 (v2.1.74)** | breezing, harness-work | 修复流式响应缓冲导致 RSS 无上限增长的问题 |
+| **`--remote` / Cloud Sessions** | breezing, harness-work | 支持用 `--remote` 从终端启动云端会话，执行异步任务 |
+| **`/teleport` (`/tp`)** | session | 将云端会话接回本地终端 |
+| **`CLAUDE_CODE_REMOTE` 环境变量** | hooks, session-env-setup | 用于识别云端 vs 本地执行，并支撑 hook 条件分支 |
+| **`CLAUDE_ENV_FILE` SessionStart 持久化** | hooks, session-env-setup | 将 SessionStart hook 中设置的环境变量传递给后续 Bash 命令 |
+| **Slack Integration (`@Claude`)** | — | 未来能力（面向 Teams / Enterprise）；Harness 侧暂无实现 |
+| **Server-managed settings (public beta)** | setup | 支持由服务端统一下发配置，面向 Teams / Enterprise |
+| **Microsoft Foundry** | setup, breezing | 新增云服务提供方 |
+| **`PreCompact` hook** | hooks | 在上下文压缩前保存状态并提醒 WIP 任务（已实现） |
+| **`Notification` hook event** | hooks | 提供通知触发时的自定义处理器（已实现） |
+| **`/context` 命令 (v2.1.74)** | all skills | 可视化上下文消耗并给出优化建议 |
+| **`maxTurns` agent 安全限制** | agents-v3/ | 通过 turn 上限避免失控：Worker 100，Reviewer 50，Scaffolder 75 |
+| **Output token limits 64k/128k (v2.1.77)** | all skills | Opus 4.6 / Sonnet 4.6 默认输出 64k，上限 128k token |
+| **`allowRead` sandbox 设置 (v2.1.77)** | harness-review | 在 `denyRead` 范围内重新开放特定路径读取 |
+| **PreToolUse `allow` 尊重 `deny` (v2.1.77)** | guardrails | hook 中的 `allow` 不再覆盖 settings.json 里的 `deny` |
+| **Agent `resume` -> `SendMessage` (v2.1.77)** | breezing | 废弃 Agent tool 的 `resume` 参数，改用 `SendMessage({to: agentId})` |
+| **`/branch`（原 `/fork`）(v2.1.77)** | session | `/fork` 更名为 `/branch`，旧别名仍保留 |
+| **`claude plugin validate` 增强 (v2.1.77)** | setup | 增加对 frontmatter 与 hooks.json 的语法校验 |
+| **`--resume` 提速 45% (v2.1.77)** | session | fork-heavy 会话恢复更快，同时降低内存占用 |
+| **Stale worktree 竞态修复 (v2.1.77)** | breezing | 防止活跃 worktree 被误删 |
+| **`StopFailure` hook event (v2.1.78)** | hooks | 捕获 API 错误导致的会话停止失败 |
+| **`${CLAUDE_PLUGIN_DATA}` 变量 (v2.1.78)** | hooks, setup | 提供插件更新后仍可持久保留的数据目录 |
+| **Agent `effort`/`maxTurns`/`disallowedTools` frontmatter (v2.1.78)** | agents-v3/ | 支持以声明式方式控制插件 agent 的 effort、turn limit 和禁用工具 |
+| **`deny: ["mcp__*"]` 修复 (v2.1.78)** | setup | 修复 settings.json deny 对 MCP 工具的拦截 |
+| **`ANTHROPIC_CUSTOM_MODEL_OPTION` (v2.1.78)** | setup | 支持自定义模型选择器项 |
+| **`--worktree` skills/hooks 加载修复 (v2.1.78)** | breezing | 修复使用 worktree 标志时 skills / hooks 不能正常加载的问题 |
+| **Skill `effort` frontmatter (v2.1.80)** | harness-work, harness-review, harness-plan, harness-release | 让 5 个 verb skills 自身也能声明思考量，从而提升复杂流程的起步质量 |
+| **Agent `initialPrompt` frontmatter (v2.1.83)** | agents-v3/ | 让 Worker / Reviewer / Scaffolder 在第一轮就更稳定地进入各自角色 |
+| **`sandbox.failIfUnavailable` (v2.1.83)** | setup, guardrails | 防止 sandbox 启动失败后静默回退到 unsandboxed 模式 |
+| **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` (v2.1.83)** | hooks, setup | 缩小 hook / Bash / MCP stdio subprocess 中的凭据泄露面 |
+| **`TaskCreated` / `CwdChanged` / `FileChanged` hooks (v2.1.83-2.1.84)** | hooks, session | 增加 reactive state tracking 与 Plans / 规则重读提醒 |
+| **Rules / skills `paths:` YAML list (v2.1.84)** | setup, localize-rules | 让多个 glob 以结构化方式保存，提升规则适用范围的可读性和稳定性 |
+| **Hooks conditional `if` field (v2.1.85)** | hooks, guardrails | 将 `PermissionRequest` 缩到安全 Bash 与编辑类操作，减少无意义 hook 触发与误警报 |
+| **Large session truncation 修复 (v2.1.78)** | session | 修复超大 session 截断问题 |
+| **`--console` auth flag (v2.1.79)** | setup | 用于 Anthropic Console API 计费认证 |
+| **Turn duration 显示 (v2.1.79)** | all skills | 可通过 `/config` 切换是否显示每轮执行时长 |
+| **`CLAUDE_CODE_PLUGIN_SEED_DIR` 多目录支持 (v2.1.79)** | setup | 支持配置多个 seed 目录 |
+| **SessionEnd hooks `/resume` 修复 (v2.1.79)** | hooks | 修复交互式会话切换时 SessionEnd 的触发 |
+| **18MB startup memory 减少 (v2.1.79)** | all skills | 降低启动阶段的内存占用 |
+| **MCP tool description cap 2KB (v2.1.84)** | all skills | 限制 OpenAPI 生成的超大 MCP schema，避免上下文膨胀；属于 CC 自动继承改进 |
+| **`TaskCreated` hook blocking (v2.1.84)** | hooks | 让 hook 在 TaskCreate 时同步阻塞触发，用于 runtime-reactive 的状态跟踪 |
+| **Idle-return prompt 75min (v2.1.84)** | session | 离席超过 75 分钟后提示 `/clear`，减少 stale session 浪费 token；属于 CC 自动继承 |
+| **`X-Claude-Code-Session-Id` header (v2.1.86)** | setup | 为 API 请求加上会话 ID header，便于代理层统计；属于 CC 自动继承 |
+| **Cowork Dispatch 修复 (v2.1.87)** | breezing | 修复 Cowork Dispatch 消息分发；属于 CC 自动继承 |
+| **`PermissionDenied` hook event (v2.1.89)** | hooks, breezing | 在 auto mode classifier 拒绝时触发，可通过 `{retry:true}` 引导重试；已在 Breezing Worker / Lead 通知中实现 |
+| **`"defer"` permission decision (v2.1.89)** | hooks, breezing | PreToolUse 返回 `"defer"` 时，可先暂停无头会话，再通过 resume 重新评估；用于 Breezing 安全阀 |
+| **`updatedInput` + `AskUserQuestion` (v2.1.89)** | hooks | 允许外部 UI 收集答案后以 `allow` + 更新后的输入回灌，作为未来交互式流程的基础 |
+| **Hook output >50K disk save (v2.1.89)** | hooks | 大输出改为落盘 + 预览，避免上下文膨胀 |
+| **Hooks `if` compound command fix (v2.1.89)** | hooks | 修复 `ls && git push`、`FOO=bar git push` 等复合命令的 `if` 匹配问题；属于 CC 自动继承 |
+| **Autocompact thrash loop fix (v2.1.89)** | all skills | 连续 3 次 compact 后又立刻再填充时，会输出 actionable error 并停止；属于 CC 自动继承 |
+| **Nested CLAUDE.md re-injection fix (v2.1.89)** | all skills | 修复长会话中 CLAUDE.md 被反复注入的问题；属于 CC 自动继承 |
+| **Thinking summaries default off (v2.1.89)** | all skills | 默认关闭 thinking summaries，只有设置 `showThinkingSummaries:true` 才恢复；属于 CC 自动继承 |
+| **PreToolUse exit 2 JSON fix (v2.1.90)** | hooks, guardrails | 修复 JSON stdout + exit 2 的阻断行为，让 pre-tool.sh deny 更可靠；属于 CC 自动继承 |
+| **PostToolUse format-on-save fix (v2.1.90)** | hooks | 修复 PostToolUse 写回文件后触发 Edit/Write 失败的问题；属于 CC 自动继承 |
+| **`--resume` prompt-cache miss fix (v2.1.90)** | session | 修复 v2.1.69 之后 deferred tools/MCP/agents 使用场景下的 resume cache miss；属于 CC 自动继承 |
+| **SSE/transcript performance (v2.1.90)** | all skills | 将 SSE frame 处理从 O(n²) 优化到 O(n)，并把 transcript 写入优化为线性；属于 CC 自动继承 |
+| **`/powerup` interactive lessons (v2.1.90)** | — | 提供 Claude Code 功能学习的动画式演示；属于 CC 自动继承 |
 
-## 機能詳細
+## 功能详情
 
-### Task tool メトリクス
+### Task tool 指标
 
-サブエージェントが消費したトークン数・ツール呼び出し数・実行時間を集計できる。
-`parallel-workflows` スキルでは複数サブエージェントのメトリクスを集約し、コスト分析に使用。
+可汇总子代理消耗的 token 数、工具调用次数与执行时长。
+`parallel-workflows` 技能会聚合多个子代理的指标，用于成本分析。
 
 ```
 metrics: {tokens: 40000, tools: 7, duration: 67s}
 ```
 
-### `/debug` コマンド
+### `/debug` 命令
 
-セッション診断用コマンド。複雑なエラーや予期しない挙動の原因調査に使用。
-`troubleshoot` スキルが自動的に起動し、問題を体系的に診断。
+用于会话诊断。适合排查复杂错误和异常行为的根因。
+调用后会自动触发 `troubleshoot` 技能，按结构化方式展开诊断。
 
-### PDF ページ範囲指定
+### PDF 页范围指定
 
-大型 PDF を読み込む際にページ範囲を指定可能（例: `pages: "1-5"`）。
-`notebookLM` スキルでのドキュメント処理、`harness-review` での大型仕様書参照に活用。
+读取大型 PDF 时可以指定页码范围（如 `pages: "1-5"`）。
+适用于 `notebookLM` 的文档处理，以及 `harness-review` 对大型规格文档的引用。
 
-### Git log フラグ
+### Git log 标志
 
-`git log` の構造化オプション（`--format`, `--stat`, `--since` 等）を活用。
-リリースノート生成、コミット分析、変更追跡を効率化。
+通过 `git log` 的结构化选项（如 `--format`、`--stat`、`--since`）提升信息获取效率。
+可用于生成 release notes、分析提交和追踪变更。
 
-### OAuth 認証
+### OAuth 认证
 
-DCR（Dynamic Client Registration）非対応 MCP サーバーへの OAuth 認証設定。
-`codex-review` スキルでの Codex CLI 接続に使用。
+用于为不支持 DCR（Dynamic Client Registration）的 MCP server 配置 OAuth 认证。
+主要用于 `codex-review` 技能中的 Codex CLI 连接。
 
-### 68% メモリ最適化
+### 68% 内存优化
 
-`--resume` フラグによるセッション再開時のメモリ使用量削減。
-長時間作業セッションでのコンテキスト継続に有効。
+通过 `--resume` 恢复会话时，可显著降低内存占用。
+对长时间工作会话中的上下文延续尤其有帮助。
 
-### サブエージェント MCP
+### 子代理 MCP
 
-Task tool で起動したサブエージェントが親セッションの MCP ツールを共有できる。
-`task-worker` での並列実装時に、各エージェントが同じ MCP ツールセットを使用可能。
+通过 Task tool 启动的子代理可以共享父会话的 MCP 工具。
+这使得 `task-worker` 在并行实现时，多个代理可以使用相同的 MCP 工具集。
 
 ### Reduced Motion
 
-アクセシビリティ設定。モーション/アニメーションを削減するオプション。
-`harness-ui` スキルで UI 生成時に考慮。
+这是一个可访问性选项，用于减少动画和运动效果。
+在 `harness-ui` 生成界面时需要纳入考虑。
 
 ### TeammateIdle/TaskCompleted Hook
 
-Breezing チームのメンバーがアイドル状態になった時、またはタスク完了時に発火するフック。
-`scripts/hook-handlers/teammate-idle.sh` と `task-completed.sh` で処理。
+当 Breezing 团队成员进入 idle，或有任务完成时，会触发这一组 hook。
+具体由 `scripts/hook-handlers/teammate-idle.sh` 和 `task-completed.sh` 处理。
 
 ```json
 "TeammateIdle": [{"hooks": [{"type": "command", "command": "...teammate-idle", "timeout": 10}]}],
@@ -228,219 +228,221 @@ Breezing チームのメンバーがアイドル状態になった時、また�
 
 ### Agent Memory (memory frontmatter)
 
-エージェント定義 YAML の `memory: project` フィールドで永続メモリを有効化。
-`task-worker`, `code-reviewer` が過去の実装パターン・失敗と解決策を跨ぎセッションで学習。
+通过在 agent 定义 YAML 中设置 `memory: project` 来开启持久记忆。
+这样 `task-worker` 和 `code-reviewer` 就能跨会话学习过去的实现模式、失败经历及解决方式。
 
 ### Fast mode (Opus 4.6)
 
-`/fast` コマンドで切り替える高速出力モード。同じ Opus 4.6 モデルを使用。
-全スキルで利用可能。長い実装タスクでの待ち時間短縮に有効。
+通过 `/fast` 切换到高速输出模式，底层仍使用同一套 Opus 4.6 模型。
+对所有技能可用，特别适合缩短长实现任务中的等待时间。
 
-### 自動メモリ記録
+### 自动记忆记录
 
-セッション終了時に学習内容を自動的にメモリファイルへ永続化。
-`session-memory` スキルが管理。次のセッションで前回の文脈を自動復元。
+会在会话结束时自动把学习内容写入记忆文件。
+由 `session-memory` 技能管理，并在下一个会话中自动恢复之前的上下文。
 
-### スキルバジェットスケーリング
+### 技能预算缩放
 
-SKILL.md の文字数予算がコンテキスト窓の 2% に自動調整される。
-推奨 500 行は目安値。実効上限はモデルのコンテキスト窓サイズに依存。
+`SKILL.md` 的文本预算会自动调整为当前上下文窗口的 2%。
+推荐的 500 行只是经验值，实际可用上限仍取决于模型上下文窗口大小。
 
-### Task(agent_type) 制限
+### Task(agent_type) 限制
 
-Task tool 呼び出し時に `subagent_type` を指定し、サブエージェントの種類を制限。
-`agents/` 定義と組み合わせて、意図したエージェントのみを起動することを保証。
+调用 Task tool 时可通过 `subagent_type` 限制允许启动的子代理类型。
+配合 `agents/` 中的定义，可以确保只启动预期角色的代理。
 
 ### Plugin settings.json
 
-プラグインの `settings.json` で初期化時の設定を事前定義。
-init トークン消費を削減し、セキュリティポリシーをセッション開始直後から適用。
+允许在插件的 `settings.json` 中预先定义初始化配置。
+这样既能减少 init token 消耗，也能让安全策略从会话一开始就生效。
 
 ### Worktree isolation
 
-`git worktree` を使って同一ファイルへの並列書き込みを安全化。
-`breezing` と `parallel-workflows` での複数エージェント並列実装時のコンフリクト防止。
+通过 `git worktree` 让多个代理并行写同一文件时更安全。
+这能减少 `breezing` 与 `parallel-workflows` 下的并发冲突。
 
 ### Background agents
 
-非同期でバックグラウンドエージェントを起動。完了を待たずに他の処理を継続可能。
-`generate-video` スキルでの複数シーン並列生成に使用。
+以异步方式启动后台 agent，使主流程无需等待其结束即可继续。
+在 `generate-video` 中可用于并行生成多个场景。
 
 ### ConfigChange hook
 
-設定ファイル（`settings.json` 等）が変更された時に発火するフック。
-`scripts/hook-handlers/config-change.sh` で変更を記録・監査。
+当配置文件（如 `settings.json`）发生变化时触发。
+会通过 `scripts/hook-handlers/config-change.sh` 记录并审计相关变更。
 
 ### last_assistant_message
 
-セッション終了時の最後のアシスタントメッセージを参照できる機能。
-`session-memory` スキルがセッション品質の自己評価に使用。
+允许在会话结束时读取最后一条 assistant 消息。
+`session-memory` 会利用它来做会话质量自评。
 
 ### Sonnet 4.6 (1M context)
 
-最大 1M トークンのコンテキスト窓を持つ Sonnet 4.6 モデル。
-大規模コードベースの分析、長大なドキュメント処理に対応。全スキルで利用可能。
+Sonnet 4.6 支持最高 1M token 上下文窗口。
+适用于大型代码库分析和长文档处理，并对全部技能开放。
 
-> 補足: 2.1.69 系では旧 Sonnet 4.5 参照は Sonnet 4.6 へ自動マイグレーションされる前提で運用する。
+> 补充：在 2.1.69 系列中，旧的 Sonnet 4.5 引用默认会自动迁移到 Sonnet 4.6。
 
-### メモリリーク修正 (v2.1.50〜v2.1.63)
+### 内存泄漏修复 (v2.1.50~v2.1.63)
 
-CC 2.1.50 で LSP 診断データ、大型ツール出力、ファイル履歴、シェル実行に関するメモリリークが修正された。
-完了タスクのガベージコレクションも実装され、`/breezing` 等の長時間チームセッションの安定性が大幅に改善。
-v2.1.63 ではさらに MCP 再接続時のリーク、git root キャッシュ、JSON パースキャッシュ、Teammate メッセージ保持、シェルコマンドプレフィックスキャッシュのリークが追加修正された。
-Harness 側は JSONL ローテーション（500→400 行）やアトミック更新で既に独自対策を実施済み。
+CC 2.1.50 修复了与 LSP 诊断数据、大型工具输出、文件历史以及 shell 执行相关的内存泄漏。
+同时还加入了已完成任务的垃圾回收机制，使 `/breezing` 这类长时间团队会话的稳定性明显提升。
+到 v2.1.63 又进一步修复了 MCP 重连泄漏、git root 缓存、JSON 解析缓存、Teammate 消息保留和 shell 命令前缀缓存泄漏。
+Harness 侧本身也已通过 JSONL 轮转（500 -> 400 行）和原子更新做了额外防护。
 
 ### `claude agents` CLI (v2.1.50)
 
-`claude agents list` で登録済みエージェントの一覧を表示。
-`troubleshoot` スキルでエージェント spawn 失敗時の診断に活用。
+可以通过 `claude agents list` 查看已注册的 agent 列表。
+`troubleshoot` 技能会利用它排查 agent spawn 失败问题。
 
 ```bash
-claude agents list   # 登録済みエージェントの一覧
+claude agents list   # 查看已注册 agent 列表
 ```
 
 ### WorktreeCreate/WorktreeRemove hook (v2.1.50)
 
-Worktree の作成・削除時に発火するライフサイクルフック。
-`/breezing` 並列ワークフローでの自動セットアップ・クリーンアップに活用。
-`scripts/hook-handlers/worktree-create.sh` と `worktree-remove.sh` で実装済み。
+这是一组在创建 / 删除 worktree 时触发的生命周期 hook。
+主要用于 `/breezing` 并行工作流中的自动初始化与清理。
+已在 `scripts/hook-handlers/worktree-create.sh` 和 `worktree-remove.sh` 中实现。
 
 ### `claude remote-control` (v2.1.51)
 
-外部ビルドシステムとローカル環境のサービングを可能にするサブコマンド。
-将来的に Breezing のクロスセッション制御や CI 連携に活用の余地あり。
+这是一个可连接外部构建系统与本地服务环境的子命令。
+未来可以进一步用于 Breezing 的跨会话控制和 CI 集成。
 
 ### `/simplify` (v2.1.63)
 
-CC 2.1.63 で追加された実装後の自動コード洗練コマンド。
-`/work` の Phase 3.5 Auto-Refinement として統合され、実装完了後に自動でコードを簡潔化・整理する。
-`code-simplifier` プラグインと組み合わせて `--deep-simplify` オプションで深いリファクタリングも可能。
+这是 CC 2.1.63 新增的“实现后自动精炼代码”命令。
+在 `/work` 中被纳入 Phase 3.5 Auto-Refinement，可在实现完成后自动整理和简化代码。
+配合 `code-simplifier` 插件，还能通过 `--deep-simplify` 进入更深入的重构模式。
 
 ### `/batch` (v2.1.63)
 
-横展開タスク（同じ変更を複数ファイルに適用するマイグレーション等）を並列委任するコマンド。
-`/breezing` と組み合わせて、Breezing チームに一括マイグレーションを並列実行させる際に使用。
-繰り返し作業の効率化と、人為的ミスの削減に有効。
+这是一个用于并行委托“横向展开任务”的命令，例如把同一类修改应用到多个文件的迁移工作。
+通常会与 `/breezing` 搭配使用，让 Breezing 团队并行执行批量迁移任务。
+它有助于提高重复性工作的效率，并减少人为失误。
 
-### `code-simplifier` プラグイン
+### `code-simplifier` 插件
 
-`/simplify` の深いリファクタリングモードを担う外部プラグイン。
-`--deep-simplify` 指定時に起動し、複雑なロジックの分解・不要な抽象化の除去・命名の改善を自動実行。
-通常の `/simplify` は軽量、`--deep-simplify` はより踏み込んだリファクタリングを実施。
+这是为 `/simplify` 提供深度重构模式的外部插件。
+当指定 `--deep-simplify` 时，它会自动拆解复杂逻辑、去除多余抽象并改进命名。
+普通 `/simplify` 适合轻量整理，而 `--deep-simplify` 则适合更深入的重构。
 
 ### HTTP hooks (v2.1.63)
 
-CC 2.1.63 で追加された新しいフック形式。既存の `command` / `prompt` タイプに加え `http` タイプが利用可能になった。
-JSON を指定 URL に POST し、外部サービス（Slack、ダッシュボード、メトリクス収集等）と連携できる。
-詳細は [.claude/rules/hooks-editing.md](../.claude/rules/hooks-editing.md) の「http Type」セクションを参照。
+这是 CC 2.1.63 新增的一种 hook 形式。在原有 `command` / `prompt` 类型之外，新增了 `http` 类型。
+它可以把 JSON POST 到指定 URL，从而和外部服务（如 Slack、仪表盘、指标采集系统）联动。
+更详细的说明见 [.claude/rules/hooks-editing.md](../.claude/rules/hooks-editing.md) 中的 “http Type” 小节。
 
-### Auto-memory worktree 共有 (v2.1.63)
+### Auto-memory worktree 共享 (v2.1.63)
 
-CC 2.1.63 で `isolation: "worktree"` 使用時に Agent Memory が worktree 間で共有されるようになった。
-`/breezing` の並列 Implementer が各自 worktree 分離で作業しながら、同一の MEMORY.md を参照・更新可能。
-Implementer 間の知識共有と、同一バグへの重複対応を防止する。
+在 CC 2.1.63 中，当启用 `isolation: "worktree"` 时，Agent Memory 可以在多个 worktree 间共享。
+这让 `/breezing` 下并行运行的 Implementer 即使各自隔离在不同 worktree，也仍能共同读取和更新同一个 `MEMORY.md`。
+这样既能共享知识，也能减少多个实现者重复处理同一个问题。
 
-### `/clear` スキルキャッシュリセット (v2.1.63)
+### `/clear` 技能缓存重置 (v2.1.63)
 
-CC 2.1.63 で追加されたスキルキャッシュのリセットコマンド。
-スキルファイルを編集後に古いキャッシュで動作する問題（スキル開発時に頻発）を `/clear` で解消できる。
-`troubleshoot` スキルのキャッシュ問題診断ステップに組み込み済み。
+这是 CC 2.1.63 新增的技能缓存重置命令。
+它可以解决“编辑了技能文件，但运行时仍然使用旧缓存”的问题，这在技能开发时非常常见。
+目前已纳入 `troubleshoot` 技能中的缓存问题排查流程。
 
 ### `ENABLE_CLAUDEAI_MCP_SERVERS` (v2.1.63)
 
-CC 2.1.63 で追加された環境変数。`false` を設定すると claude.ai が提供する MCP サーバーを無効化できる。
-セキュリティポリシー上、外部 MCP サーバーへの接続を制限したい環境での利用を想定。
-`setup` スキルの環境初期化チェックリストに追加済み。
+这是 CC 2.1.63 新增的环境变量。将其设为 `false` 时，可以禁用 claude.ai 提供的 MCP server。
+适合在安全策略要求限制外部 MCP 连接的环境中使用。
+目前已加入 `setup` 技能的环境初始化检查清单。
 
 ### Agent hooks (v2.1.68)
 
-CC 2.1.68 で追加された `type: "agent"` フック。LLM エージェントがフック判断を行うことで、正規表現では検出困難なコード品質問題を動的に判断できる。
-Harness では3箇所に限定採用し、コスト管理のため `model: "haiku"` と `matcher` で対象を絞る:
+这是 CC 2.1.68 新增的 `type: "agent"` hook。由 LLM agent 来做 hook 判断，可以动态识别正则表达式难以覆盖的代码质量问题。
+在 Harness 中只限定用于 3 个位置，并通过 `model: "haiku"` 与 `matcher` 缩小范围以控制成本：
 
-- **PreToolUse Write|Edit**: シークレット埋め込み・TODO スタブ・セキュリティ脆弱性のガード
-- **Stop**: WIP タスク残存ガード（Plans.md の `cc:WIP` タスクが残っていないか確認）
-- **PostToolUse Write|Edit**: 非同期コードレビュー（品質・命名・単一責任）
+- **PreToolUse Write|Edit**：拦截密钥写入、TODO stub 和安全漏洞
+- **Stop**：检查是否仍残留 WIP 任务（例如 Plans.md 中还有 `cc:WIP`）
+- **PostToolUse Write|Edit**：执行异步代码评审（质量、命名、单一职责）
 
-効果不足時は `command` 型にロールバック可能な設計。
+如果效果不足，设计上也支持退回到 `command` 型 hook。
 
 ### Effort levels + ultrathink (v2.1.68)
 
-CC 2.1.68 で Opus 4.6 が **medium effort** をデフォルトに変更。`ultrathink` キーワードで1ターンのみ high effort（extended thinking）を有効化できる。
-`harness-work` スキルが多要素スコアリング（変更ファイル数・対象ディレクトリ・キーワード・失敗履歴・PM 明示指定）でスコアを算出し、閾値 3 以上で Worker spawn prompt 冒頭に `ultrathink` を自動注入する。
-詳細は `skills-v3/harness-work/SKILL.md` の「Effort レベル制御」セクション参照。
+从 CC 2.1.68 开始，Opus 4.6 的默认推理级别变成 **medium effort**。
+通过 `ultrathink` 关键字，可以在单轮中临时启用 high effort（extended thinking）。
+`harness-work` 会基于多因素评分（如变更文件数、目标目录、关键词、失败历史、PM 明确指定）计算分数，并在分数达到 3 及以上时，自动在 Worker spawn prompt 开头注入 `ultrathink`。
+更多细节见 `skills-v3/harness-work/SKILL.md` 中的“Effort 级别控制”部分。
 
-### Opus 4/4.1 削除（v2.1.68）
+### 移除 Opus 4/4.1（v2.1.68）
 
-CC 2.1.68 で Opus 4 と Opus 4.1 が first-party API から削除された。Harness が対象エージェントで `model: opus` 相当を指定している場合、Opus 4.6 へ自動移行される。
-Worker/Reviewer エージェントは `model: sonnet` のため影響なし。Lead（Opus 使用時）のみ medium effort がデフォルトになる変更を受ける。
+CC 2.1.68 从 first-party API 中移除了 Opus 4 和 Opus 4.1。
+如果 Harness 中的 agent 使用了类似 `model: opus` 的配置，会自动迁移到 Opus 4.6。
+由于 Worker / Reviewer 使用的是 `model: sonnet`，因此不受影响；只有使用 Opus 的 Lead 会感受到 medium effort 成为默认值这一变化。
 
-### `${CLAUDE_SKILL_DIR}` 変数 (v2.1.69)
+### `${CLAUDE_SKILL_DIR}` 变量 (v2.1.69)
 
-CC 2.1.69 でスキル実行時の基準パス変数 `${CLAUDE_SKILL_DIR}` が導入された。
-Harness では `SKILL.md` から `references/*.md` を参照するリンクを `${CLAUDE_SKILL_DIR}/references/...` へ統一し、ミラー構成（codex/opencode）でも同じ参照を維持する。
+CC 2.1.69 新增了技能执行时可用的基准路径变量 `${CLAUDE_SKILL_DIR}`。
+Harness 统一把 `SKILL.md` 指向 `references/*.md` 的路径改为 `${CLAUDE_SKILL_DIR}/references/...`，从而让 codex / opencode 镜像也保持相同引用结构。
 
 ### InstructionsLoaded hook (v2.1.69)
 
-CC 2.1.69 で `InstructionsLoaded` イベントが追加された。Harness では
-`scripts/hook-handlers/instructions-loaded.sh` を新設し、instructions 読み込み完了時の軽量トラッキングと事前検証に利用する。
+CC 2.1.69 新增了 `InstructionsLoaded` 事件。
+Harness 为此加入了 `scripts/hook-handlers/instructions-loaded.sh`，用于在 instructions 加载完成后执行轻量跟踪与前置校验。
 
-### `agent_id` / `agent_type` 追加 (v2.1.69)
+### 新增 `agent_id` / `agent_type` (v2.1.69)
 
-Teammate 系イベントに `agent_id` / `agent_type` が追加された。
-Harness の guardrail は `session_id` 前提から `agent_id` 優先（fallback: `session_id`）へ拡張し、role ガードを安定化した。
+Teammate 相关事件中新增了 `agent_id` 和 `agent_type`。
+Harness 的 guardrail 也从原本依赖 `session_id`，扩展为优先依赖 `agent_id`（fallback 仍是 `session_id`），从而让角色级防护更稳定。
 
-### `{"continue": false}` teammate 応答 (v2.1.69)
+### `{"continue": false}` teammate 响应 (v2.1.69)
 
-`TeammateIdle` / `TaskCompleted` で `{"continue": false, "stopReason": "..."}` を返せるようになった。
-Harness では stop リクエスト受信時と全タスク完了時に同レスポンスを返し、breezing の停止判定を明示化した。
+`TeammateIdle` / `TaskCompleted` 现在允许返回 `{"continue": false, "stopReason": "..."}`。
+在 Harness 中，这一返回被用于“收到 stop 请求”以及“全部任务完成”这两类场景，从而明确 breezing 的停止条件。
 
 ### `/reload-plugins` (v2.1.69)
 
-スキル・フック編集後にセッション再起動なしで反映するため、開発フローに `/reload-plugins` を追加。
-編集 → `/reload-plugins` → 再実行、を標準手順とする。
+为了在编辑技能或 hook 后无需重启会话即可生效，开发流程中加入了 `/reload-plugins`。
+标准步骤为：编辑 → `/reload-plugins` → 重新执行。
 
 ### `includeGitInstructions: false` (v2.1.69)
 
-git 指示を常時埋め込む必要がないタスクでは `includeGitInstructions: false` を適用し、トークン消費を抑制できる。
-Harness では breezing/work の軽量タスク（ドキュメント更新など）での活用を推奨する。
+对于不需要始终嵌入 git 指令的任务，可以通过 `includeGitInstructions: false` 来减少 token 消耗。
+Harness 推荐在 breezing / work 的轻量任务（例如文档更新）中使用它。
 
 ### `git-subdir` plugin source (v2.1.69)
 
-plugin source を monorepo のサブディレクトリで管理する `git-subdir` 方式がサポートされた。
-Harness では現状 `.claude-plugin/plugin.json` に追加フィールドを強制せず、リリース時に `plugin source` を明示して運用する（互換性優先）。
+现在支持把 plugin source 放在 monorepo 的子目录中，以 `git-subdir` 方式管理。
+在 Harness 中，当前仍不强制向 `.claude-plugin/plugin.json` 添加新字段，而是在发版时显式声明 `plugin source`，优先保持兼容性。
 
-### Compaction 画像保持 (v2.1.70)
+### Compaction 图片保留 (v2.1.70)
 
-CC 2.1.70 でコンテキスト圧縮（Compaction）時にサマリーリクエストが画像を保持するようになった。
-これにより、スクリーンショットや図表を含むセッションで Compaction 後も画像コンテキストが維持される。
-プロンプトキャッシュの再利用率も改善され、画像を扱うスキル全般で効率が向上。
+从 CC 2.1.70 开始，在上下文压缩（Compaction）时，summary 请求会保留图片。
+这样一来，即使会话中包含截图或图表，压缩后依然能保留图像上下文。
+同时 prompt cache 的复用率也会提升，对所有涉及图片处理的技能都有帮助。
 
-### サブエージェント最終レポート簡潔化 (v2.1.70)
+### 子代理最终报告简化 (v2.1.70)
 
-サブエージェント完了時の最終レポートが簡潔化され、トークン消費が削減された。
-`breezing` や `harness-work` で多数のサブエージェントを起動する場合、累積的なトークン節約効果が大きい。
+子代理完成时输出的最终报告被压缩得更简洁，从而减少了 token 消耗。
+当 `breezing` 或 `harness-work` 同时启动大量子代理时，这类累计节省尤为明显。
 
-### `--resume` スキルリスト再注入廃止 (v2.1.70)
+### `--resume` 不再重新注入技能列表 (v2.1.70)
 
-`--resume` でセッション再開する際、スキルリストの再注入が廃止された。
-これにより約 600 tokens が節約され、`session` スキルでの再開フローが軽量化。
+在通过 `--resume` 恢复会话时，系统不再重新注入技能列表。
+这大约能节省 600 token，也让 `session` 技能中的恢复流程更轻量。
 
-### Plugin hooks 修正 (v2.1.70)
+### Plugin hooks 修复 (v2.1.70)
 
-v2.1.70 で複数の Plugin hooks 関連バグが修正された:
-- `Stop` / `SessionEnd` フックが `/plugin` コマンド実行後にも正常に発火
-- 同一テンプレートを持つフック間の衝突が解消
-- `WorktreeCreate` / `WorktreeRemove` フックの正常動作が確認
+v2.1.70 修复了多项与 Plugin hooks 相关的问题：
+- `Stop` / `SessionEnd` hook 在执行 `/plugin` 命令后也能正常触发
+- 多个使用相同模板的 hook 之间不再冲突
+- `WorktreeCreate` / `WorktreeRemove` hook 可正常工作
 
-### Teammate ネスト防止追加修正 (v2.1.70)
+### Teammate 嵌套防护追加修复 (v2.1.70)
 
-v2.1.69 で対応済みの Teammate ネスト防止に追加修正が入った。
-エージェントが別のエージェントを無限に spawn するカスケード問題の防止が強化された。
+在 v2.1.69 已经加入的 Teammate 嵌套防护基础上，又做了一轮补充修复。
+进一步增强了防止 agent 无限递归 spawn 其他 agent 的保护。
 
 ### PostToolUseFailure hook (v2.1.70)
 
-CC 2.1.70 で `PostToolUseFailure` イベントが追加された。ツール呼び出しが失敗した時に発火する新しいフックイベント。
-Harness では `hooks` スキルと `error-recovery` で活用し、連続失敗時の自動エスカレーション（3回連続失敗で停止）に使用。
+CC 2.1.70 增加了 `PostToolUseFailure` 事件，这是一种在工具调用失败时触发的新 hook。
+Harness 会在 `hooks` 技能和 `error-recovery` 中利用它，在连续失败场景下做自动升级处理（连续失败 3 次后停止）。
 
 ```json
 "PostToolUseFailure": [{
@@ -452,80 +454,79 @@ Harness では `hooks` スキルと `error-recovery` で活用し、連続失敗
 }]
 ```
 
-### `/loop` + Cron スケジューリング (v2.1.71)
+### `/loop` + Cron 调度 (v2.1.71)
 
-CC 2.1.71 で `/loop` コマンドが追加された。`/loop 5m <prompt>` のように間隔とプロンプトを指定すると、定期的にコマンドを実行する Cron 風スケジューリングが可能。
-`breezing` では `/loop 5m /sync-status` でタスク進捗の定期チェックに活用。
-既存の `TeammateIdle`（受動的・イベント駆動）と異なり、能動的に定期監視を行える。
+CC 2.1.71 增加了 `/loop` 命令。像 `/loop 5m <prompt>` 这样指定时间间隔和 prompt 后，就可以做 Cron 风格的定期执行。
+在 `breezing` 中，可以通过 `/loop 5m /sync-status` 做任务进度的周期性检查。
+与已有的 `TeammateIdle`（被动、事件驱动）不同，`/loop` 提供了主动型定期监控能力。
 
-### Background Agent 出力パス修正 (v2.1.71)
+### Background Agent 输出路径修复 (v2.1.71)
 
-CC 2.1.71 で Background Agent の完了通知に出力ファイルパスが含まれるようになった。
-これにより、圧縮後でもバックグラウンドエージェントの結果を安全に回収可能。
-`breezing` や `parallel-workflows` での `run_in_background: true` が実用的に。
+从 CC 2.1.71 起，Background Agent 的完成通知中会包含输出文件路径。
+这让我们在上下文压缩之后，也能安全回收后台 agent 的结果。
+因此 `breezing` 和 `parallel-workflows` 中的 `run_in_background: true` 终于具备了实用价值。
 
-### `--print` チームエージェント hang 修正 (v2.1.71)
+### `--print` 团队 agent hang 修复 (v2.1.71)
 
-`--print` モードでチームエージェントが hang する問題が修正された。
-CI パイプラインでの `claude --print` 実行時のチームエージェント安定性が向上。
+修复了 `--print` 模式下团队 agent 卡住的问题。
+这提升了在 CI 流程中执行 `claude --print` 时的稳定性。
 
-### Plugin インストール並列実行修正 (v2.1.71)
+### Plugin 安装并发修复 (v2.1.71)
 
-複数の Claude Code インスタンスが同時にプラグインをインストールする際の状態競合が修正された。
-`breezing` で複数 Teammate が同時に起動する際のプラグイン読み込み安定性が向上。
+修复了多个 Claude Code 实例同时安装插件时的状态竞争问题。
+这也提升了在 `breezing` 中多个 Teammate 同时启动时的插件加载稳定性。
 
-### Marketplace 改善 (v2.1.71)
+### Marketplace 改进 (v2.1.71)
 
-CC 2.1.71 で Marketplace 周りに複数の改善が入った:
-- `@ref` パーサー修正: `owner/repo@vX.X.X` 形式の参照解決が正確に
-- update 時の merge conflict 修正: プラグイン更新がより安定に
-- MCP server 重複排除: 同一 MCP サーバーの多重登録を防止
-- `/plugin uninstall` が `settings.local.json` を使用: ユーザーローカル設定への正確な反映
+CC 2.1.71 对 Marketplace 做了多项改进：
+- 修复 `@ref` 解析器，让 `owner/repo@vX.X.X` 这类引用解析更准确
+- 修复 update 时的 merge conflict，使插件更新更稳定
+- 增加 MCP server 去重，防止同一 MCP server 被重复注册
+- 让 `/plugin uninstall` 使用 `settings.local.json`，从而更准确反映用户本地设置
 
 ### Per-agent hooks (v2.1.69+)
 
-CC 2.1.69 でエージェント定義の frontmatter に `hooks` フィールドが追加された。
-グローバル hooks.json とは別に、エージェント固有のフックを定義できる。
+CC 2.1.69 在 agent 定义 frontmatter 中加入了 `hooks` 字段。
+这意味着除了全局 `hooks.json` 之外，还可以定义只属于某个 agent 的局部 hook。
 
-Harness での活用:
-- **Worker**: `PreToolUse` で Write/Edit 時の `pre-tool.sh` ガードレールを適用
-- **Reviewer**: `Stop` でレビューセッション完了をログ出力
+Harness 当前的使用方式：
+- **Worker**：在 `PreToolUse` 中复用 `pre-tool.sh`，为 Write/Edit 增加 guardrail
+- **Reviewer**：在 `Stop` 时输出评审会话结束日志
 
-エージェント定義内フックはそのエージェントのライフサイクル中のみ有効で、終了時に自動クリーンアップされる。
+这类 agent 内部 hook 只在该 agent 生命周期内生效，结束时会自动清理。
 
 ### Agent `isolation: worktree` (v2.1.50+)
 
-エージェント定義の frontmatter に `isolation: worktree` を追加すると、
-そのエージェントが起動時に自動で git worktree を作成し、独立したリポジトリコピーで作業する。
-変更がない場合は worktree が自動クリーンアップされる。
+在 agent 的 frontmatter 中加上 `isolation: worktree` 后，
+该 agent 启动时会自动创建 git worktree，并在独立的仓库副本中工作。
+如果没有留下改动，worktree 会自动清理。
 
-Harness では Worker エージェントに `isolation: worktree` を追加。
-`memory: project` と組み合わせることで、worktree 間で Agent Memory（MEMORY.md）が共有され、
-並列 Worker が同一の学習内容を参照・更新可能。
+在 Harness 中，我们已为 Worker agent 启用了 `isolation: worktree`。
+配合 `memory: project` 使用时，多个 worktree 之间还能共享 Agent Memory（`MEMORY.md`），让并行 Worker 共同读取和更新相同的学习内容。
 
-### Auto Mode rollout ポリシー
+### Auto Mode rollout 策略
 
-Auto Mode は Claude Code の team execution をより安全側に寄せるための移行候補として整理している。
-ただし shipped default はまだ `bypassPermissions` であり、project template や frontmatter には公式 docs に載っている permission mode のみを残す。
+我们把 Auto Mode 视为一个“将 Claude Code 团队执行进一步往安全侧推进”的候选迁移方向。
+不过目前 shipped default 仍是 `bypassPermissions`，并且 project template 与 frontmatter 中仍只保留官方文档已列出的 permission mode。
 
-| レイヤー | 採用値 | 理由 |
-|---------|--------|------|
-| project template (`permissions.defaultMode`) | `bypassPermissions` | documented permission modes に `autoMode` が含まれないため |
-| agent frontmatter (`permissionMode`) | `bypassPermissions` | 宣言的設定は documented 値のみを使うため |
-| teammate 実行経路 | `bypassPermissions`（現行） | shipped default と実際の permission 継承を一致させるため |
-| `--auto-mode` | opt-in marker | 親セッションが互換な permission mode の場合のみ rollout を試すため |
+| 层级 | 当前采用值 | 原因 |
+|------|------------|------|
+| project template (`permissions.defaultMode`) | `bypassPermissions` | 因为官方 documented permission modes 里还没有 `autoMode` |
+| agent frontmatter (`permissionMode`) | `bypassPermissions` | 声明式设置只使用文档里已有的值 |
+| teammate 执行路径 | `bypassPermissions`（当前） | 保证 shipped default 和真实 permission 继承保持一致 |
+| `--auto-mode` | opt-in marker | 只在父会话使用兼容 permission mode 时才尝试 rollout |
 
-既定コマンド例:
+默认命令示例：
 
 ```bash
 /breezing all
 /execute --breezing all
 ```
 
-### Subagent `background` フィールド
+### Subagent `background` 字段
 
-エージェント定義の frontmatter に `background: true` を追加すると、そのエージェントは常にバックグラウンドタスクとして実行される。
-明示的に `run_in_background: true` を指定しなくても、Agent tool 経由で起動するたびにバックグラウンド実行となる。
+如果在 agent frontmatter 中加上 `background: true`，该 agent 就会始终以后台任务形式运行。
+即使没有显式指定 `run_in_background: true`，只要通过 Agent tool 启动，也会自动转为后台执行。
 
 ```yaml
 ---
@@ -534,25 +535,26 @@ background: true
 ---
 ```
 
-Harness では `breezing` の Worker spawn 時に検討可能だが、現状は Lead が明示的に `run_in_background` を制御しているため、追加適用は Phase 2 以降で検討する。
+在 Harness 中，这项能力可用于 `breezing` 的 Worker spawn，但当前仍由 Lead 显式控制 `run_in_background`，因此是否默认启用留到 Phase 2 之后再决定。
 
-### Subagent `local` メモリスコープ
+### Subagent `local` 记忆作用域
 
-`memory: local` は `.claude/agent-memory-local/<name>/` に保存され、`.gitignore` に追加すべきパス。
-`project` との違い:
+`memory: local` 会把内容保存在 `.claude/agent-memory-local/<name>/`，并且这个路径应加入 `.gitignore`。
+它与 `project` 的差异如下：
 
-| スコープ | パス | VCS コミット | ユースケース |
-|---------|------|-------------|------------|
-| `user` | `~/.claude/agent-memory/<name>/` | 対象外 | 全プロジェクト共通の学習 |
-| `project` | `.claude/agent-memory/<name>/` | 共有可能 | チーム共有のプロジェクト知識 |
-| `local` | `.claude/agent-memory-local/<name>/` | 非推奨 | 個人固有・機密性の高い学習 |
+| 作用域 | 路径 | 是否进入 VCS | 适用场景 |
+|--------|------|----------------|---------|
+| `user` | `~/.claude/agent-memory/<name>/` | 不进入 | 跨项目共享的个人学习 |
+| `project` | `.claude/agent-memory/<name>/` | 可共享 | 团队共享的项目知识 |
+| `local` | `.claude/agent-memory-local/<name>/` | 不推荐提交 | 个人专用、敏感度更高的学习内容 |
 
-Harness では Worker/Reviewer ともに `memory: project` を使用中。`local` は個人的なデバッグパターンの記録に適するが、チーム共有を優先するため現行設定を維持。
+在 Harness 中，Worker 和 Reviewer 目前都使用 `memory: project`。
+`local` 更适合记录个人调试模式，但由于我们优先强调团队共享，因此当前仍保持现有配置。
 
-### Agent Teams 実験フラグ
+### Agent Teams 实验开关
 
-Agent Teams は実験的機能として `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 環境変数で有効化される。
-settings.json 経由でも設定可能:
+Agent Teams 作为实验性能力，通过 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 环境变量启用。
+也可以在 settings.json 中设置：
 
 ```json
 {
@@ -562,30 +564,30 @@ settings.json 経由でも設定可能:
 }
 ```
 
-Harness の `breezing` スキルは Agent Teams 機能を前提としているため、
-セットアップ時にこの環境変数が設定されていることを確認する検証ステップを追加。
+由于 Harness 的 `breezing` 技能本身依赖 Agent Teams，
+因此在 setup 流程中增加了一个检查步骤，用来确认这个环境变量已被正确设置。
 
 ### Desktop Scheduled Tasks
 
-Desktop アプリの Scheduled Tasks は `~/.claude/scheduled-tasks/<task-name>/SKILL.md` に保存される。
-YAML frontmatter で `name` と `description` を定義し、本文にプロンプトを記述する。
+Desktop 应用中的 Scheduled Tasks 会保存到 `~/.claude/scheduled-tasks/<task-name>/SKILL.md`。
+通过 YAML frontmatter 定义 `name` 与 `description`，正文部分则填写 prompt。
 
-スケジュール設定（頻度・時刻・フォルダ）は Desktop アプリの UI から管理。
-`/harness-work` や `/harness-review` を定期実行する用途に活用可能。
+调度设置（频率、时间、工作目录）通过 Desktop 应用 UI 管理。
+适合用来定期执行 `/harness-work` 或 `/harness-review` 之类的流程。
 
-### `/agents` コマンド
+### `/agents` 命令
 
-エージェントの対話的管理インターフェース。以下の操作が可能:
-- 利用可能な全エージェントの一覧表示（built-in, user, project, plugin）
-- ガイド付きまたは Claude 生成によるエージェント作成
-- 既存エージェントの設定・ツールアクセス編集
-- カスタムエージェントの削除
+这是一个用于交互式管理 agent 的界面，支持以下操作：
+- 列出全部可用 agent（built-in、user、project、plugin）
+- 通过向导或 Claude 自动生成来创建新 agent
+- 编辑已有 agent 的设置与工具访问范围
+- 删除自定义 agent
 
-CLI からの非対話的な一覧表示: `claude agents`
+如果只想在 CLI 中非交互地列出 agent，可使用：`claude agents`
 
-### `--agents` CLI フラグ
+### `--agents` CLI 标志
 
-セッション起動時に JSON でエージェント定義を渡す。ディスクに保存されない一時的な構成:
+可在启动会话时以 JSON 的形式传入 agent 定义。这是一种不会写入磁盘的临时配置：
 
 ```bash
 claude --agents '{
@@ -598,182 +600,184 @@ claude --agents '{
 }'
 ```
 
-CI/CD パイプラインでの一時的なエージェント注入に有用。
+这对 CI/CD 流程里临时注入 agent 配置非常有用。
 
-### `ExitWorktree` ツール (v2.1.72)
+### `ExitWorktree` 工具 (v2.1.72)
 
-CC 2.1.72 で `ExitWorktree` ツールが追加された。`EnterWorktree` で作成された worktree セッションからプログラム的に離脱できる。
-従来は worktree セッション終了時のプロンプトで手動選択するしかなかったが、エージェントが実装完了後に自動で worktree を離脱できるようになった。
+CC 2.1.72 增加了 `ExitWorktree` 工具，用于从 `EnterWorktree` 创建的 worktree 会话中程序化退出。
+过去只能在 worktree 会话结束时通过提示手动选择；现在 agent 在实现完成后也能自动离开 worktree。
 
-Harness での活用:
-- `breezing` の Worker が `isolation: worktree` で作業完了後、`ExitWorktree` で明示的に worktree を閉じる
-- worktree クリーンアップの確実性が向上（変更がない場合は自動削除される既存動作と組み合わせ可能）
+Harness 中的使用方式：
+- `breezing` 的 Worker 在 `isolation: worktree` 下完成工作后，可用 `ExitWorktree` 明确关闭 worktree
+- 这提高了 worktree 清理的确定性，也能与“无变更时自动删除”的现有行为结合使用
 
-### Effort levels 簡素化 (v2.1.72)
+### Effort levels 简化 (v2.1.72)
 
-CC 2.1.72 で effort レベルが `low/medium/high` の3段階に簡素化された。`max` レベルが廃止され、表示シンボルが `○ ◐ ●` に統一された。`/effort auto` でデフォルト（medium）にリセット可能。
+CC 2.1.72 将 effort 等级简化为 `low/medium/high` 三档。
+`max` 被移除，显示符号统一为 `○ ◐ ●`，并支持通过 `/effort auto` 恢复默认值（medium）。
 
-Harness への影響:
-- `ultrathink` キーワードによる high effort 注入は引き続き有効（変更なし）
-- harness-work のスコアリングロジックに変更は不要（ultrathink → high effort の対応が維持）
-- ドキュメント上の `max` への言及を `high` に統一
+Harness 侧的影响：
+- 通过 `ultrathink` 注入 high effort 的机制仍然可用（无需调整）
+- `harness-work` 的评分逻辑不需要修改，因为 `ultrathink -> high effort` 的映射仍保留
+- 文档中原本提到 `max` 的地方应统一改写为 `high`
 
-### Agent tool `model` パラメータ復活 (v2.1.72)
+### Agent tool `model` 参数恢复 (v2.1.72)
 
-CC 2.1.72 で Agent tool の `model` パラメータが復活した。per-invocation でモデルを指定してサブエージェントを起動できる。
-エージェント定義の `model` フィールドとは別に、spawn 時に一時的なモデル指定が可能。
+CC 2.1.72 恢复了 Agent tool 的 `model` 参数。现在可以在单次调用中指定模型来启动子代理。
+这意味着除了 agent 定义本身的 `model` 字段外，spawn 时也能临时覆盖模型。
 
-Harness での活用余地:
-- 軽量タスク（ドキュメント更新、フォーマット修正等）には `model: "haiku"` で spawn してコスト削減
-- セキュリティレビューやアーキテクチャ変更には `model: "opus"` で spawn して品質最大化
-- 現状は Worker/Reviewer とも `model: sonnet` で固定。Lead がタスク特性に応じて動的にモデルを切り替える実装は Phase 2 以降で検討
+Harness 中的潜在用法：
+- 对轻量任务（如文档更新、格式修复）用 `model: "haiku"` 来节省成本
+- 对安全评审或架构变更使用 `model: "opus"` 来拉高质量
+- 目前 Worker / Reviewer 仍固定为 `model: sonnet`。由 Lead 按任务特性动态切模型，计划留到 Phase 2 以后评估
 
-### `/plan` description 引数 (v2.1.72)
+### `/plan` description 参数 (v2.1.72)
 
-CC 2.1.72 で `/plan` コマンドがオプションの description 引数を受け付けるようになった。
-`/plan fix the auth bug` のように、説明付きで即座にプランモードに入れる。
+CC 2.1.72 让 `/plan` 命令支持可选的 description 参数。
+例如 `/plan fix the auth bug` 这样就能带着描述直接进入规划模式。
 
-Harness での活用:
-- `harness-plan` スキルの `create` サブコマンドと補完的に使用可能
-- ユーザーが簡易にプランモードに入りたい場合のショートカットとして案内
+Harness 中的用法：
+- 可作为 `harness-plan` 技能 `create` 子命令的补充入口
+- 也适合在用户只想快速进入 plan mode 时，作为更轻量的快捷方式推荐
 
-### 並列ツール呼び出し修正 (v2.1.72)
+### 并行工具调用修复 (v2.1.72)
 
-CC 2.1.72 で並列ツール呼び出し時の重要なバグが修正された。
-以前は Read, WebFetch, Glob のいずれかが失敗すると、並列実行中の sibling 呼び出しもキャンセルされていた。
-修正後は Bash エラーのみがカスケードし、他のツールの失敗は独立して処理される。
+CC 2.1.72 修复了并行调用工具时的一个关键 bug。
+此前，只要 Read、WebFetch、Glob 中任一调用失败，其它并行中的 sibling 调用也会被一并取消。
+修复后，只有 Bash 错误仍会级联，其他工具失败会被独立处理。
 
-Harness への影響:
-- `breezing` や `harness-work` でファイル読み込みと Web 検索を並列実行する際の安定性が向上
-- 存在しないファイルの Read が他の正常な Read をキャンセルする問題が解消
-- Worker エージェントの探索フェーズでの信頼性改善
+对 Harness 的影响：
+- `breezing` 和 `harness-work` 在并行执行文件读取与 Web 搜索时更稳定
+- 解决了“不存在文件的 Read 会把其他正常 Read 一起取消”的问题
+- 提升了 Worker 在探索阶段的可靠性
 
-### Worktree isolation 修正 (v2.1.72)
+### Worktree isolation 修复 (v2.1.72)
 
-CC 2.1.72 で worktree isolation に関する2つのバグが修正された:
+CC 2.1.72 修复了两个与 worktree isolation 相关的问题：
 
-1. **Task resume の cwd 復元**: `resume` パラメータで再開したタスクが worktree の作業ディレクトリを正しく復元するようになった
-2. **Background 通知の worktreePath**: バックグラウンドタスクの完了通知に `worktreePath` フィールドが含まれるようになった
+1. **Task resume 的 cwd 恢复**：带 `resume` 参数恢复的任务现在能正确恢复到 worktree 工作目录
+2. **Background 通知中的 worktreePath**：后台任务的完成通知中现在会带上 `worktreePath` 字段
 
-Harness への影響:
-- `breezing` の Worker が `isolation: worktree` で作業し、Lead が結果を回収する際の信頼性が向上
-- `run_in_background: true` で spawn した Worker の完了通知から worktree パスを取得可能に
+对 Harness 的影响：
+- 提升了 `breezing` 中 Worker 使用 `isolation: worktree` 时，Lead 回收结果的可靠性
+- 通过 `run_in_background: true` 启动的 Worker，其完成通知里现在可以直接取到 worktree 路径
 
-### `/clear` バックグラウンドエージェント保持 (v2.1.72)
+### `/clear` 保留后台 agent (v2.1.72)
 
-CC 2.1.72 で `/clear` の動作が変更された。フォアグラウンドのタスクのみ停止し、バックグラウンドで実行中のエージェントや Bash タスクは影響を受けなくなった。
+CC 2.1.72 调整了 `/clear` 的行为：它现在只会停止前台任务，不再影响后台运行中的 agent 或 Bash 任务。
 
-Harness への影響:
-- `breezing` のチーム実行中にユーザーが `/clear` してもバックグラウンド Worker が存続
-- Lead が `/clear` でコンテキストを整理しても、実行中のタスクが中断されないため安全性向上
+对 Harness 的影响：
+- 即使用户在 `breezing` 团队执行过程中执行 `/clear`，后台 Worker 也能继续运行
+- Lead 可以用 `/clear` 整理上下文，而不用担心正在执行的任务被中断
 
-### Hooks 修正群 (v2.1.72)
+### Hooks 修复合集 (v2.1.72)
 
-CC 2.1.72 で複数のフック関連バグが修正された:
+CC 2.1.72 修复了多项与 hooks 相关的问题：
 
-1. **transcript_path**: `--resume` / `--fork` セッションでの `transcript_path` が正しく設定されるようになった
-2. **PostToolUse ブロック理由の二重表示**: PostToolUse フックがブロックした際の理由メッセージが2回表示される問題が修正
-3. **async hooks の stdin**: 非同期フックが stdin を正しく受信するようになった
-4. **skill hooks 二重発火**: スキルフックが1イベントにつき2回発火する問題が修正
+1. **transcript_path**：`--resume` / `--fork` 会话中的 `transcript_path` 现在能被正确设置
+2. **PostToolUse 阻断理由重复显示**：修复了理由消息会显示两次的问题
+3. **async hooks 的 stdin**：异步 hook 现在能正确接收 stdin
+4. **skill hooks 重复触发**：修复了单个事件触发两次 skill hook 的问题
 
-Harness への影響:
-- `pre-tool.sh` / `post-tool.sh` ガードレールフックの発火が正確に1回になり、ログの信頼性が向上
-- `session-memory` の transcript 参照が `--resume` セッションでも正常動作
+对 Harness 的影响：
+- `pre-tool.sh` / `post-tool.sh` 这些 guardrail hook 的触发次数现在准确为 1 次，日志更可信
+- `session-memory` 在 `--resume` 会话中读取 transcript 也能正常工作
 
-### HTML コメント非表示 (v2.1.72)
+### HTML 注释隐藏 (v2.1.72)
 
-CC 2.1.72 で CLAUDE.md ファイル内の HTML コメント（`<!-- ... -->`）が自動注入時に非表示になった。
-Read ツールで直接ファイルを読んだ場合は引き続き可視。
+CC 2.1.72 起，`CLAUDE.md` 文件中的 HTML 注释（`<!-- ... -->`）在自动注入时会被隐藏。
+但如果用 Read 工具直接读取文件，仍然能看到这些注释。
 
-Harness への影響:
-- claude-mem が使用する `<!-- This section is auto-generated by claude-mem. -->` マーカーが自動注入時に非表示になる
-- **実害なし**: マーカーは情報コメントであり、activity log テーブル本体はコメント外に存在するため表示に影響なし
-- 重要な指示や設定を HTML コメント内に記述することは今後避けるべき
+对 Harness 的影响：
+- `claude-mem` 使用的 `<!-- This section is auto-generated by claude-mem. -->` 标记在自动注入时会被隐藏
+- **没有实际副作用**：这些标记只是说明性注释，activity log 表本体并不在注释中，所以不会影响展示
+- 以后不应把重要说明或配置写在 HTML 注释里
 
-### Bash auto-approval 追加 (v2.1.72)
+### 新增 Bash auto-approval (v2.1.72)
 
-CC 2.1.72 で以下のコマンドが Bash auto-approval 許可リストに追加された:
+CC 2.1.72 将以下命令加入 Bash auto-approval 允许列表：
 `lsof`, `pgrep`, `tput`, `ss`, `fd`, `fdfind`
 
-Harness への影響:
-- Worker がプロセス確認（`pgrep`）やファイル検索（`fd`）を権限プロンプトなしで実行可能に
-- guardrails の `pre-tool.sh` は引き続きこれらのコマンドを通過させる（ブロック対象外）
+对 Harness 的影响：
+- Worker 现在可以在无权限提示的情况下执行进程确认（`pgrep`）和文件搜索（`fd`）
+- guardrails 中的 `pre-tool.sh` 也会继续放行这些命令（不作为阻断对象）
 
-### プロンプトキャッシュ修正 (v2.1.72)
+### Prompt cache 修复 (v2.1.72)
 
-CC 2.1.72 で SDK の `query()` 呼び出し時のプロンプトキャッシュ無効化バグが修正された。
-入力トークンコストが最大 12 倍削減される。
+CC 2.1.72 修复了 SDK 中 `query()` 调用会意外关闭 prompt cache 的问题。
+这最多可以带来 12 倍的输入 token 成本下降。
 
-Harness への影響:
-- `breezing` や `harness-work` で多数のサブエージェント spawn を行う際のコスト大幅削減
-- 特に同一セッション内での反復的な API 呼び出しパターンで効果大
+对 Harness 的影响：
+- 在 `breezing` 或 `harness-work` 中大量 spawn 子代理时，成本会显著下降
+- 对于同一会话中重复进行相似 API 调用的模式，收益尤其明显
 
 ### Output Styles (v2.1.72+)
 
-CC の Output Styles 機能により、システムプロンプト自体をカスタマイズできる。
-CLAUDE.md（ユーザーメッセージとして追加）や Skills（特定タスク用）とは異なるレイヤー。
+CC 的 Output Styles 能力允许直接定制系统提示本身。
+这和 `CLAUDE.md`（作为用户消息注入）或 Skills（面向特定任务）属于不同层次。
 
-Harness では `.claude/output-styles/harness-ops.md` を提供:
-- `keep-coding-instructions: true` — コーディング指示を維持しつつ運用フローを最適化
-- 構造化された進捗報告フォーマット（実施/現在地/次アクション）
-- Quality Gate の表形式出力
-- Review 判定の構造化フォーマット
-- エスカレーション（3回ルール）の標準出力形式
+Harness 提供了 `.claude/output-styles/harness-ops.md`：
+- `keep-coding-instructions: true` —— 在保留编码指令的同时优化操作流
+- 结构化进度汇报格式（已完成 / 当前状态 / 下一步）
+- 质量门的表格化输出
+- Review 判定的结构化格式
+- 升级处理（3 次规则）的标准输出格式
 
 ```bash
-# 有効化
+# 启用
 /output-style harness-ops
 ```
 
 ### `permissionMode` in agent frontmatter (v2.1.72+)
 
-公式ドキュメントで `permissionMode` がエージェント frontmatter の正式フィールドとして文書化された。
+官方文档已将 `permissionMode` 正式列为 agent frontmatter 的合法字段。
 
-Harness への反映:
-- Worker/Reviewer/Scaffolder の3エージェント全てに `permissionMode: bypassPermissions` を追加
-- spawn 時の `mode` 指定に依存しない宣言的権限管理を実現
-- Auto Mode は rollout 候補として整理し、現行 shipped default は `bypassPermissions` のまま維持する
+Harness 中的对应调整：
+- 为 Worker / Reviewer / Scaffolder 三个 agent 全部加入 `permissionMode: bypassPermissions`
+- 从而实现不依赖 spawn 时 `mode` 参数的声明式权限管理
+- Auto Mode 仍作为 rollout 候选保留，当前 shipped default 继续维持 `bypassPermissions`
 
 ```yaml
 # agents-v3/worker.md frontmatter
 permissionMode: bypassPermissions  # 追加
 ```
 
-### Agent Teams 公式ベストプラクティス (v2.1.72+)
+### Agent Teams 官方最佳实践 (v2.1.72+)
 
-Claude Code 公式に `agent-teams.md` が独立ドキュメントとして整備された。
-Harness の `agents-v3/team-composition.md` に以下を反映:
+Claude Code 官方单独整理了 `agent-teams.md` 文档。
+Harness 也把以下内容反映进了 `agents-v3/team-composition.md`：
 
-1. **タスク粒度ガイドライン**: 5-6 tasks/teammate の推奨値
-2. **`teammateMode` 設定**: `"auto"` / `"in-process"` / `"tmux"` の公式サポート
-3. **Plan Approval パターン**: Worker に plan mode を要求する公式パターン
-4. **Quality Gate Hooks**: `TeammateIdle`/`TaskCompleted` のexit 2 フィードバックパターン
-5. **チームサイズ**: 3-5 teammates の推奨値（Harness の Worker 1-3 + Reviewer 1 と整合）
+1. **任务粒度指南**：推荐每个 teammate 负责 5-6 个 task
+2. **`teammateMode` 设置**：正式支持 `"auto"` / `"in-process"` / `"tmux"`
+3. **Plan Approval 模式**：官方推荐让 Worker 进入 plan mode 的流程
+4. **Quality Gate Hooks**：利用 `TeammateIdle` / `TaskCompleted` 返回 exit 2 风格反馈
+5. **团队规模**：推荐 3-5 个 teammates，与 Harness 中 Worker 1-3 + Reviewer 1 的默认策略一致
 
 ### Sandboxing (`/sandbox`)
 
-Claude Code にネイティブ統合された OS レベルのサンドボックス機能。macOS は Seatbelt、Linux は bubblewrap を使用し、Bash コマンドのファイルシステム/ネットワークアクセスを制限する。
+这是 Claude Code 原生集成的 OS 级沙箱能力。
+在 macOS 上使用 Seatbelt，在 Linux 上使用 bubblewrap，用于限制 Bash 命令的文件系统与网络访问。
 
-**2つのモード**:
-- **Auto-allow mode**: サンドボックス内のコマンドは自動承認。制約外のアクセスは通常の権限フローへフォールバック
-- **Regular permissions mode**: サンドボックス内でも全コマンドに承認が必要
+**两种模式**：
+- **Auto-allow mode**：沙箱内命令自动批准；越界访问会回退到常规权限流程
+- **Regular permissions mode**：即使在沙箱内，所有命令仍需批准
 
-**Harness での活用戦略**:
-- `bypassPermissions` の **補完レイヤー** として位置づける（置換ではない）
-- Worker エージェントの Bash コマンドに OS レベルの安全境界を追加
-- `sandbox.filesystem.allowWrite` で Worker が書き込める範囲を明示制限
-- `sandbox.network` で外部アクセスを信頼済みドメインに制限（エクスフィルトレーション防止）
+**Harness 中的使用策略**：
+- 将它定位为 `bypassPermissions` 的**补充层**，而不是直接替代
+- 给 Worker agent 的 Bash 命令再加一层 OS 级安全边界
+- 通过 `sandbox.filesystem.allowWrite` 明确限制 Worker 可写路径
+- 通过 `sandbox.network` 限制外部访问到可信域名，降低数据外流风险
 
-**段階導入計画**:
+**分阶段引入计划**：
 
-| フェーズ | Worker 権限 | Sandbox |
-|---------|-----------|---------|
-| 現行 | `bypassPermissions` + hooks ガード | 未適用 |
-| 検証フェーズ | `bypassPermissions` + hooks + sandbox auto-allow | Worker の Bash に適用 |
-| 安定後 | sandbox auto-allow のみ（`bypassPermissions` 廃止検討） | 全 Bash に適用 |
+| 阶段 | Worker 权限 | Sandbox |
+|------|--------------|---------|
+| 当前 | `bypassPermissions` + hook guard | 未启用 |
+| 验证阶段 | `bypassPermissions` + hooks + sandbox auto-allow | 仅应用于 Worker 的 Bash |
+| 稳定后 | 仅保留 sandbox auto-allow（再评估是否移除 `bypassPermissions`） | 应用于所有 Bash |
 
 ```json
-// settings.json (検証フェーズ用)
+// settings.json（用于验证阶段）
 {
   "sandbox": {
     "enabled": true,
@@ -784,44 +788,44 @@ Claude Code にネイティブ統合された OS レベルのサンドボック�
 }
 ```
 
-> `@anthropic-ai/sandbox-runtime` が OSS として公開されており、MCP サーバーのサンドボックス化にも利用可能。
+> `@anthropic-ai/sandbox-runtime` 已作为 OSS 公开，也可用于对 MCP server 做沙箱隔离。
 
-### `opusplan` モデルエイリアス
+### `opusplan` 模型别名
 
-Plan mode では Opus、実行モードでは Sonnet に自動切替するハイブリッドエイリアス。
+这是一个混合别名：在 plan mode 下自动使用 Opus，在执行模式下自动切到 Sonnet。
 
-**Harness での活用**:
-- Breezing の Lead セッションに最適: Plan フェーズ（タスク分解・アーキテクチャ決定）は Opus の推論力を活用し、Worker spawn 後の実行コーディネーションは Sonnet でコスト効率化
-- `claude --model opusplan` または `/model opusplan` で有効化
+**Harness 中的用法**：
+- 非常适合 Breezing 的 Lead 会话：Plan 阶段（任务拆分、架构决策）使用 Opus 的推理能力，Worker spawn 之后的执行协调则用 Sonnet 降低成本
+- 可通过 `claude --model opusplan` 或 `/model opusplan` 启用
 
-**環境変数による制御**:
+**通过环境变量控制**：
 ```bash
-# opusplan の内部マッピングをカスタマイズ
+# 自定义 opusplan 的内部映射
 ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-4-6    # Plan 時
 ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-4-6  # 実行時
 ```
 
 ### `CLAUDE_CODE_SUBAGENT_MODEL` 環境変数
 
-サブエージェント（Worker/Reviewer）のモデルを一括で指定する環境変数。
+这是一个用于统一指定子代理（Worker / Reviewer）模型的环境变量。
 
-**Harness での活用**:
-- 現状: Worker/Reviewer は `model: sonnet` をエージェント定義で固定
-- 本環境変数を使うと、エージェント定義を変更せずにモデルを切り替え可能
-- CI 環境でのコスト制御（`CLAUDE_CODE_SUBAGENT_MODEL=haiku` でテスト実行）に有用
+**Harness 中的用法**：
+- 当前 Worker / Reviewer 在 agent 定义里固定为 `model: sonnet`
+- 使用这个环境变量后，就能不改 agent 定义而切换模型
+- 非常适合在 CI 环境中做成本控制，例如用 `CLAUDE_CODE_SUBAGENT_MODEL=haiku` 来跑测试
 
 ```bash
-# 全サブエージェントを haiku で実行（CI コスト削減）
+# 让所有子代理都用 haiku 执行（降低 CI 成本）
 export CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5-20251001
 ```
 
 ### `availableModels` 設定
 
-ユーザーが選択可能なモデルを制限する設定。managed/policy settings で設定すると、`/model`、`--model`、`ANTHROPIC_MODEL` のいずれでも制限が適用される。
+这是一个用来限制用户可选模型的配置项。若通过 managed / policy settings 配置，则 `/model`、`--model`、`ANTHROPIC_MODEL` 都会受到约束。
 
-**Harness での活用**:
-- エンタープライズ環境でのモデルガバナンス: Worker/Reviewer が意図しないモデルを使用することを防止
-- `availableModels` + `model` の組み合わせで全ユーザーのモデル体験を統制可能
+**Harness 中的用法**：
+- 适合企业环境中的模型治理，防止 Worker / Reviewer 使用不在策略内的模型
+- 通过 `availableModels` + `model` 的组合，可以统一控制所有用户的模型体验
 
 ```json
 // managed settings
@@ -833,130 +837,132 @@ export CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5-20251001
 
 ### Checkpointing (`/rewind`)
 
-セッション中のファイル編集を自動追跡し、任意のポイントに巻き戻し可能にする機能。
-各ユーザープロンプトでチェックポイントが自動作成される。
+这一能力会自动追踪会话中的文件编辑，并允许回退到任意检查点。
+每个用户 prompt 都会自动创建一个 checkpoint。
 
-**操作方法**:
-- `Esc + Esc` または `/rewind` でリワインドメニューを開く
-- 選択肢: コード復元 / 会話復元 / 両方復元 / ここから要約
+**使用方式**：
+- 通过 `Esc + Esc` 或 `/rewind` 打开回退菜单
+- 可选项包括：恢复代码 / 恢复会话 / 同时恢复 / 从这里开始摘要
 
-**Harness での活用**:
-- `harness-work` のセルフレビューフェーズで問題発見時、実装前の状態に巻き戻し
-- 「ここから要約」で冗長なデバッグセッションのコンテキスト窓を回収
-- `/compact` との違い: チェックポイントは選択的に圧縮範囲を指定できる
+**Harness 中的用法**：
+- 在 `harness-work` 的自评审阶段，如果发现问题，可以直接回滚到实现前状态
+- 使用“从这里开始摘要”回收冗长调试会话占用的上下文窗口
+- 与 `/compact` 不同，这里的 checkpoint 支持选择性指定压缩范围
 
-**制限事項**:
-- Bash コマンドによるファイル変更は追跡されない（`rm`, `mv`, `cp` 等）
-- 外部の手動変更は追跡されない
-- Git の代替ではなく、セッションレベルの「ローカル Undo」
+**限制**：
+- 通过 Bash 命令造成的文件修改不会被追踪（如 `rm`, `mv`, `cp`）
+- 外部手动修改也不会被追踪
+- 它不是 Git 的替代，而更像“会话级本地 Undo”
 
 ### Code Review (managed service)
 
-Anthropic インフラ上で動作するマルチエージェント PR レビューサービス。Teams/Enterprise 向け Research Preview。
+这是运行在 Anthropic 基础设施上的多代理 PR Review 服务，目前属于面向 Teams / Enterprise 的 Research Preview。
 
-**動作概要**:
-1. PR 作成/更新時に自動起動
-2. 複数の専門エージェントが並列で差分とコードベースを分析
-3. 検証ステップで偽陽性をフィルタ
-4. 重複排除・重要度ランク付け後にインラインコメントとして投稿
+**工作方式**：
+1. 在 PR 创建或更新时自动启动
+2. 多个专业代理并行分析 diff 与代码库
+3. 通过验证步骤过滤误报
+4. 去重并排序优先级后，以行内评论形式发布
 
-**重要度レベル**:
-| マーカー | レベル | 意味 |
-|---------|--------|------|
-| 🔴 | Normal | マージ前に修正すべきバグ |
-| 🟡 | Nit | 軽微な問題（ブロッキングではない） |
-| 🟣 | Pre-existing | この PR 以前から存在するバグ |
+**严重度等级**：
+| 标记 | 等级 | 含义 |
+|------|------|------|
+| 🔴 | Normal | 需要在合并前修复的 bug |
+| 🟡 | Nit | 轻微问题（不阻塞） |
+| 🟣 | Pre-existing | 在本 PR 之前就存在的问题 |
 
-**`REVIEW.md`**: リポジトリルートに配置するレビュー専用ガイダンスファイル。`CLAUDE.md` とは別に、レビュー時のみ適用されるルールを定義。
+**`REVIEW.md`**：放在仓库根目录的评审专用说明文件。它与 `CLAUDE.md` 分离，只在 Review 场景中生效。
 
-**Harness での活用**:
-- `harness-review` スキルの Code Review 対応として `REVIEW.md` テンプレート生成を検討
-- Harness の Worker セルフレビューと managed Code Review は補完的（ローカル + リモートの二重検査）
-- 平均コスト $15-25/レビュー。`on-push` トリガーは push 回数分のコストが発生するため注意
+**Harness 中的用法**：
+- 计划为 `harness-review` 的 Code Review 场景提供 `REVIEW.md` 模板生成功能
+- Harness 的 Worker 自评审与 managed Code Review 互补，可形成“本地 + 远端”的双层检查
+- 平均成本约为 $15-25 / review；若使用 `on-push` 触发，需要注意 push 次数会直接增加成本
 
 ### Status Line (`/statusline`)
 
-Claude Code のターミナル下部に表示されるカスタマイズ可能な状態バー。シェルスクリプトに JSON セッションデータを渡し、出力テキストを表示。
+这是显示在 Claude Code 终端底部的可定制状态栏。
+系统会把 JSON 会话数据传给 shell 脚本，再将其输出文本渲染到状态栏中。
 
-**利用可能データ**:
-- `model.id`, `model.display_name` — 現在のモデル
-- `context_window.used_percentage` — コンテキスト使用率
-- `cost.total_cost_usd` — セッションコスト
-- `cost.total_duration_ms` — 経過時間
-- `worktree.*` — ワークツリー情報
-- `agent.name` — エージェント名
-- `output_style.name` — 出力スタイル名
+**可用数据**：
+- `model.id`, `model.display_name` — 当前模型
+- `context_window.used_percentage` — 上下文使用率
+- `cost.total_cost_usd` — 会话成本
+- `cost.total_duration_ms` — 已运行时长
+- `worktree.*` — worktree 信息
+- `agent.name` — agent 名称
+- `output_style.name` — 输出风格名称
 
-**Harness での活用**:
-- `scripts/statusline-harness.sh` で Harness 専用ステータスライン提供
-- モデル名・コンテキスト使用率・セッションコスト・git ブランチ・Harness バージョンを常時表示
-- ANSI カラーでコンテキスト使用率のしきい値表示（70% 黄色、90% 赤）
+**Harness 中的用法**：
+- 通过 `scripts/statusline-harness.sh` 提供 Harness 专属状态栏
+- 持续显示模型名、上下文使用率、会话成本、git 分支与 Harness 版本
+- 用 ANSI 颜色标记上下文使用率阈值（70% 黄、90% 红）
 
 ### 1M Context Window (`sonnet[1m]`)
 
-Opus 4.6 と Sonnet 4.6 で利用可能な 100 万トークンコンテキスト窓。200K トークンを超えると long-context pricing が適用される。
+这是 Opus 4.6 与 Sonnet 4.6 可用的 100 万 token 上下文窗口。
+当输入超过 200K token 时，会触发 long-context pricing。
 
-**Harness での活用**:
-- `harness-review` の大規模コードベース分析に有用
-- `breezing` で多数のファイルを同時に扱うセッション
-- `/model sonnet[1m]` で有効化。`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` で無効化可能
+**Harness 中的用法**：
+- 非常适合 `harness-review` 做大规模代码库分析
+- 适用于 `breezing` 中同时处理大量文件的会话
+- 可通过 `/model sonnet[1m]` 启用，也可通过 `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` 禁用
 
 ### Per-model Prompt Caching Control
 
-モデル別にプロンプトキャッシュを制御する環境変数群。
+这是一组按模型粒度控制 prompt cache 的环境变量。
 
-| 環境変数 | 用途 |
+| 环境变量 | 用途 |
 |---------|------|
-| `DISABLE_PROMPT_CACHING` | 全モデルのキャッシュ無効化 |
-| `DISABLE_PROMPT_CACHING_HAIKU` | Haiku のみ無効化 |
-| `DISABLE_PROMPT_CACHING_SONNET` | Sonnet のみ無効化 |
-| `DISABLE_PROMPT_CACHING_OPUS` | Opus のみ無効化 |
+| `DISABLE_PROMPT_CACHING` | 禁用所有模型的缓存 |
+| `DISABLE_PROMPT_CACHING_HAIKU` | 仅禁用 Haiku |
+| `DISABLE_PROMPT_CACHING_SONNET` | 仅禁用 Sonnet |
+| `DISABLE_PROMPT_CACHING_OPUS` | 仅禁用 Opus |
 
-**Harness での活用**:
-- デバッグ時に特定モデルのキャッシュを無効化して挙動を確認
-- クラウドプロバイダ（Bedrock/Vertex）でキャッシュ実装が異なる場合の選択的制御
+**Harness 中的用法**：
+- 调试时，可以有选择地关闭某个模型的缓存来观察行为
+- 也适合在 Bedrock / Vertex 这类缓存实现不同的云环境中做选择性控制
 
 ### `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`
 
-Opus 4.6 / Sonnet 4.6 の Adaptive Reasoning を無効化し、`MAX_THINKING_TOKENS` で制御される固定 thinking budget に復帰する環境変数。
+这是一个环境变量，用于关闭 Opus 4.6 / Sonnet 4.6 的 Adaptive Reasoning，并回退到由 `MAX_THINKING_TOKENS` 控制的固定 thinking budget。
 
-**Harness での活用**:
-- トークンコストの予測可能性が必要な CI 環境で有用
-- `harness-work` の effort スコアリングと排他的ではない（両方使用可能だが、通常は adaptive thinking を有効にしたまま ultrathink で制御する方が効果的）
+**Harness 中的用法**：
+- 适用于需要更可预测 token 成本的 CI 环境
+- 它并不和 `harness-work` 的 effort 评分冲突（两者可以同时使用），但通常保留 adaptive thinking，再用 ultrathink 精细控制会更有效
 
 ### Chrome Integration (`--chrome`)
 
-Claude Code の Chrome 拡張機能と連携し、ブラウザ自動化をターミナルから実行する beta 機能。
-`--chrome` フラグでセッション起動、または `/chrome` でセッション内から有効化。
+这是一个 beta 能力，可与 Claude Code 的 Chrome 扩展联动，并从终端直接执行浏览器自动化。
+既可以在启动会话时传入 `--chrome`，也可以在会话中用 `/chrome` 启用。
 
-**主要機能**:
-- ライブデバッグ: コンソールエラーを読み取り、原因コードを即座に修正
-- UI テスト: フォーム検証、ビジュアルリグレッション確認、ユーザーフロー検証
-- データ抽出: Web ページから構造化データを抽出しローカル保存
-- GIF 記録: ブラウザ操作シーケンスを GIF として記録
+**主要能力**：
+- 实时调试：读取控制台错误并快速修正原因代码
+- UI 测试：表单验证、视觉回归检查、用户流程验证
+- 数据提取：从网页提取结构化数据并本地保存
+- GIF 记录：把浏览器操作序列录制成 GIF
 
-**Harness での活用**:
-- `harness-work` での UI コンポーネント実装後の自動検証
-- `harness-review` での Web アプリケーションのビジュアルレビュー
-- `/chrome` 有効化で Worker がブラウザテストを実行可能に
+**Harness 中的用法**:
+- 在 `harness-work` 中，适合用于 UI 组件实现后的自动验证
+- 在 `harness-review` 中，可作为 Web 应用的视觉评审手段
+- 启用 `/chrome` 后，Worker 可直接执行浏览器测试
 
-**制約**: Google Chrome / Microsoft Edge のみ。Brave, Arc 等は未対応。WSL 非対応。
+**限制**：仅支持 Google Chrome / Microsoft Edge。Brave、Arc 等暂不支持，也不支持 WSL。
 
-### LSP サーバー統合 (`.lsp.json`)
+### LSP 服务器集成 (`.lsp.json`)
 
-Language Server Protocol サーバーを Plugin 経由で統合し、リアルタイムコード診断を提供。
+可通过 Plugin 集成 Language Server Protocol 服务器，从而获得实时代码诊断能力。
 
-**利用可能な LSP プラグイン**:
-| プラグイン | Language Server | インストール |
-|-----------|----------------|------------|
+**可用的 LSP 插件**:
+| 插件 | Language Server | 安装方式 |
+|------|-----------------|---------|
 | `pyright-lsp` | Pyright (Python) | `pip install pyright` |
 | `typescript-lsp` | TypeScript Language Server | `npm install -g typescript-language-server typescript` |
-| `rust-lsp` | rust-analyzer | rust-analyzer 公式ガイド参照 |
+| `rust-lsp` | rust-analyzer | 参考 rust-analyzer 官方指南 |
 
-**提供される機能**:
-- 即座の診断: 編集後すぐにエラー/警告を表示
-- コードナビゲーション: 定義ジャンプ、参照検索、ホバー情報
-- 型情報: シンボルの型とドキュメント表示
+**提供的能力**:
+- 即时诊断：编辑后立即显示错误 / 警告
+- 代码导航：跳转定义、查找引用、悬停信息
+- 类型信息：显示符号类型与文档
 
 **設定例** (`.lsp.json`):
 ```json
@@ -974,13 +980,13 @@ Language Server Protocol サーバーを Plugin 経由で統合し、リアル�
 
 ### `SubagentStart`/`SubagentStop` matcher
 
-settings.json レベルでサブエージェントのライフサイクルを agent type 別に監視するフック。
-公式ドキュメントで matcher にエージェント名を指定するパターンが文書化された。
+这是在 settings.json 层按 agent type 监控子代理生命周期的 hook。
+官方文档已经明确支持在 matcher 中直接指定 agent 名称。
 
-**Harness の実装**:
-- `SubagentStart`: Worker/Reviewer/Scaffolder/Video Generator の起動を個別にトラッキング
-- `SubagentStop`: 各エージェントの完了を個別に記録
-- 既存の `subagent-tracker` Node.js スクリプトに matcher を追加
+**Harness 中的实现**:
+- `SubagentStart`：分别跟踪 Worker / Reviewer / Scaffolder / Video Generator 的启动
+- `SubagentStop`：分别记录每个 agent 的完成
+- 在现有 `subagent-tracker` Node.js 脚本上增加了 matcher 支持
 
 ```json
 "SubagentStart": [
@@ -991,62 +997,62 @@ settings.json レベルでサブエージェントのライフサイクルを ag
 
 ### Agent Teams: Task Dependencies
 
-Agent Teams のタスクに依存関係を設定可能。依存タスク完了で blocked タスクが自動 unblock。
+Agent Teams 现在可以为任务设置依赖关系，依赖完成后，被 blocked 的任务会自动解除阻塞。
 
-**動作**:
-- タスクは `pending`, `in_progress`, `completed` の3状態
-- 未解決の依存がある pending タスクは claimed 不可
-- 依存完了時に自動 unblock（手動介入不要）
-- ファイルロックで複数 teammate の同時 claim を防止
+**工作方式**:
+- 任务状态分为 `pending`、`in_progress`、`completed`
+- 若存在未解决依赖，则 pending 任务不可被 claim
+- 依赖一旦完成，会自动 unblock，无需手动干预
+- 通过文件锁防止多个 teammate 同时 claim 同一任务
 
-**Harness での活用**:
-- Breezing の Lead がタスク分解時に依存関係を明示指定
-- 例: 「API エンドポイント実装」→「テスト作成」→「ドキュメント更新」の順序保証
+**Harness 中的用法**:
+- Breezing 的 Lead 在拆分任务时显式声明依赖
+- 例如确保“实现 API endpoint” → “编写测试” → “更新文档”的执行顺序
 
-### `--teammate-mode` CLI フラグ
+### `--teammate-mode` CLI 标志
 
-セッション単位で Agent Teams の表示モードを指定するフラグ。
+这是一个按会话指定 Agent Teams 显示模式的标志。
 
 ```bash
-claude --teammate-mode in-process  # 全 teammate を同一ターミナル
-claude --teammate-mode tmux        # 各 teammate に個別ペイン
+claude --teammate-mode in-process  # 所有 teammate 共用一个终端
+claude --teammate-mode tmux        # 每个 teammate 使用独立面板
 ```
 
-settings.json の `teammateMode` 設定を上書き。VS Code 統合ターミナルでは `in-process` が推奨。
+它会覆盖 settings.json 中的 `teammateMode` 设置。对于 VS Code 集成终端，推荐使用 `in-process`。
 
 ### `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`
 
-`=1` で全バックグラウンドタスク機能を無効化する環境変数。
+这是一个设为 `=1` 后即可禁用所有后台任务能力的环境变量。
 
-**Harness での活用**:
-- セキュリティポリシーでバックグラウンド実行を制限する環境向け
-- Breezing のバックグラウンド Worker spawn も無効化されるため、使用時は要注意
+**Harness 中的用法**:
+- 适合那些出于安全策略必须限制后台执行的环境
+- 注意：它也会禁用 Breezing 中后台 Worker 的 spawn
 
 ### `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`
 
-サブエージェントの auto-compaction しきい値を調整する環境変数（デフォルト 95%）。
+这是一个用于调整子代理 auto-compaction 阈值的环境变量（默认 95%）。
 
-**Harness での活用**:
-- `50` に設定で早期圧縮を有効化。長時間 Worker の安定性向上
-- Breezing の Worker が大量のファイルを読み込む場合にコンテキスト溢れを防止
+**Harness 中的用法**:
+- 设为 `50` 可更早触发压缩，从而提升长时 Worker 的稳定性
+- 可防止 Breezing Worker 在读取大量文件时发生上下文溢出
 
 ### `cleanupPeriodDays` 設定
 
-サブエージェント transcript の自動クリーンアップ期間を制御する設定（デフォルト 30 日）。
-transcript は `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl` に保存。
+这是控制子代理 transcript 自动清理周期的配置项（默认 30 天）。
+transcript 会保存在 `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl`。
 
-### `/btw` サイドクエスチョン
+### `/btw` 侧问题模式
 
-現在のコンテキストを保持したまま短い質問を行うコマンド。
-回答後にメインの会話履歴に残らないため、コンテキスト窓を消費しない。
+这是一个在保留当前上下文的前提下发起简短问题的命令。
+回答不会写入主会话历史，因此不会额外占用上下文窗口。
 
-**サブエージェントとの使い分け**:
-- `/btw`: 現在のコンテキストで即答可能な質問（ツールアクセスなし）
-- サブエージェント: 独立した調査・実装タスク（ツールアクセスあり）
+**与子代理的区别**:
+- `/btw`：适合当前上下文内可立即回答的问题（不访问工具）
+- 子代理：适合独立调查或实现任务（可访问工具）
 
-### Plugin CLI コマンド群
+### Plugin CLI 命令组
 
-プラグインの非対話的管理コマンド。スクリプトによる自動化に対応。
+这是一组用于非交互管理插件的命令，适合被脚本自动化调用。
 
 ```bash
 claude plugin install <plugin> [--scope user|project|local]
@@ -1056,39 +1062,39 @@ claude plugin disable <plugin> [--scope user|project|local]
 claude plugin update <plugin> [--scope user|project|local|managed]
 ```
 
-### Remote Control 強化
+### Remote Control 增强
 
-`/remote-control` (`/rc`) でセッション内から Remote Control を有効化可能に。
+现在可以通过 `/remote-control`（`/rc`）在会话内部启用 Remote Control。
 
-**新機能**:
-- `--name "My Project"`: セッション名の指定
-- `--sandbox` / `--no-sandbox`: サンドボックスの有効化/無効化
-- `--verbose`: 詳細ログ表示
-- `/mobile`: QR コード表示で iOS/Android アプリに素早く接続
-- 自動再接続: ネットワーク断からの自動復帰（10 分以内）
-- `/config` → "Enable Remote Control for all sessions" で常時有効化
+**新增能力**:
+- `--name "My Project"`：指定会话名称
+- `--sandbox` / `--no-sandbox`：启用 / 关闭沙箱
+- `--verbose`：显示详细日志
+- `/mobile`：显示二维码，快速连接 iOS / Android 应用
+- 自动重连：在 10 分钟内自动从网络中断中恢复
+- 可通过 `/config` → “Enable Remote Control for all sessions” 长期开启
 
-### `skills` フィールド in agent frontmatter
+### `skills` 字段 in agent frontmatter
 
-サブエージェントの frontmatter に `skills` フィールドを追加し、起動時にスキルの全コンテンツをプリロード。
-親会話のスキルは継承されないため、明示的にリストする必要がある。
+通过在子代理 frontmatter 中加入 `skills` 字段，可以在启动时预加载技能的全部内容。
+由于父会话中的技能不会自动继承，因此这里必须显式列出。
 
-**Harness の実装状況**:
-- Worker: `skills: [harness-work, harness-review]` — 実装とセルフレビューのスキルをプリロード
-- Reviewer: `skills: [harness-review]` — レビュースキルをプリロード
-- Scaffolder: `skills: [harness-setup, harness-plan]` — セットアップと計画スキルをプリロード
+**Harness 当前实现**:
+- Worker: `skills: [harness-work, harness-review]` —— 预加载实现与自评审技能
+- Reviewer: `skills: [harness-review]` —— 预加载评审技能
+- Scaffolder: `skills: [harness-setup, harness-plan]` —— 预加载初始化与规划技能
 
-> `skills` in skill (`context: fork`) の逆パターン。skill が agent を制御するのではなく、agent が skill を読み込む。
+> 这与 skill 的 `context: fork` 是反向关系：不是 skill 控制 agent，而是 agent 主动加载 skill。
 
-### `modelOverrides` 設定 (v2.1.73)
+### `modelOverrides` 设置 (v2.1.73)
 
-CC 2.1.73 で追加された設定。モデルピッカー（`/model` メニュー）のエントリを、カスタムプロバイダのモデル ID にマッピングできる。
-Bedrock ARN や Vertex AI のモデル ID など、プロバイダ固有の識別子を指定可能。
+这是 CC 2.1.73 新增的配置，用于把模型选择器（`/model` 菜单）中的条目映射到自定义 provider model ID。
+例如可以映射到 Bedrock ARN 或 Vertex AI 的模型 ID 等平台专属标识。
 
-**Harness での活用**:
-- エンタープライズ環境で Bedrock/Vertex 経由の Anthropic モデルを使用する場合、`modelOverrides` でモデルピッカーの表示名と実際のプロバイダモデル ID を対応付け
-- Worker/Reviewer の `model: sonnet` がプロバイダ固有の ARN に自動解決される
-- `availableModels` と組み合わせて、チーム全体のモデル体験を統制可能
+**Harness 中的用法**:
+- 在企业环境中，如果通过 Bedrock / Vertex 使用 Anthropic 模型，可用 `modelOverrides` 把模型显示名映射到真实 provider model ID
+- Worker / Reviewer 的 `model: sonnet` 可自动解析为 provider 对应 ARN
+- 配合 `availableModels`，可以统一管理整个团队的模型体验
 
 ```json
 // settings.json
@@ -1100,38 +1106,38 @@ Bedrock ARN や Vertex AI のモデル ID など、プロバイダ固有の識�
 }
 ```
 
-### `/output-style` 非推奨化 (v2.1.73)
+### `/output-style` 弃用 (v2.1.73)
 
-CC 2.1.73 で `/output-style` コマンドが非推奨となり、出力スタイルの選択は `/config` メニューに統合された。
-既存の `/output-style harness-ops` 等は引き続き動作するが、公式には `/config` 経由の選択が推奨される。
+CC 2.1.73 将 `/output-style` 标记为弃用，输出风格的选择被整合进 `/config` 菜单。
+现有的 `/output-style harness-ops` 依然可以继续工作，但官方更推荐改走 `/config`。
 
-**Harness への影響**:
-- ドキュメント上の `/output-style harness-ops` への言及を `/config` 経由に更新推奨
-- `.claude/output-styles/harness-ops.md` 自体は引き続き有効（設定ファイルの配置場所に変更なし）
-- スキル内で `/output-style` を実行している箇所があれば `/config` に切り替え検討
+**Harness 中的影响**:
+- 文档里原本提到 `/output-style harness-ops` 的地方，建议更新为“通过 `/config` 选择”
+- `.claude/output-styles/harness-ops.md` 本身仍然有效，配置文件位置也未变化
+- 如果某些技能内部还调用 `/output-style`，应考虑逐步迁移到 `/config`
 
-### Bedrock/Vertex Opus 4.6 デフォルト化 (v2.1.73)
+### Bedrock/Vertex 默认切到 Opus 4.6 (v2.1.73)
 
-CC 2.1.73 でクラウドプロバイダ（Amazon Bedrock / Google Vertex AI）上のデフォルト Opus モデルが 4.1 から 4.6 に更新された。
-first-party API では v2.1.68 時点で Opus 4.6 がデフォルトだったが、クラウドプロバイダ経由でも統一された。
+CC 2.1.73 将云服务提供方（Amazon Bedrock / Google Vertex AI）上的默认 Opus 模型从 4.1 升级到了 4.6。
+虽然 first-party API 在 v2.1.68 时就已默认使用 Opus 4.6，但现在云端 provider 路径也统一了。
 
-**Harness への影響**:
-- Bedrock/Vertex 環境でも Lead（Opus 使用時）が medium effort デフォルトで動作
-- `opusplan` エイリアスが Bedrock/Vertex 環境でも Opus 4.6 を参照
-- `ANTHROPIC_DEFAULT_OPUS_MODEL` 環境変数による上書きは引き続き有効
+**Harness 中的影响**:
+- 在 Bedrock / Vertex 环境中，Lead（使用 Opus 时）也会默认采用 medium effort
+- `opusplan` 别名在 Bedrock / Vertex 环境中同样会指向 Opus 4.6
+- 仍可通过 `ANTHROPIC_DEFAULT_OPUS_MODEL` 环境变量显式覆盖
 
-### `autoMemoryDirectory` 設定 (v2.1.74)
+### `autoMemoryDirectory` 设置 (v2.1.74)
 
-CC 2.1.74 で追加された設定。自動メモリ（auto-memory）の保存ディレクトリをカスタマイズ可能。
-デフォルトの `~/.claude/` 配下からプロジェクト固有のパスに変更できる。
+这是 CC 2.1.74 新增的配置项，用于自定义 auto-memory 的保存目录。
+它允许将默认的 `~/.claude/` 路径改成项目专属目录。
 
-**Harness での活用**:
-- 複数プロジェクトで Harness を使用する場合、プロジェクトごとに自動メモリを分離
-- CI 環境で一時ディレクトリにメモリを保存し、セッション終了時にクリーンアップ
-- Agent Memory（`memory: project`）とは異なるレイヤー（自動メモリはユーザーレベルの学習）
+**Harness 中的用法**:
+- 如果同时在多个项目中使用 Harness，可按项目隔离 auto-memory
+- 在 CI 环境里，可以把记忆保存在临时目录，并在会话结束时清理
+- 这一层与 Agent Memory（`memory: project`）不同；auto-memory 更偏向用户级学习
 
 ```json
-// settings.json (プロジェクトレベル)
+// settings.json（项目级）
 {
   "autoMemoryDirectory": ".claude/auto-memory"
 }
@@ -1139,115 +1145,120 @@ CC 2.1.74 で追加された設定。自動メモリ（auto-memory）の保存�
 
 ### `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` (v2.1.74)
 
-CC 2.1.74 で追加された環境変数。`SessionEnd` フックのタイムアウトをミリ秒単位で指定可能。
-従来は固定 1.5 秒で kill されていたため、重いクリーンアップ処理が完了前に中断される問題があった。
+这是 CC 2.1.74 新增的环境变量，用于以毫秒为单位配置 `SessionEnd` hook 的超时时间。
+过去它会在 1.5 秒后固定被 kill，因此较重的清理逻辑常常还没跑完就被中断。
 
-**Harness での活用**:
-- `SessionEnd` フックで `harness-mem` のセッション記録や JSONL ローテーションを実行する場合、十分なタイムアウトを確保
-- 推奨値: `5000`（5秒）。複雑なクリーンアップが必要な場合は `10000`（10秒）まで
+**Harness 中的用法**:
+- 当 `SessionEnd` hook 中要执行 `harness-mem` 的会话记录或 JSONL 轮转时，可以确保获得足够超时
+- 推荐值是 `5000`（5 秒）；若清理逻辑更复杂，可调高到 `10000`（10 秒）
 
 ```bash
 export CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=5000
 ```
 
-### Full model ID 修正 (v2.1.74)
+### Full model ID 修复 (v2.1.74)
 
-CC 2.1.74 で `claude-opus-4-6`、`claude-sonnet-4-6` 等の完全なモデル ID（ハイフン区切り形式）がエージェント frontmatter および JSON config で正しく認識されるようになった。
-従来はエイリアス（`opus`, `sonnet`）のみが安定して動作していた。
+CC 2.1.74 让 `claude-opus-4-6`、`claude-sonnet-4-6` 等完整模型 ID（以连字符分隔）能够在 agent frontmatter 和 JSON config 中被正确识别。
+此前，通常只有 `opus`、`sonnet` 这类别名能稳定工作。
 
-**Harness への影響**:
-- エージェント定義の `model` フィールドに完全モデル ID を指定可能に（例: `model: claude-sonnet-4-6`）
-- `--agents` CLI フラグの JSON 内でも完全モデル ID が使用可能
-- 現状 Harness はエイリアス（`sonnet`, `opus`）を使用しており即時影響なし。Bedrock/Vertex 環境でフル ID 指定が必要な場合に有用
+**Harness 中的影响**:
+- 现在可以在 agent 定义的 `model` 字段里直接写完整模型 ID（例如 `model: claude-sonnet-4-6`）
+- 在 `--agents` CLI flag 的 JSON 中也能使用完整模型 ID
+- 当前 Harness 仍主要使用别名（`sonnet`, `opus`），因此不会立即受影响；但在 Bedrock / Vertex 环境中需要精确绑定模型时很有价值
 
 ```yaml
-# agents-v3/worker.md frontmatter（完全モデル ID 使用例）
+# agents-v3/worker.md frontmatter（完整模型 ID 示例）
 model: claude-sonnet-4-6
 ```
 
-### Streaming API メモリリーク修正 (v2.1.74)
+### Streaming API 内存泄漏修复 (v2.1.74)
 
-CC 2.1.74 でストリーミング API レスポンスバッファの無制限 RSS（Resident Set Size）増大が修正された。
-長時間のストリーミングセッションで Node.js プロセスのメモリ使用量が際限なく増加する問題が解消。
+CC 2.1.74 修复了流式 API 响应缓冲区导致 RSS（Resident Set Size）无限增长的问题。
+这解决了长时间流式会话中 Node.js 进程内存不断膨胀的故障。
 
-**Harness への影響**:
-- `breezing` の長時間チームセッションでの安定性が向上
-- `harness-work` で大量のファイル読み書きを含む長時間 Worker セッションのメモリ消費が安定化
-- v2.1.50〜v2.1.63 のメモリリーク修正シリーズ（LSP 診断、ツール出力、ファイル履歴等）に続く追加修正
-- Harness 側の JSONL ローテーション対策（独自のメモリ管理）と組み合わせて、二重の安定性確保
+**Harness 中的影响**:
+- 提升了 `breezing` 长时间团队会话的稳定性
+- 让 `harness-work` 中包含大量读写文件的长时 Worker 会话内存消耗更稳定
+- 这是对 v2.1.50~v2.1.63 那轮内存泄漏修复（LSP 诊断、工具输出、文件历史等）的进一步补强
+- 配合 Harness 自己的 JSONL 轮转策略（独立的内存管理措施），形成双层稳定性保障
 
 ### `--remote` / Cloud Sessions
 
-CC の `--remote` フラグでターミナルからクラウドセッションを起動できる。タスクは Anthropic 管理の隔離 VM 上で実行され、完了後に PR 作成が可能。
+通过 CC 的 `--remote` 标志，可以直接从终端启动云端会话。
+任务会在 Anthropic 管理的隔离 VM 中执行，并可在完成后直接创建 PR。
 
-**Harness での活用**:
-- `breezing` の大規模タスクをクラウドに委任し、ローカルリソースを節約
-- `--remote` で複数タスクを並列起動（各タスクが独立したクラウドセッション）
-- `/teleport` でクラウドの成果物をローカルに取り込み、後続の `/harness-review` に接続
+**Harness 中的用法**:
+- 把 `breezing` 中的大型任务委托到云端，节省本地资源
+- 通过 `--remote` 并行启动多个任务（每个任务对应一个独立的云端会话）
+- 再通过 `/teleport` 把云端结果带回本地，接上后续 `/harness-review`
 
 ```bash
-# クラウドでタスク実行
+# 在云端执行任务
 claude --remote "Fix the authentication bug in src/auth/login.ts"
 
-# 完了後にローカルに取り込み
+# 完成后拉回本地
 /teleport
 ```
 
 ### `/teleport` (`/tp`)
 
-クラウドセッションをローカルターミナルに取り込むコマンド。`/teleport` または `/tp` で対話的にセッションを選択、`claude --teleport <session-id>` で直接指定も可能。
+这是一个把云端会话带回本地终端的命令。
+可以通过 `/teleport` 或 `/tp` 交互式选择会话，也可以直接执行 `claude --teleport <session-id>`。
 
 **前提条件**:
-- ローカルの git working directory がクリーンであること
-- 同一リポジトリから実行すること
-- 同一 Claude.ai アカウントで認証されていること
+- 本地 git working directory 必须保持干净
+- 必须从同一个仓库中执行
+- 必须使用同一个 Claude.ai 账号完成认证
 
-### `CLAUDE_CODE_REMOTE` 環境変数
+### `CLAUDE_CODE_REMOTE` 环境变量
 
-クラウドセッション内では `CLAUDE_CODE_REMOTE=true` が設定される。Harness の `session-env-setup.sh` はこの値を `HARNESS_IS_REMOTE` として永続化し、他のフックハンドラがローカル専用処理をスキップする判定に使用可能。
+在云端会话中会自动设置 `CLAUDE_CODE_REMOTE=true`。
+Harness 的 `session-env-setup.sh` 会把它持久化为 `HARNESS_IS_REMOTE`，供其他 hook handler 判断是否应跳过本地专用逻辑。
 
 ```bash
-# フックスクリプト内でのクラウド検出例
+# hook 脚本中检测云端环境的示例
 if [ "$HARNESS_IS_REMOTE" = "true" ]; then
-  # クラウド環境ではローカル専用処理をスキップ
+  # 在云端环境中跳过本地专用处理
   exit 0
 fi
 ```
 
-### `CLAUDE_ENV_FILE` SessionStart 永続化
+### `CLAUDE_ENV_FILE` 的 SessionStart 持久化
 
-CC の `SessionStart` フックは `CLAUDE_ENV_FILE` 環境変数が指すファイルに `KEY=VALUE` を書き込むことで、後続の Bash コマンドにも環境変数を永続化できる。
+CC 的 `SessionStart` hook 支持向 `CLAUDE_ENV_FILE` 指向的文件写入 `KEY=VALUE`，
+从而把环境变量传递给之后所有 Bash 命令。
 
-Harness の `session-env-setup.sh` はこの機構を活用し、`HARNESS_VERSION`、`HARNESS_AGENT_TYPE`、`HARNESS_IS_REMOTE` 等をセッション全体で利用可能にしている。
+Harness 的 `session-env-setup.sh` 正是借助这一机制，将 `HARNESS_VERSION`、`HARNESS_AGENT_TYPE`、`HARNESS_IS_REMOTE` 等信息扩展到整个会话中。
 
 ### Slack Integration (`@Claude`)
 
-Slack チャネルで `@Claude` にコーディングタスクをメンションすると、自動的にクラウドセッションが作成される。GitHub リポジトリとの連携が前提。
+当你在 Slack 频道中 `@Claude` 并提到一个编码任务时，系统会自动创建一个云端会话。
+这一能力默认建立在与 GitHub 仓库联动的前提之上。
 
-**Harness との関係**:
-- Harness の HTTP hooks（`type: "http"`）を Slack Webhook URL に設定することで、タスク完了時の Slack 通知が可能
-- クラウドセッション内でも `.claude/settings.json` のフックが動作するため、Harness のガードレールは Slack 経由のタスクにも適用される
+**与 Harness 的关系**:
+- 只要把 Harness 的 HTTP hooks（`type: "http"`）配置到 Slack Webhook URL，就能在任务完成时自动发 Slack 通知
+- 即使是从 Slack 触发的云端会话，`.claude/settings.json` 中的 hook 也会照常生效，因此 Harness guardrail 同样适用
 
 ### Server-managed settings (public beta)
 
-Claude.ai の管理画面からチーム全体の Claude Code 設定をサーバー配信する機能。Teams/Enterprise 向け。
+这是一项通过 Claude.ai 管理后台，把 Claude Code 设置统一下发给整个团队的能力，主要面向 Teams / Enterprise。
 
-**Harness での活用**:
-- チーム全体の `permissions.deny` ルールを一括管理
-- Harness のフック設定をサーバー経由で配信（ただしフック設定はセキュリティ確認ダイアログが表示される）
-- `availableModels` + `model` の組み合わせでチームのモデル体験を統制
+**Harness 中的用法**:
+- 统一管理全团队的 `permissions.deny` 规则
+- 通过服务端下发 Harness hook 设置（但首次启用时仍会弹出安全确认对话框）
+- 结合 `availableModels` + `model` 控制整个团队的模型体验
 
 ### Microsoft Foundry
 
-Azure ベースの新クラウドプロバイダ。Bedrock / Vertex に続く第3のサードパーティプロバイダとして追加。
-`modelOverrides` 設定で Foundry のモデル ID にマッピング可能。
+这是一个基于 Azure 的新云服务提供方，作为 Bedrock / Vertex 之后的第三种第三方 provider 被加入。
+可以通过 `modelOverrides` 把模型映射到 Foundry 的 model ID。
 
 ### `PreCompact` hook
 
-コンテキスト圧縮が実行される直前に発火するフックイベント。Harness では以下の2層で実装済み:
+这是一个会在上下文压缩开始前立即触发的 hook 事件。Harness 当前已按两层方式实现：
 
-1. **`pre-compact-save.js`**: セッション状態（進捗、メトリクス）を永続化
-2. **agent hook**: `cc:WIP` タスクが残っていないかチェックし、警告メッセージを注入
+1. **`pre-compact-save.js`**：持久化会话状态（进度、指标）
+2. **agent hook**：检查是否残留 `cc:WIP` 任务，并注入警告消息
 
 ```json
 "PreCompact": [
@@ -1260,89 +1271,92 @@ Azure ベースの新クラウドプロバイダ。Bedrock / Vertex に続く第
 
 ### `Notification` hook event
 
-Claude Code が通知を発行する際に発火するフックイベント。プラグインリファレンスに記載。
-外部監視ツールやダッシュボードへの通知転送に活用可能。
+这是一个在 Claude Code 发出通知时触发的 hook 事件，已写入插件参考文档。
+可用于把通知转发到外部监控工具或仪表盘。
 
-### `--plugin-dir` 仕様変更 (v2.1.76, breaking)
+### `--plugin-dir` 规格变更 (v2.1.76, breaking)
 
-**変更内容**: `--plugin-dir` が1つのパスのみを受け付けるように変更。複数ディレクトリは繰り返し指定。
+**变更点**：`--plugin-dir` 现在一次只接受一个路径。多个目录需要重复传入。
 
 ```bash
-# 旧（非対応に）
+# 旧写法（已不再支持）
 claude --plugin-dir path1,path2
 
-# 新
+# 新写法
 claude --plugin-dir path1 --plugin-dir path2
 ```
 
-**Harness への影響**: Harness プラグインのみを使用する一般的な構成では影響なし。
-複数プラグインを同時使用する場合のみ構文変更が必要。
+**对 Harness 的影响**：在只使用 Harness 插件的常见配置下基本没有影响。
+只有在同时启用多个插件时，才需要调整命令写法。
 
 ---
 
-## Claude Code 2.1.76 新機能
+## Claude Code 2.1.76 新功能
 
-### MCP Elicitation サポート
+### MCP Elicitation 支持
 
-**動作概要**: MCP サーバーがタスク実行中にユーザーへ構造化された入力を要求できるプロトコル。フォームフィールドまたはブラウザ URL を通じてインタラクティブなダイアログを表示する。
+**工作概览**：这是一种允许 MCP 服务器在任务执行过程中向用户请求结构化输入的协议。
+它可以通过表单字段或浏览器 URL 弹出交互式对话。
 
-**Harness での活用**:
-- Breezing のバックグラウンド Worker/Reviewer は UI 対話不能なため、`Elicitation` フックで自動スキップを実装
-- 通常セッションではそのまま通過（ユーザーが対話で応答）
-- `elicitation-handler.sh` がイベントをログ記録
+**Harness 中的用法**:
+- 由于 Breezing 的后台 Worker / Reviewer 无法进行 UI 交互，Harness 会通过 `Elicitation` hook 自动跳过
+- 在普通会话中则保持原样，由用户直接对话回答
+- `elicitation-handler.sh` 会记录这些事件
 
-**制約事項**:
-- バックグラウンドエージェントでは elicitation に応答不能（フックによる自動処理が必須）
-- MCP サーバー側が elicitation をサポートしている必要がある
+**限制事项**:
+- 后台 agent 无法直接响应 elicitation，因此必须依赖 hook 自动处理
+- 前提是 MCP 服务器本身支持 elicitation
 
-### `Elicitation`/`ElicitationResult` フック
+### `Elicitation`/`ElicitationResult` hook
 
-**動作概要**: MCP Elicitation の前後でインターセプト可能な2つの新フックイベント。`Elicitation` はレスポンスが MCP サーバーに返される前に、`ElicitationResult` は返された後に発火する。
+**工作概览**：这是围绕 MCP Elicitation 前后增加的两类新 hook 事件。
+其中 `Elicitation` 在响应返回给 MCP 服务器前触发，`ElicitationResult` 在返回之后触发。
 
-**Harness での活用**:
-- `Elicitation`: Breezing セッション中の自動スキップ判定 + ログ記録
-- `ElicitationResult`: 結果のログ記録（`.claude/state/elicitation-events.jsonl`）
-- hooks.json に両イベントのハンドラを登録
+**Harness 中的用法**:
+- `Elicitation`：在 Breezing 会话中做自动跳过判定并记录日志
+- `ElicitationResult`：记录最终结果（写入 `.claude/state/elicitation-events.jsonl`）
+- 在 hooks.json 中为这两个事件都注册了处理器
 
-**制約事項**:
-- `Elicitation` フックでブロック（deny）するとMCPサーバーへの入力が届かない
-- 推奨 timeout: Elicitation 10s / ElicitationResult 5s
+**限制事项**:
+- 如果在 `Elicitation` hook 中直接 block（deny），输入将无法传回 MCP 服务器
+- 推荐 timeout：Elicitation 10s / ElicitationResult 5s
 
-### `PostCompact` フック
+### `PostCompact` hook
 
-**動作概要**: コンテキストコンパクション完了後に発火する新フックイベント。`PreCompact` フック（既存）と対になる。
+**工作概览**：这是一个在上下文压缩完成后触发的新 hook 事件，与已存在的 `PreCompact` 成对出现。
 
-**Harness での活用**:
-- コンパクション後のコンテキスト再注入（WIP タスク状態の復元）
-- `.claude/state/compaction-events.jsonl` にイベント記録
-- 長時間セッションでの状態継続性向上
-- PreCompact（状態保存）→ PostCompact（状態復元）の対称構造
+**Harness 中的用法**:
+- 在压缩后重新注入上下文（恢复 WIP 任务状态）
+- 将事件记录到 `.claude/state/compaction-events.jsonl`
+- 提升长时间会话中的状态延续性
+- 形成 PreCompact（保存状态）→ PostCompact（恢复状态）的对称结构
 
-**制約事項**:
-- 推奨 timeout: 15s
-- コンパクション失敗時（circuit breaker 発動時）は PostCompact が発火しない可能性あり
+**限制事项**:
+- 推荐 timeout：15s
+- 如果压缩失败（例如触发 circuit breaker），PostCompact 可能不会触发
 
-### `-n`/`--name` CLI フラグ
+### `-n`/`--name` CLI 标志
 
-**動作概要**: セッション起動時に表示名を設定する CLI フラグ。`claude -n "auth-refactor"` のように使用し、セッション一覧での識別に活用する。
+**工作概览**：这是一个在会话启动时设置显示名称的 CLI 标志。
+例如可使用 `claude -n "auth-refactor"`，让会话列表更容易识别。
 
-**Harness での活用**:
-- Breezing セッションに `breezing-{timestamp}` 形式の名前を自動設定
-- セッション一覧でのフィルタリング・追跡に活用
-- ログ分析時のセッション特定が容易に
+**Harness 中的用法**:
+- 自动为 Breezing 会话生成 `breezing-{timestamp}` 形式的名称
+- 便于在会话列表中筛选与追踪
+- 也便于日志分析时更快定位目标会话
 
-**コード例**:
+**代码示例**:
 ```bash
 claude -n "breezing-$(date +%Y%m%d-%H%M%S)"
 ```
 
-### `worktree.sparsePaths` 設定
+### `worktree.sparsePaths` 设置
 
-**動作概要**: 大規模モノレポで `claude --worktree` 使用時に、git sparse-checkout を通じて必要なディレクトリのみをチェックアウトする設定。ワークツリー作成のパフォーマンスを大幅に改善する。
+**工作概览**：在大型 monorepo 中使用 `claude --worktree` 时，可以通过 git sparse-checkout 只检出所需目录，从而显著提高 worktree 创建性能。
 
-**Harness での活用**:
-- Breezing の並列 Worker 起動時間を短縮（大規模リポジトリ）
-- `.claude/settings.json` で設定:
+**Harness 中的用法**:
+- 用于缩短 Breezing 并行 Worker 的启动时间（尤其是在大型仓库中）
+- 可在 `.claude/settings.json` 中这样配置：
 ```json
 {
   "worktree": {
@@ -1351,245 +1365,245 @@ claude -n "breezing-$(date +%Y%m%d-%H%M%S)"
 }
 ```
 
-**制約事項**:
-- sparse-checkout されていないパスのファイルは Worker からアクセス不可
-- 依存関係のあるディレクトリはすべて sparsePaths に含める必要がある
+**限制事项**:
+- 未被 sparse-checkout 检出的路径，Worker 将无法访问
+- 所有存在依赖关系的目录都必须包含在 `sparsePaths` 中
 
-### `/effort` スラッシュコマンド
+### `/effort` 斜杠命令
 
-**動作概要**: セッション中に effort レベル（low/medium/high）を切り替えるスラッシュコマンド。`/effort auto` でデフォルトにリセット。
+**工作概览**：用于在会话中切换 effort 级别（`low/medium/high`）的斜杠命令。使用 `/effort auto` 可恢复默认值。
 
-**Harness での活用**:
-- harness-work の多要素スコアリングと連携し、タスク複雑度に応じた effort 制御が可能
-- 複雑なタスクでは `/effort high`（ultrathink 有効化）を手動で設定可能
-- 簡易タスクでは `/effort low` でトークン消費を抑制
+**Harness 中的用法**:
+- 可与 harness-work 的多因素评分联动，按任务复杂度控制 effort
+- 遇到复杂任务时，可手动切到 `/effort high`（启用 ultrathink）
+- 简单任务则可用 `/effort low` 降低 token 消耗
 
 ### `--worktree` 起動高速化
 
-**動作概要**: git refs の直接読み取りと、リモートブランチが利用可能な場合の冗長な `git fetch` スキップにより、`--worktree` の起動時間を短縮。
+**工作概览**：通过直接读取 git refs，并在远程分支已可用时跳过冗余的 `git fetch`，来缩短 `--worktree` 的启动时间。
 
-**Harness での活用**:
-- Breezing の Worker 起動オーバーヘッドが自動的に削減
-- 特に多数の Worker を同時起動する場合に恩恵が大きい
+**Harness 中的用法**:
+- 自动降低 Breezing Worker 的启动开销
+- 尤其适合需要同时启动大量 Worker 的场景
 
-### バックグラウンドエージェント部分結果保持
+### 保留后台 agent 的部分结果
 
-**動作概要**: バックグラウンドエージェントが kill された場合にも、部分的な結果が会話コンテキストに保存される。
+**工作概览**：即使后台 agent 被 kill，已产生的部分结果也会保留在会话上下文中。
 
-**Harness での活用**:
-- Breezing の Worker がタイムアウトや手動停止で中断された場合、作業の一部が Lead に伝達される
-- Worker の途中成果物を活用した再割り当てが可能に
-- 「やり直し」の無駄が削減
+**Harness 中的用法**:
+- 当 Breezing Worker 因超时或手动停止而中断时，Lead 仍能接收到部分工作结果
+- 可基于 Worker 的中间产物重新分配任务
+- 减少“全部重做”的浪费
 
-### stale worktree 自動クリーンアップ
+### stale worktree 自动清理
 
-**動作概要**: 中断された並列実行で残った stale ワークツリーが自動的にクリーンアップされる。
+**工作概览**：中断的并行执行所遗留的 stale worktree 会被自动清理。
 
-**Harness での活用**:
-- `worktree-remove.sh` による手動クリーンアップの補完
-- Breezing セッションのクラッシュ後も自動回復
-- ディスク容量の無駄な消費を防止
+**Harness 中的用法**:
+- 补充 `worktree-remove.sh` 的手动清理机制
+- Breezing 会话崩溃后也能自动恢复
+- 避免无意义的磁盘占用
 
-### 自動コンパクション circuit breaker
+### 自动压缩 circuit breaker
 
-**動作概要**: 自動コンパクションが連続して失敗した場合、3回で停止するサーキットブレーカーが導入された。無限リトライによるトークン浪費を防止する。
+**工作概览**：当自动压缩连续失败时，会在第 3 次后停止的断路器机制被引入，用于防止无限重试带来的 token 浪费。
 
-**Harness での活用**:
-- Harness の「3回ルール」（CI失敗時の3回制限）と一致する設計思想
-- 長時間 Breezing セッションでの予期せぬコスト増加を防止
-- circuit breaker 発動時は PostToolUseFailure フックと連携してエスカレーション
+**Harness 中的用法**:
+- 与 Harness 的“3 次规则”（CI 失败最多重试 3 次）保持一致
+- 防止长时间 Breezing 会话中出现意外成本上升
+- 断路器触发后，可联动 `PostToolUseFailure` hook 进行升级处理
 
-### Deferred Tools スキーマ修正
+### Deferred Tools 模式修复
 
-**動作概要**: `ToolSearch` で読み込んだツールがコンパクション後に入力スキーマを失い、配列・数値パラメータが型エラーで拒否される問題を修正。
+**工作概览**：修复了通过 `ToolSearch` 加载的工具在压缩后丢失输入 schema、导致数组和数值参数因类型错误而被拒绝的问题。
 
-**Harness での活用**:
-- 長時間セッションでの ToolSearch 経由ツールの安定性が向上
-- Breezing のコンパクション後もMCPツールが正常に動作
+**Harness 中的用法**:
+- 提升长时间会话中经 `ToolSearch` 调用工具的稳定性
+- 让 Breezing 在压缩后仍能正常使用 MCP 工具
 
-### `/context` コマンド (v2.1.74)
+### `/context` 命令 (v2.1.74)
 
-**動作概要**: コンテキスト窓の消費状況を分析し、コンテキストを圧迫しているツールやメモリを特定する。アクション可能な最適化提案（不要な MCP サーバーの切断、肥大化したメモリの整理等）を表示する。
+**工作概览**：分析上下文窗口的消耗情况，找出挤占上下文的工具和记忆项，并给出可执行的优化建议，例如断开不需要的 MCP 服务器、清理膨胀的记忆等。
 
-**Harness での活用**:
-- 長時間 Breezing セッションでの「なぜコンパクションが頻繁に起きるのか」の原因特定
-- 大量の hooks や MCP サーバーが接続された環境でのコンテキスト最適化
-- セッション中に `/context` を実行するだけで即座に分析結果が得られる
+**Harness 中的用法**:
+- 定位长时间 Breezing 会话中“为什么频繁压缩”的原因
+- 优化大量 hook 与 MCP 服务器并存时的上下文占用
+- 在会话中直接执行 `/context` 即可立刻得到分析结果
 
-**制約事項**:
-- セッション中のみ利用可能（バッチモードでは非対応）
-- サブエージェント内では利用不可
+**限制事项**:
+- 仅可在交互会话中使用，不支持批处理模式
+- 子 agent 内不可用
 
-### `maxTurns` エージェント安全制限
+### `maxTurns` agent 安全限制
 
-**動作概要**: サブエージェントの最大ターン数を制限する frontmatter フィールド。設定ターン数に到達すると、エージェントは自動的に停止して結果を返す。CC 公式ドキュメントで推奨されている安全機構。
+**工作概览**：这是一个用于限制子 agent 最大轮次的 frontmatter 字段。达到设定轮次后，agent 会自动停止并返回结果，是 CC 官方文档推荐的安全机制。
 
-**Harness での活用**:
-- Worker: `maxTurns: 100` — 複雑な実装タスク向け。十分な余裕を持ちつつ暴走を防止
-- Reviewer: `maxTurns: 50` — Read-only 分析に特化。50 ターンで完了しない場合は問題あり
-- Scaffolder: `maxTurns: 75` — 足場構築と状態更新の中間的な複雑度
+**Harness 中的用法**:
+- Worker: `maxTurns: 100`，适合复杂实现任务，在保留足够余量的同时防止失控
+- Reviewer: `maxTurns: 50`，专注只读分析，50 轮还无法完成通常就说明有问题
+- Scaffolder: `maxTurns: 75`，复杂度介于脚手架构建与状态更新之间
 
-**設計判断**:
-- 上限に達した場合、Lead が途中結果を回収して判断可能
-- `bypassPermissions` と組み合わせることで、暴走時の安全弁として機能
+**设计判断**:
+- 达到上限后，Lead 仍可回收中间结果并继续判断
+- 与 `bypassPermissions` 搭配时，可作为失控场景下的安全阀
 
-### `Notification` フック実装
+### `Notification` hook 实现
 
-**動作概要**: Claude Code が通知を発行する際に発火するフックイベント。`permission_prompt`（権限確認）、`idle_prompt`（アイドル通知）、`auth_success`（認証成功）等のイベントをインターセプトする。
+**工作概览**：这是 Claude Code 发送通知时触发的 hook 事件，可拦截 `permission_prompt`（权限确认）、`idle_prompt`（空闲通知）、`auth_success`（认证成功）等事件。
 
-**Harness での活用**:
-- `notification-handler.sh` で全通知イベントを `.claude/state/notification-events.jsonl` にログ記録
-- Breezing のバックグラウンド Worker で発生した `permission_prompt` を追跡（事後分析用）
-- hooks-editing.md では v3.10.3 からドキュメント化済みだったが、hooks.json への実装が今回完了
+**Harness 中的用法**:
+- 用 `notification-handler.sh` 把全部通知事件记录到 `.claude/state/notification-events.jsonl`
+- 追踪 Breezing 后台 Worker 触发的 `permission_prompt`，用于事后分析
+- `hooks-editing.md` 自 v3.10.3 起已文档化，这次则补齐了 hooks.json 中的实际实现
 
-**ログ形式**:
+**日志格式**:
 ```json
 {"event":"notification","notification_type":"permission_prompt","session_id":"...","agent_type":"worker","timestamp":"2026-03-15T..."}
 ```
 
 ### Output token limits 64k/128k (v2.1.77)
 
-CC 2.1.77 で Opus 4.6 と Sonnet 4.6 のデフォルト最大出力トークンが 64k に引き上げられ、上限が 128k トークンまで拡張された。
+CC 2.1.77 将 Opus 4.6 与 Sonnet 4.6 的默认最大输出 token 提升到 64k，并把上限扩展到了 128k。
 
-**Harness への影響**:
-- 長い実装コードや大規模リファクタリングの出力がトランケートされにくくなった
-- Worker エージェントが大量のファイル変更を一度に出力する場合の信頼性が向上
-- 128k 出力はコスト増大につながるため、コスト管理にも留意が必要
+**对 Harness 的影响**:
+- 长实现代码或大规模重构的输出更不容易被截断
+- Worker agent 一次输出大量文件变更时，可靠性更高
+- 但 128k 输出也会提高成本，需要同步关注成本控制
 
 ### `allowRead` sandbox 設定 (v2.1.77)
 
-`sandbox.filesystem.denyRead` で広範囲をブロックしつつ、`allowRead` で特定パスの読み取りを再許可できるようになった。
+现在可以先用 `sandbox.filesystem.denyRead` 大范围阻止读取，再通过 `allowRead` 对特定路径重新放行。
 
-**Harness での活用**:
-- Reviewer エージェントのサンドボックスで `/etc/` を denyRead しつつ、特定の設定ファイルだけ allowRead する
-- セキュリティレビュー時に機密ディレクトリの制限付き読み取りアクセスを提供
+**Harness 中的用法**:
+- 在 Reviewer agent 的沙箱中先对 `/etc/` 执行 `denyRead`，再只对特定配置文件开放 `allowRead`
+- 为安全审查提供“受限读取”能力，而不是放开整个敏感目录
 
-### PreToolUse `allow` が `deny` を尊重 (v2.1.77)
+### PreToolUse `allow` 也会遵守 `deny` (v2.1.77)
 
-CC 2.1.77 で PreToolUse フックが `"allow"` を返しても、settings.json の `deny` パーミッションルールが引き続き適用されるようになった。以前はフックの `allow` がグローバル `deny` を上書きしていた。
+CC 2.1.77 起，即使 PreToolUse hook 返回 `"allow"`，`settings.json` 里的 `deny` 权限规则仍会继续生效。此前 hook 的 `allow` 会覆盖全局 `deny`。
 
-**Harness への影響**:
-- guardrails のセキュリティモデルが強化された
-- `deny: ["mcp__codex__*"]` を settings.json に設定すれば、PreToolUse フックの判断に関わらず確実にブロック
-- `.claude/rules/codex-cli-only.md` のフックベース MCP ブロックに加え、settings.json deny が推奨パターンに
+**对 Harness 的影响**:
+- guardrails 的安全模型进一步加强
+- 只要在 `settings.json` 中设置 `deny: ["mcp__codex__*"]`，就能无视 PreToolUse hook 的判断稳定拦截
+- 相比 `.claude/rules/codex-cli-only.md` 中基于 hook 的 MCP 封锁，`settings.json` 的 `deny` 会成为更推荐的做法
 
 ### Agent `resume` → `SendMessage` (v2.1.77)
 
-CC 2.1.77 で Agent tool の `resume` パラメータが廃止された。停止中のエージェントを再開するには `SendMessage({to: agentId})` を使用する。`SendMessage` は停止中のエージェントを自動でバックグラウンド再開する。
+CC 2.1.77 废弃了 Agent tool 的 `resume` 参数。要恢复已停止的 agent，需要改用 `SendMessage({to: agentId})`。`SendMessage` 会自动在后台重新启动该 agent。
 
-**Harness での影響**:
-- `breezing` スキルの Lead が Worker/Reviewer と通信する際は `SendMessage` を使用
-- `team-composition.md` の Lead Phase B で `SendMessage` が正式なコミュニケーション手段として記載
+**对 Harness 的影响**:
+- `breezing` 技能中的 Lead 与 Worker/Reviewer 通信时需要使用 `SendMessage`
+- `team-composition.md` 的 Lead Phase B 已将 `SendMessage` 记录为正式通信方式
 
 ### `/branch` (旧 `/fork`) (v2.1.77)
 
-CC 2.1.77 で `/fork` コマンドが `/branch` にリネームされた。`/fork` はエイリアスとして引き続き機能する。
+CC 2.1.77 将 `/fork` 命令重命名为 `/branch`，但 `/fork` 仍会继续作为别名生效。
 
 ### `claude plugin validate` 強化 (v2.1.77)
 
-CC 2.1.77 で `claude plugin validate` がスキル・エージェント・コマンドの YAML frontmatter と hooks.json の構文を検証するようになった。
+CC 2.1.77 起，`claude plugin validate` 会校验技能、agent、命令的 YAML frontmatter，以及 `hooks.json` 的语法。
 
-**Harness での活用**:
-- CI パイプラインに `claude plugin validate` を追加し、frontmatter エラーを早期検出
-- `tests/validate-plugin.sh` の補完として活用可能
+**Harness 中的用法**:
+- 可在 CI 流水线中加入 `claude plugin validate`，尽早发现 frontmatter 错误
+- 也可作为 `tests/validate-plugin.sh` 的补充校验
 
 ### `StopFailure` hook event (v2.1.78)
 
-CC 2.1.78 で `StopFailure` イベントが追加された。API エラー（レート制限 429、認証失敗 401 等）でセッション停止が失敗した際に発火する。
+CC 2.1.78 新增 `StopFailure` 事件，会在会话因 API 错误（如限流 429、认证失败 401）而停止失败时触发。
 
-**Harness での活用**:
-- `stop-failure.sh` ハンドラーでエラー情報を `.claude/state/stop-failures.jsonl` にログ記録
-- Breezing の Worker がレート制限で停止失敗した場合の事後分析に使用
-- 10 秒タイムアウトの軽量ハンドラーとして実装（復旧処理は不要）
+**Harness 中的用法**:
+- 用 `stop-failure.sh` 将错误信息写入 `.claude/state/stop-failures.jsonl`
+- 用于分析 Breezing Worker 因限流导致的停止失败
+- 作为一个 10 秒超时的轻量 handler 实现，无需承担恢复逻辑
 
 ### Hooks conditional `if` field (v2.1.85)
 
-CC 2.1.85 で、hooks 定義に `if` 条件を付けて「どんな入力のときだけ hook を走らせるか」を細かく絞れるようになった。Permission rule syntax を使うので、`Bash(git status*)` のようにツール名と入力パターンをまとめて指定できる。
+CC 2.1.85 支持在 hook 定义中加入 `if` 条件，用来更细粒度地约束“什么输入才会触发 hook”。它使用 Permission rule 语法，因此可以像 `Bash(git status*)` 这样同时指定工具名与输入模式。
 
-**Harness での活用**:
-- `PermissionRequest` を 2 系統に分割し、`Edit|Write|MultiEdit` は常時評価、`Bash` は安全コマンド候補だけを `if` で事前フィルタする
-- `hooks/permission.sh` 自体の安全判定は残しつつ、そもそも不要な Bash permission hook の起動数を減らす
-- `MultiEdit` も matcher に含め、core guardrail では対応済みだった自動承認の取りこぼしを hooks 側でもなくした
+**Harness 中的用法**:
+- 将 `PermissionRequest` 拆成两路：`Edit|Write|MultiEdit` 始终评估，`Bash` 则先用 `if` 预筛选为安全命令候选
+- 保留 `hooks/permission.sh` 本身的安全判断，同时减少不必要的 Bash permission hook 启动次数
+- 把 `MultiEdit` 也纳入 matcher，补上原来只在 core guardrail 里处理的自动批准遗漏
 
-**ユーザー体験の改善**:
-- 今まで: Bash の権限確認は広く hook が走り、最終的にスルーされるケースでも起動コストがかかっていた
-- 今後: safe-read / test 系の Bash だけに hook が走るため、応答ノイズと無駄な評価を減らしつつ、自動承認の精度は維持できる
+**用户体验改进**:
+- 以前：Bash 权限确认会广泛触发 hook，即使最终被放过也要付出启动成本
+- 现在：只有 safe-read / test 类 Bash 才会触发 hook，在减少响应噪音与无效评估的同时保留自动批准精度
 
 ### `${CLAUDE_PLUGIN_DATA}` 変数 (v2.1.78)
 
-CC 2.1.78 で `${CLAUDE_PLUGIN_DATA}` ディレクトリ変数が追加された。プラグイン更新でも永続するステートストレージとして使用できる。
+CC 2.1.78 新增了 `${CLAUDE_PLUGIN_DATA}` 目录变量，可作为插件升级后仍会保留的状态存储目录。
 
-**Harness での活用余地**:
-- 現在は `${CLAUDE_PLUGIN_ROOT}/.claude/state/` を使用しているが、プラグイン更新で消える可能性
-- 長期的にはメトリクス・通知ログ等の永続データを `${CLAUDE_PLUGIN_DATA}` に移行を検討
-- 移行パターン: `STATE_DIR="${CLAUDE_PLUGIN_DATA:-${CLAUDE_PLUGIN_ROOT}/.claude/state}"`
+**Harness 的潜在用法**:
+- 目前仍使用 `${CLAUDE_PLUGIN_ROOT}/.claude/state/`，但这部分数据可能在插件更新时被清掉
+- 长期来看，可考虑把指标、通知日志等持久数据迁移到 `${CLAUDE_PLUGIN_DATA}`
+- 迁移模式示例：`STATE_DIR="${CLAUDE_PLUGIN_DATA:-${CLAUDE_PLUGIN_ROOT}/.claude/state}"`
 
 ### Agent frontmatter: `effort`/`maxTurns`/`disallowedTools` (v2.1.78)
 
-CC 2.1.78 でプラグインエージェント定義の frontmatter に `effort`, `maxTurns`, `disallowedTools` が公式サポートされた。
+CC 2.1.78 正式支持在插件 agent 定义的 frontmatter 中声明 `effort`、`maxTurns` 和 `disallowedTools`。
 
-**Harness での現状**:
-- `maxTurns`: v3.10.4 で既に実装済み（Worker: 100, Reviewer: 50, Scaffolder: 75）
-- `disallowedTools`: Worker は `[Agent]`、Reviewer は `[Write, Edit, Bash, Agent]` で実装済み
-- `effort`: 未使用。Worker/Reviewer 定義に `effort` フィールドを追加して、デフォルト thinking レベルを宣言的に制御可能
+**Harness 当前状态**:
+- `maxTurns`：已在 v3.10.4 中实现（Worker: 100，Reviewer: 50，Scaffolder: 75）
+- `disallowedTools`：Worker 已设置为 `[Agent]`，Reviewer 已设置为 `[Write, Edit, Bash, Agent]`
+- `effort`：暂未使用，后续可通过在 Worker/Reviewer 定义中加入 `effort` 字段来声明默认 thinking 级别
 
 ### `deny: ["mcp__*"]` 修正 (v2.1.78)
 
-CC 2.1.78 で settings.json の `deny` パーミッションルールが MCP サーバーツールに対して正しく機能するように修正された。
+CC 2.1.78 修复了 `settings.json` 中 `deny` 权限规则对 MCP 服务器工具不生效的问题。
 
-**Harness での活用**:
-- `.claude/rules/codex-cli-only.md` で推奨している Codex MCP ブロックを、フックベースから settings.json `deny` に移行可能
-- `"permissions": { "deny": ["mcp__codex__*"] }` がクリーンなパターン
+**Harness 中的用法**:
+- 可把 `.claude/rules/codex-cli-only.md` 中推荐的 Codex MCP 封锁，从 hook 方案迁移到 `settings.json` 的 `deny`
+- `"permissions": { "deny": ["mcp__codex__*"] }` 会是更干净的模式
 
-### `--console` auth フラグ (v2.1.79)
+### `--console` 认证标志 (v2.1.79)
 
-CC 2.1.79 で `claude auth login --console` フラグが追加され、Anthropic Console API 課金での認証に対応。
+CC 2.1.79 新增 `claude auth login --console` 标志，用于支持 Anthropic Console API 计费体系下的认证。
 
 ### SessionEnd hooks `/resume` 修正 (v2.1.79)
 
-CC 2.1.79 で対話的 `/resume` セッション切替時に `SessionEnd` フックが正常に発火するようになった。以前はセッション切替時に SessionEnd が発火しなかったため、cleanup 処理が実行されないケースがあった。
+CC 2.1.79 修复了交互式 `/resume` 切换会话时 `SessionEnd` hook 不触发的问题。此前切换会话时可能导致清理逻辑漏跑。
 
 ### `PermissionDenied` hook event (v2.1.89)
 
-CC 2.1.89 で auto mode classifier がコマンドを拒否した際に `PermissionDenied` フックが発火するようになった。`{retry: true}` を返すとモデルにリトライ可能であることを伝えられる。拒否されたコマンドは `/permissions` → Recent タブにも表示される。
+CC 2.1.89 起，auto mode classifier 拒绝命令时会触发 `PermissionDenied` hook。若返回 `{retry: true}`，即可告知模型该操作允许重试。被拒绝的命令也会显示在 `/permissions` 的 Recent 标签页中。
 
-**Harness での活用**:
-- `permission-denied-handler.sh` を新規実装し、拒否イベントを `permission-denied.jsonl` に telemetry 記録
-- Breezing Worker が拒否された場合、Lead に `systemMessage` で通知し代替アプローチの検討を促す
-- `agent_id` / `agent_type` フィールドを活用して、どのエージェントが何を拒否されたかを追跡
+**Harness 中的用法**:
+- 新增 `permission-denied-handler.sh`，把拒绝事件以 telemetry 形式写入 `permission-denied.jsonl`
+- 当 Breezing Worker 被拒绝时，通过 `systemMessage` 通知 Lead 并提示改走替代方案
+- 利用 `agent_id` / `agent_type` 字段追踪“哪个 agent 因为什么被拒绝”
 
-**ユーザー体験の改善**:
-- 今まで: auto mode の拒否は通知だけで記録に残らず、同じ拒否が繰り返されやすかった
-- 今後: 拒否パターンが蓄積され、Breezing では Lead が即座に認知して対応できる
+**用户体验改进**:
+- 以前：auto mode 的拒绝只会弹通知，不会留下记录，容易反复碰到同类拒绝
+- 现在：拒绝模式会被持续积累，Breezing 中 Lead 也能第一时间感知并应对
 
 ### `"defer"` permission decision (v2.1.89)
 
-CC 2.1.89 で PreToolUse フックから `"defer"` permission decision を返せるようになった。ヘッドレスセッション（`-p` モード）でフックが defer を返すとセッションが一時停止し、`claude -p --resume` で再開時にフックが再評価される。
+CC 2.1.89 起，PreToolUse hook 可以返回 `"defer"` 作为权限决策。在无头会话（`-p` 模式）中返回 defer 后，会话会临时暂停，并在使用 `claude -p --resume` 恢复时重新评估该 hook。
 
-**Harness での活用余地**:
-- Breezing Worker が本番環境への書き込みや外部サービスへのリクエストなど、判断困難な操作に遭遇した際の安全弁
-- `pre-tool.sh` の guardrail に「defer 条件」を追加し、特定パターンで Worker を一時停止→Lead が判断
-- 現時点では機能の文書化のみ。具体的な defer ルールは運用パターンの蓄積後に設計
+**Harness 的潜在用法**:
+- 作为 Breezing Worker 遇到生产环境写入、外部服务请求等高风险操作时的安全阀
+- 可在 `pre-tool.sh` 的 guardrail 中加入“defer 条件”，让 Worker 暂停后交给 Lead 判断
+- 目前先做功能说明，具体 defer 规则等积累更多运营模式后再设计
 
 ### Hook output >50K disk save (v2.1.89)
 
-CC 2.1.89 でフック出力が 50K 文字を超える場合、コンテキストへの直接注入ではなくディスクに保存され、ファイルパス＋プレビューとして参照される。
+CC 2.1.89 起，当 hook 输出超过 50K 字符时，不再直接注入上下文，而是改为落盘，并以“文件路径 + 预览”的形式引用。
 
-**Harness への影響**:
-- 大量の出力を返す可能性のあるフック（quality-pack, ci-status-checker 等）はこの挙動を前提に設計
-- 現状の Harness フックは出力が軽量のため直接影響は小さいが、将来の拡張時の設計制約として文書化
+**对 Harness 的影响**:
+- 可能产生大量输出的 hook（如 `quality-pack`、`ci-status-checker`）需要按这一行为设计
+- 目前 Harness hook 输出较轻，直接影响不大，但需要作为未来扩展的设计约束保留下来
 
 ### PreToolUse exit 2 JSON fix (v2.1.90)
 
-CC 2.1.90 で PreToolUse フックが JSON を stdout に出力して exit code 2 で終了する際のブロック動作が修正された。以前はこのパターンでブロックが正しく機能しないバグがあった。
+CC 2.1.90 修复了 PreToolUse hook 在向 stdout 输出 JSON 并以 exit code 2 退出时的阻止行为。此前这一模式存在“看似 deny 但未真正拦截”的 bug。
 
-**Harness への影響**:
-- `pre-tool.sh` は deny 時に JSON + exit 2 パターンを使用しており、v2.1.90 以降で guardrail の deny がより確実に動作
-- 既存のガードレールが「deny を出したのにツールが実行された」ケースがあった場合、このバグが原因だった可能性
+**对 Harness 的影响**:
+- `pre-tool.sh` 在 deny 时正是使用 “JSON + exit 2” 模式，因此从 v2.1.90 起 guardrail 的 deny 会更可靠
+- 如果过去出现过“明明 deny 了但工具还是执行了”的情况，很可能就是这个 bug 导致的
 
-## 関連ドキュメント
+## 相关文档
 
-- [CLAUDE.md](../CLAUDE.md) - 開発ガイド（Feature Table の要約版）
-- [CLAUDE-skill-catalog.md](./CLAUDE-skill-catalog.md) - スキルカタログ
-- [CLAUDE-commands.md](./CLAUDE-commands.md) - コマンドリファレンス
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - アーキテクチャ概要
+- [CLAUDE.md](../CLAUDE.md) - 开发指南（Feature Table 的摘要版）
+- [CLAUDE-skill-catalog.md](./CLAUDE-skill-catalog.md) - 技能目录
+- [CLAUDE-commands.md](./CLAUDE-commands.md) - 命令参考
+- [ARCHITECTURE.md](./ARCHITECTURE.md) - 架构概览

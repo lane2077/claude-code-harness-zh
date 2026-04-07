@@ -1,24 +1,24 @@
 #!/bin/bash
 # test-intelligent-stop-hook.sh
-# Stop Hook (type: "command") のテスト
+# Stop Hook（type: "command"）测试
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# テスト結果カウンター
+# 测试结果计数器
 TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# カラー出力
+# 彩色输出
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-# テスト関数
+# 测试函数
 run_test() {
   local test_name="$1"
   local test_func="$2"
@@ -36,7 +36,7 @@ run_test() {
 }
 
 # ==================================================
-# Test 1: Stop フックに command 型が存在するか
+# Test 1: Stop hook 中是否存在 command 类型
 # ==================================================
 test_stop_hook_has_command() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -55,7 +55,7 @@ test_stop_hook_has_command() {
 }
 
 # ==================================================
-# Test 2: prompt 型 Stop フックが残っていないか
+# Test 2: 是否还残留 prompt 类型的 Stop hook
 # ==================================================
 test_no_prompt_stop_hook() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -69,7 +69,7 @@ test_no_prompt_stop_hook() {
 }
 
 # ==================================================
-# Test 3: stop-session-evaluator command が設定されているか
+# Test 3: 是否配置了 stop-session-evaluator command
 # ==================================================
 test_stop_evaluator_hook_exists() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -86,7 +86,7 @@ test_stop_evaluator_hook_exists() {
 }
 
 # ==================================================
-# Test 4: stop-session-evaluator timeout が適切か
+# Test 4: stop-session-evaluator timeout 是否合理
 # ==================================================
 test_stop_evaluator_timeout() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -108,7 +108,7 @@ test_stop_evaluator_timeout() {
 }
 
 # ==================================================
-# Test 5: stop-session-evaluator スクリプトが存在するか
+# Test 5: stop-session-evaluator 脚本是否存在
 # ==================================================
 test_stop_evaluator_script_exists() {
   local script="$PROJECT_ROOT/scripts/hook-handlers/stop-session-evaluator.sh"
@@ -122,7 +122,7 @@ test_stop_evaluator_script_exists() {
 }
 
 # ==================================================
-# Test 6: stop-session-evaluator が有効な JSON を返すか
+# Test 6: stop-session-evaluator 是否返回有效 JSON
 # ==================================================
 test_stop_evaluator_outputs_json() {
   local script="$PROJECT_ROOT/scripts/hook-handlers/stop-session-evaluator.sh"
@@ -149,7 +149,7 @@ test_stop_evaluator_outputs_json() {
 }
 
 # ==================================================
-# Test 7: session-summary command hook が維持されているか
+# Test 7: session-summary command hook 是否仍被保留
 # ==================================================
 test_session_summary_maintained() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -163,7 +163,7 @@ test_session_summary_maintained() {
 }
 
 # ==================================================
-# Test 8: Stop hook の数が適切か
+# Test 8: Stop hook 数量是否合理
 # ==================================================
 test_stop_hook_count() {
   local hooks_file="$PROJECT_ROOT/hooks/hooks.json"
@@ -180,40 +180,40 @@ test_stop_hook_count() {
 }
 
 # ==================================================
-# メイン実行
+# 主执行流程
 # ==================================================
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo " Intelligent Stop Hook テスト"
+echo " Intelligent Stop Hook 测试"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# jq が利用可能か確認
+# 检查 jq 是否可用
 if ! command -v jq &> /dev/null; then
   echo -e "${RED}Error: jq is required but not installed${NC}"
   exit 1
 fi
 
-echo "Phase 2: Command-based Stop Hook 検証"
+echo "Phase 2: Command-based Stop Hook 验证"
 echo ""
 
-run_test "command 型 Stop フックが存在する" test_stop_hook_has_command
-run_test "prompt 型 Stop フックが残っていない" test_no_prompt_stop_hook
-run_test "stop-session-evaluator hook が設定済み" test_stop_evaluator_hook_exists
-run_test "stop-session-evaluator timeout が適切 (>= 30s)" test_stop_evaluator_timeout
-run_test "stop-session-evaluator スクリプトが存在する" test_stop_evaluator_script_exists
-run_test "stop-session-evaluator が valid JSON を返す" test_stop_evaluator_outputs_json
-run_test "session-summary (command) が維持されている" test_session_summary_maintained
-run_test "Stop フックの数が適切 (2-4)" test_stop_hook_count
+run_test "存在 command 类型的 Stop hook" test_stop_hook_has_command
+run_test "没有残留 prompt 类型的 Stop hook" test_no_prompt_stop_hook
+run_test "已配置 stop-session-evaluator hook" test_stop_evaluator_hook_exists
+run_test "stop-session-evaluator timeout 合理 (>= 30s)" test_stop_evaluator_timeout
+run_test "存在 stop-session-evaluator 脚本" test_stop_evaluator_script_exists
+run_test "stop-session-evaluator 返回有效 JSON" test_stop_evaluator_outputs_json
+run_test "session-summary (command) 仍被保留" test_session_summary_maintained
+run_test "Stop hook 数量合理 (2-4)" test_stop_hook_count
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo " テスト結果: $TESTS_PASSED/$TESTS_RUN passed"
+echo " 测试结果: $TESTS_PASSED/$TESTS_RUN passed"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
 if [ "$TESTS_FAILED" -gt 0 ]; then
-  echo -e "${YELLOW}Note: Stop Hook 実装との不整合があります。hooks 設定とテストを再確認してください。${NC}"
+  echo -e "${YELLOW}Note: Stop Hook 实现与测试存在不一致，请重新检查 hooks 配置和测试。${NC}"
   exit 1
 fi
 

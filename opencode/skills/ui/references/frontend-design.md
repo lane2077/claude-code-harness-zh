@@ -1,34 +1,34 @@
 ---
 name: frontend-design-summary
-description: "frontend-design の設計思考と美的指針の要約"
+description: "frontend-design 的设计思路与美学准则摘要"
 ---
 
 # Frontend Design Summary
 
-UI の独自性と美的完成度を高めるための設計指針。
-明示要求がある場合のみ適用する。
+用于提升 UI 独特性和审美完成度的设计指引。
+仅在用户明确提出相关要求时应用。
 
-## 設計思考（最初に決める）
-- Purpose: 誰の何を解決する UI か
-- Tone: 大胆な方向性を 1 つ選ぶ（例: minimal / brutalist / editorial / playful）
-- Constraints: 技術制約と a11y
-- Differentiation: その UI の「記憶に残る 1 点」を決める
+## 设计思路（先决定这些）
+- Purpose: 这个 UI 要为谁解决什么问题
+- Tone: 选择一个明确而大胆的方向（如 minimal / brutalist / editorial / playful）
+- Constraints: 技术约束与 a11y
+- Differentiation: 明确这个 UI 最让人记住的那一个点
 
-## 実装の品質基準
-- Production-grade で実際に動く
-- 視覚的に印象が強く、一貫した方向性
-- 細部の詰め（余白、階層、状態）
+## 实现质量标准
+- 达到 production-grade，且真正可运行
+- 视觉印象明确，方向统一
+- 细节处理到位（留白、层级、状态）
 
-## デザイン指針
-- Typography: 目を引く display と読みやすい body のペア
-- Color: 主役色と鋭いアクセントを明確に
-- Motion: 大きな 1 回の演出に集中（分散しすぎない）
-- Space: 余白 or 高密度を意図的に選ぶ
-- Background: 雰囲気のあるレイヤーや質感（必要なら）
+## 设计指引
+- Typography: 让吸睛的 display 和易读的 body 形成搭配
+- Color: 明确主色和锋利的强调色
+- Motion: 聚焦少量关键动画，而不是到处都动
+- Space: 有意识地选择留白或高密度
+- Background: 必要时用有氛围的层次或质感
 
 ## 注意
-- 方向性は「意図の強さ」が重要。派手さの有無ではない。
-- 実装の複雑さはデザインの方向性に合わせる。
+- 方向感最重要的是“意图是否明确”，而不是是否花哨。
+- 实现复杂度要服从设计方向本身。
 
 ## Source
 - external frontend-design skill (Anthropic)

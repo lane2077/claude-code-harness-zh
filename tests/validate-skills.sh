@@ -1,14 +1,14 @@
 #!/bin/bash
 # validate-skills.sh
-# スキルの整合性・ガバナンス検証テスト
+# 技能一致性与治理规则校验测试
 #
 # Usage: ./tests/validate-skills.sh [--verbose]
 #
 # 検証項目:
-#   1. SKILL.md の frontmatter 必須フィールド (description, allowed-tools)
-#   2. references/ ディレクトリ内の *.md ファイル存在
-#   3. allowed-tools が有効な Claude Code ツール名か
-#   4. dependencies が存在するスキルを参照しているか
+#   1. 检查 SKILL.md frontmatter 必填字段（description, allowed-tools）
+#   2. 检查 references/ 目录内是否存在 *.md 文件
+#   3. 检查 allowed-tools 是否为有效的 Claude Code 工具名
+#   4. 检查 dependencies 是否引用了存在的技能
 
 set -u
 set -o pipefail
@@ -22,7 +22,7 @@ if [[ "${1:-}" == "--verbose" ]]; then
   VERBOSE=1
 fi
 
-# カラー出力
+# 彩色输出
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
@@ -53,7 +53,7 @@ debug_log() {
   fi
 }
 
-# 有効な Claude Code ツール名リスト
+# 有效的 Claude Code 工具名列表
 VALID_TOOLS=(
   "Read" "Write" "Edit" "Glob" "Grep" "Bash"
   "Task" "WebFetch" "WebSearch" "TodoWrite"
@@ -71,7 +71,7 @@ is_valid_tool() {
   return 1
 }
 
-# frontmatter からフィールド値を抽出
+# 从 frontmatter 提取字段值
 extract_frontmatter_field() {
   local file="$1"
   local field="$2"
@@ -89,23 +89,23 @@ extract_frontmatter_field() {
 }
 
 echo "=========================================="
-echo "Claude harness - スキル検証テスト"
+echo "Claude harness - 技能校验测试"
 echo "=========================================="
 echo ""
 
 if [ ! -d "$SKILLS_DIR" ]; then
-  fail_test "skills ディレクトリが見つかりません: $SKILLS_DIR"
+  fail_test "找不到 skills 目录: $SKILLS_DIR"
   exit 1
 fi
 
-# スキルディレクトリを収集
+# 收集技能目录
 SKILL_DIRS=()
 while IFS= read -r skill_md; do
   SKILL_DIRS+=("$(dirname "$skill_md")")
 done < <(find "$SKILLS_DIR" -name "SKILL.md" -type f 2>/dev/null | sort)
 
 if [ ${#SKILL_DIRS[@]} -eq 0 ]; then
-  warn_test "SKILL.md が見つかりません"
+  warn_test "找不到 SKILL.md"
   exit 0
 fi
 
@@ -123,7 +123,7 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
   if [ -n "$description" ]; then
     pass_test "[$skill_name] description: ${description:0:50}..."
   else
-    fail_test "[$skill_name] description が見つかりません"
+    fail_test "[$skill_name] 找不到 description"
   fi
 
   # allowed-tools 必須
@@ -131,7 +131,7 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
   if [ -n "$allowed_tools" ]; then
     pass_test "[$skill_name] allowed-tools: $allowed_tools"
   else
-    fail_test "[$skill_name] allowed-tools が見つかりません"
+    fail_test "[$skill_name] 找不到 allowed-tools"
   fi
 done
 
@@ -148,19 +148,19 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
     continue
   fi
 
-  # [Tool1, Tool2] または ["Tool1", "Tool2"] 形式をパース
-  # クォート、ブラケット、スペースを除去
+  # 解析 [Tool1, Tool2] 或 ["Tool1", "Tool2"] 格式
+  # 去掉引号、方括号和空格
   tools_str=$(echo "$allowed_tools" | sed 's/^\[//' | sed 's/\]$//' | tr ',' '\n' | sed 's/^[ "]*//;s/[ "]*$//')
 
   invalid_found=0
   while IFS= read -r tool; do
-    # 余分な空白とクォートを除去
+    # 去掉多余空格和引号
     tool=$(echo "$tool" | tr -d ' "'\''')
     if [ -z "$tool" ]; then
       continue
     fi
 
-    # ワイルドカードパターン (mcp__*) はスキップ
+    # 跳过通配模式（mcp__*）
     if [[ "$tool" == *"*"* ]]; then
       debug_log "[$skill_name] Wildcard pattern skipped: $tool"
       continue
@@ -169,18 +169,18 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
     if is_valid_tool "$tool"; then
       debug_log "[$skill_name] Valid tool: $tool"
     else
-      fail_test "[$skill_name] 無効なツール名: $tool"
+      fail_test "[$skill_name] 无效工具名: $tool"
       invalid_found=1
     fi
   done <<< "$tools_str"
 
   if [ "$invalid_found" -eq 0 ]; then
-    pass_test "[$skill_name] 全ツール名が有効"
+    pass_test "[$skill_name] 所有工具名都有效"
   fi
 done
 
 echo ""
-echo "3. references/ ディレクトリ検証"
+echo "3. references/ 目录校验"
 echo "----------------------------------------"
 
 for skill_dir in "${SKILL_DIRS[@]}"; do
@@ -190,12 +190,12 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
   if [ -d "$ref_dir" ]; then
     ref_count=$(find "$ref_dir" -name "*.md" -type f | wc -l | tr -d ' ')
     if [ "$ref_count" -gt 0 ]; then
-      pass_test "[$skill_name] references/: $ref_count 個のドキュメント"
+      pass_test "[$skill_name] references/: $ref_count 个文档"
     else
-      warn_test "[$skill_name] references/ が空です"
+      warn_test "[$skill_name] references/ 为空"
     fi
   else
-    debug_log "[$skill_name] references/ なし（オプション）"
+    debug_log "[$skill_name] 无 references/（可选）"
   fi
 done
 
@@ -203,7 +203,7 @@ echo ""
 echo "4. dependencies 検証"
 echo "----------------------------------------"
 
-# 全スキル名を収集
+# 收集所有技能名
 ALL_SKILL_NAMES=()
 for skill_dir in "${SKILL_DIRS[@]}"; do
   ALL_SKILL_NAMES+=("$(basename "$skill_dir")")
@@ -215,11 +215,11 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
 
   dependencies=$(extract_frontmatter_field "$skill_file" "dependencies")
   if [ -z "$dependencies" ] || [ "$dependencies" == "[]" ]; then
-    debug_log "[$skill_name] 依存なし"
+    debug_log "[$skill_name] 无依赖"
     continue
   fi
 
-  # [dep1, dep2] 形式をパース
+  # 解析 [dep1, dep2] 格式
   deps_str=$(echo "$dependencies" | sed 's/^\[//' | sed 's/\]$//' | tr ',' '\n')
 
   invalid_dep=0
@@ -238,9 +238,9 @@ for skill_dir in "${SKILL_DIRS[@]}"; do
     done
 
     if [ "$found" -eq 1 ]; then
-      pass_test "[$skill_name] 依存 '$dep' は存在します"
+      pass_test "[$skill_name] 依赖 '$dep' 存在"
     else
-      fail_test "[$skill_name] 依存 '$dep' が見つかりません"
+      fail_test "[$skill_name] 找不到依赖 '$dep'"
       invalid_dep=1
     fi
   done <<< "$deps_str"
@@ -248,7 +248,7 @@ done
 
 echo ""
 echo "=========================================="
-echo "スキル検証結果サマリー"
+echo "技能校验结果汇总"
 echo "=========================================="
 echo -e "${GREEN}合格:${NC} $PASS_COUNT"
 echo -e "${YELLOW}警告:${NC} $WARN_COUNT"
@@ -256,9 +256,9 @@ echo -e "${RED}失敗:${NC} $FAIL_COUNT"
 echo ""
 
 if [ $FAIL_COUNT -eq 0 ]; then
-  echo -e "${GREEN}✓ 全てのスキル検証に合格しました！${NC}"
+  echo -e "${GREEN}✓ 所有技能校验均已通过！${NC}"
   exit 0
 else
-  echo -e "${RED}✗ $FAIL_COUNT 件の検証が失敗しました${NC}"
+  echo -e "${RED}✗ 有 $FAIL_COUNT 项校验失败${NC}"
   exit 1
 fi

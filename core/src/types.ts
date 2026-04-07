@@ -1,47 +1,47 @@
 /**
  * core/src/types.ts
- * Harness v3 共通型定義
+ * Shared type definitions for Harness v3.
  *
- * Claude Code Hooks の stdin/stdout JSON スキーマと
- * ガードレールエンジンの内部型を定義する。
+ * Defines the stdin/stdout JSON schema used by Claude Code hooks
+ * and the internal types used by the guardrail engine.
  */
 
 // ============================================================
-// Hook I/O 型（Claude Code Hooks プロトコル準拠）
+// Hook I/O types (Claude Code Hooks protocol)
 // ============================================================
 
-/** PreToolUse / PostToolUse フックへの入力 */
+/** Input for PreToolUse / PostToolUse hooks. */
 export interface HookInput {
-  /** 実行されようとしているツール名（例: "Bash", "Write"） */
+  /** Name of the tool being executed (for example: "Bash", "Write"). */
   tool_name: string;
-  /** ツールへの入力パラメータ */
+  /** Input parameters passed to the tool. */
   tool_input: Record<string, unknown>;
-  /** セッション ID（Claude Code が設定） */
+  /** Session ID provided by Claude Code. */
   session_id?: string;
-  /** 現在の作業ディレクトリ */
+  /** Current working directory. */
   cwd?: string;
-  /** プラグインルートディレクトリ */
+  /** Plugin root directory. */
   plugin_root?: string;
 }
 
-/** フックが返すアクション */
+/** Action returned by a hook. */
 export type HookDecision = "approve" | "deny" | "ask";
 
-/** フックの出力（Claude Code Hooks プロトコル） */
+/** Hook output following the Claude Code Hooks protocol. */
 export interface HookResult {
-  /** 実行を許可するか拒否するか */
+  /** Whether the action is approved, denied, or requires asking. */
   decision: HookDecision;
-  /** ユーザーへの説明メッセージ */
+  /** User-facing explanation. */
   reason?: string;
-  /** Claude への追加コンテキスト（systemMessage） */
+  /** Additional system context passed back to Claude. */
   systemMessage?: string;
 }
 
 // ============================================================
-// ガードレール型
+// Guardrail types
 // ============================================================
 
-/** ガードルールの評価コンテキスト */
+/** Evaluation context for guard rules. */
 export interface RuleContext {
   input: HookInput;
   projectRoot: string;
@@ -50,21 +50,21 @@ export interface RuleContext {
   breezingRole: string | null;
 }
 
-/** 単一ガードルールの定義 */
+/** Definition of a single guard rule. */
 export interface GuardRule {
-  /** ルール識別子（ログ・デバッグ用） */
+  /** Rule identifier used for logging and debugging. */
   id: string;
-  /** このルールが適用されるツール名のパターン（正規表現） */
+  /** Tool-name pattern the rule applies to. */
   toolPattern: RegExp;
-  /** ルールを評価する関数。一致しなければ null を返す */
+  /** Rule evaluator. Returns null when the rule does not match. */
   evaluate: (ctx: RuleContext) => HookResult | null;
 }
 
 // ============================================================
-// シグナル型（エージェント間通信）
+// Signal types (inter-agent communication)
 // ============================================================
 
-/** エージェント間で交換するシグナルの種類 */
+/** Types of signals exchanged between agents. */
 export type SignalType =
   | "task_completed"
   | "task_failed"
@@ -74,55 +74,55 @@ export type SignalType =
   | "stop_failure"
   | "request_review";
 
-/** エージェント間シグナル */
+/** Signal exchanged between agents. */
 export interface Signal {
   type: SignalType;
-  /** 送信元セッション ID */
+  /** Source session ID. */
   from_session_id: string;
-  /** 宛先セッション ID（省略時はブロードキャスト） */
+  /** Target session ID; omitted for broadcast. */
   to_session_id?: string;
-  /** シグナルのペイロード */
+  /** Signal payload. */
   payload: Record<string, unknown>;
-  /** 送信時刻（ISO 8601） */
+  /** Timestamp in ISO 8601 format. */
   timestamp: string;
 }
 
 // ============================================================
-// タスク失敗型
+// Task failure types
 // ============================================================
 
-/** タスク失敗の重大度 */
+/** Severity of a task failure. */
 export type FailureSeverity = "warning" | "error" | "critical";
 
-/** タスク失敗イベント */
+/** Task failure event. */
 export interface TaskFailure {
-  /** 失敗したタスクの識別子 */
+  /** Identifier of the failed task. */
   task_id: string;
-  /** 失敗の重大度 */
+  /** Failure severity. */
   severity: FailureSeverity;
-  /** 失敗の説明 */
+  /** Failure message. */
   message: string;
-  /** スタックトレースまたは詳細情報 */
+  /** Stack trace or detailed information. */
   detail?: string;
-  /** 失敗時刻（ISO 8601） */
+  /** Timestamp in ISO 8601 format. */
   timestamp: string;
-  /** 試行回数 */
+  /** Attempt count. */
   attempt: number;
 }
 
 // ============================================================
-// セッション状態型
+// Session-state types
 // ============================================================
 
-/** セッションの実行モード */
+/** Session execution mode. */
 export type SessionMode = "normal" | "work" | "codex" | "breezing";
 
-/** セッション状態 */
+/** Session state. */
 export interface SessionState {
   session_id: string;
   mode: SessionMode;
   project_root: string;
   started_at: string;
-  /** work/breezing モードでのコンテキスト情報 */
+  /** Context payload for work/breezing modes. */
   context?: Record<string, unknown>;
 }

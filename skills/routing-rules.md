@@ -1,68 +1,68 @@
 # Skill Routing Rules (Reference)
 
-スキル間のルーティングルールのリファレンスドキュメント。
+这是技能之间路由规则的参考文档。
 
-> **SSOT の場所**: 各スキルの `description` フィールドがルーティングの SSOT です。
-> このファイルは詳細な説明と例を提供するリファレンスであり、実際のルーティングは各スキルの description に依存します。
+> **SSOT 所在位置**: 每个技能的 `description` 字段就是路由的 SSOT。
+> 本文件只提供详细说明与示例，实际路由逻辑依赖各技能的 description。
 >
-> **重要**: 各スキルの description と本文の「Do NOT Load For」テーブルは完全一致している必要があります。
+> **重要**: 每个技能的 description 与正文中的 “Do NOT Load For” 表格必须完全一致。
 
-## Codex 関連ルーティング
+## 与 Codex 相关的路由
 
-### harness-review (Codex レビュー機能を包含)
+### harness-review（包含 Codex 评审能力）
 
-**目的**: Codex CLI (`codex exec`) でセカンドオピニオンレビューを提供（v3 で `codex-review` から統合）
+**目的**: 在 Codex CLI（`codex exec`）中提供第二意见式评审（v3 中已从 `codex-review` 合并而来）
 
-**トリガーキーワード**（description から引用）:
+**触发关键词**（引用自 description）:
 - "review", "code review", "plan review"
 - "scope analysis", "security", "performance"
 - "quality checks", "PRs", "diffs"
 - "/harness-review"
 
-**除外キーワード**（description から引用）:
+**排除关键词**（引用自 description）:
 - "implementation", "new features", "bug fixes"
 - "setup", "release"
 
-### harness-work --codex (Codex 実装機能を包含)
+### harness-work --codex（包含 Codex 实现能力）
 
-**目的**: Codex を実装エンジンとして使用（v3 で統合）
+**目的**: 把 Codex 作为实现引擎使用（已在 v3 中整合）
 
-**トリガーキーワード**:
+**触发关键词**:
 - "implement", "execute", "/work"
 - "breezing", "team run"
 - "--codex", "--parallel"
 
-**除外キーワード**（description から引用）:
+**排除关键词**（引用自 description）:
 - "planning", "code review", "release"
 - "setup", "initialization"
 
-**対応**: `/harness-work --codex` で実行
+**对应方式**: 使用 `/harness-work --codex` 执行
 
-## ルーティング判定フロー（参考）
+## 路由判定流程（参考）
 
-> このセクションは Claude Code の内部動作の説明であり、追加のキーワード定義ではありません。
-> 実際のルーティングは各スキルの description に記載されたキーワードのみで判定されます。
+> 本节是对 Claude Code 内部行为的解释，不属于新增关键词定义。
+> 实际路由仍只依据各技能 description 中写明的关键词。
 
 ```
-ユーザー入力
+用户输入
     │
-    ├── description のトリガーキーワードにマッチ → 該当スキルをロード
-    ├── description の除外キーワードにマッチ → 該当スキルを除外
-    └── どちらでもない → 通常のスキルマッチング
+    ├── 命中 description 中的触发关键词 → 加载对应技能
+    ├── 命中 description 中的排除关键词 → 排除对应技能
+    └── 两者都未命中 → 进入常规技能匹配
 ```
 
-## 優先順位ルール（参考）
+## 优先级规则（参考）
 
-キーワードが複数のスキルにマッチする場合の優先順位:
+当关键词同时命中多个技能时，按以下优先级处理：
 
-1. **除外が最優先**: 除外キーワードにマッチしたスキルは絶対にロードしない
-2. **具体的なキーワードが優先**: 完全一致 > 部分一致
+1. **排除优先级最高**: 命中排除关键词的技能绝不加载
+2. **具体关键词优先**: 完全匹配 > 部分匹配
 
-> **注**: 「文脈判定」は曖昧さを生むため使用しない。description のキーワードで決定的に判定される。
+> **注**: 不使用“上下文模糊判断”，因为会带来歧义。应以 description 中的关键词做确定性判定。
 
-## 更新ルール
+## 更新规则
 
-1. **description = SSOT**: 各スキルの `description` フィールドがルーティングの正式な定義
-2. **本文との一致**: 各スキルの「Do NOT Load For」テーブルは description と完全一致が必須
-3. **このファイルの役割**: 詳細な説明と判定フローのリファレンス（SSOT ではない）
-4. **完全リスト維持**: 汎用表現（"〜全般"）を使わず、具体的なキーワードを列挙する
+1. **description = SSOT**: 每个技能的 `description` 字段才是路由的正式定义
+2. **正文必须一致**: 各技能正文中的 “Do NOT Load For” 表格必须与 description 完全一致
+3. **本文件的角色**: 仅作为详细说明与判定流程参考（不是 SSOT）
+4. **保持完整列表**: 不要使用“某某相关”等泛化表述，必须列出具体关键词

@@ -1,7 +1,8 @@
 ---
 name: session-memory
-description: "セッション間の学習と記憶の永続化を管理。Use when user asks about previous sessions, history, or to continue from before. Do NOT load for: implementation work, reviews, or ad-hoc information."
+description: "管理跨会话学习和记忆持久化。用户询问之前的会话、历史记录，或希望从上次继续时使用。不要用于：实现工作、评审或临时信息查询。"
 description-en: "Manages cross-session learning and memory persistence. Use when user asks about previous sessions, history, or to continue from before. Do NOT load for: implementation work, reviews, or ad-hoc information."
+description-zh: "管理跨会话学习和记忆持久化。用户询问之前的会话、历史记录，或希望从上次继续时使用。不要用于：实现工作、评审或临时信息查询。"
 description-ja: "セッション間の学習と記憶の永続化を管理。Use when user asks about previous sessions, history, or to continue from before. Do NOT load for: implementation work, reviews, or ad-hoc information."
 allowed-tools: ["Read", "Write", "Edit"]
 user-invocable: false
@@ -118,7 +119,7 @@ user-invocable: false
 
 ### エラーハンドリング
 - try-catch で囲む
-- エラーメッセージは日本語
+- 错误信息优先使用简体中文
 ```
 
 ### context.json

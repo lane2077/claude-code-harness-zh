@@ -1,359 +1,359 @@
 <!-- Generated from CLAUDE.md by build-opencode.js -->
 <!-- codex compatible version of Claude Code Harness -->
 
-# AGENTS.md - Codex harness 開発ガイド
+# AGENTS.md - Codex Harness 开发指南
 
-このファイルは Codex CLI がこのリポジトリで作業する際の指針です。
+本文件说明 Codex CLI 在这个仓库中工作时应遵循的规则。
 
-## プロジェクト概要
+## 项目概览
 
-**Harness** は、Codex CLI を「Plan → Work → Review」の型で運用するためのガイドです。
+**Harness** 是一套帮助 Codex CLI 按“Plan → Work → Review”流程运作的指南。
 
-**特殊な点**: このプロジェクトは「ハーネス自身を使ってハーネスを改善する」自己参照的な構成です。
+**特殊之处**：这个项目本身会使用 Harness 来改进 Harness，属于自引用结构。
 
-## Codex CLI の前提
+## Codex CLI 前提
 
-- Codex は `${CODEX_HOME:-~/.codex}/skills/<skill-name>/SKILL.md`（ユーザーベース）と `.codex/skills/...`（プロジェクト上書き）を読み込み、`$skill-name` で明示呼び出しする
-- Codex は `AGENTS.override.md` を優先し、次に `AGENTS.md`、必要なら設定された fallback 名を参照する
-- Hooks は未対応のため、暫定ガードは `.codex/rules/*.rules` の `prefix_rule()` で行う
+- Codex 会读取 `${CODEX_HOME:-~/.codex}/skills/<skill-name>/SKILL.md`（用户级）以及 `.codex/skills/...`（项目覆盖），并通过 `$skill-name` 显式调用
+- Codex 会优先读取 `AGENTS.override.md`，其次读取 `AGENTS.md`，必要时再读取配置中的 fallback 名称
+- 由于 Hooks 目前未支持，临时防护通过 `.codex/rules/*.rules` 中的 `prefix_rule()` 实现
 
-## 開発ルール
+## 开发规则
 
-### コミットメッセージ
+### Commit Message
 
-[Conventional Commits](https://www.conventionalcommits.org/) に従う:
+[Conventional Commits](https://www.conventionalcommits.org/) 规范：
 
-- `feat:` - 新機能
-- `fix:` - バグ修正
-- `docs:` - ドキュメント変更
-- `refactor:` - リファクタリング
-- `test:` - テスト追加/更新
-- `chore:` - メンテナンス
+- `feat:` - 新功能
+- `fix:` - Bug 修复
+- `docs:` - 文档变更
+- `refactor:` - 重构
+- `test:` - 测试新增 / 更新
+- `chore:` - 维护性修改
 
-### バージョン管理
+### 版本管理
 
-バージョンは `VERSION` がソース・オブ・トゥルース。
-通常の機能追加・docs 更新・CI 修正では `VERSION` と `.claude-plugin/plugin.json` を変更しない。
-変更履歴は `CHANGELOG.md` の `[Unreleased]` に追記し、release を切るときだけ `./scripts/sync-version.sh bump` を使用する。
+版本以 `VERSION` 作为单一事实来源。
+常规功能新增、文档更新、CI 修复不应修改 `VERSION` 和 `.claude-plugin/plugin.json`。
+变更记录写入 `CHANGELOG.md` 的 `[Unreleased]`，只有正式发版时才使用 `./scripts/sync-version.sh bump`。
 
-### CHANGELOG 記載ルール（必須）
+### CHANGELOG 记录规则（必需）
 
-**[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) フォーマットに準拠**
+**遵循 [Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) 格式**
 
-各バージョンエントリには以下のセクションを使用:
+每个版本条目使用以下分区：
 
 ```markdown
 ## [X.Y.Z] - YYYY-MM-DD
 
 ### Added
-- 新機能について
+- 新功能
 
 ### Changed
-- 既存機能の変更について
+- 现有功能变更
 
 ### Deprecated
-- 間もなく削除される機能について
+- 即将废弃的功能
 
 ### Removed
-- 削除された機能について
+- 已移除的功能
 
 ### Fixed
-- バグ修正について
+- Bug 修复
 
 ### Security
-- 脆弱性に関する場合
+- 安全相关修复
 
-#### Before/After（大きな変更時のみ）
+#### Before/After（仅在重大变更时）
 
 | Before | After |
 |--------|-------|
-| 変更前の状態 | 変更後の状態 |
+| 变更前状态 | 变更后状态 |
 ```
 
-**セクション使い分け**:
+**分区使用方式**：
 
-| セクション | 使うとき |
+| 分区 | 适用场景 |
 |------------|----------|
-| Added | 完全に新しい機能を追加したとき |
-| Changed | 既存機能の動作や体験を変更したとき |
-| Deprecated | 将来削除予定の機能を告知するとき |
-| Removed | 機能やコマンドを削除したとき |
-| Fixed | バグや不具合を修正したとき |
-| Security | セキュリティ関連の修正をしたとき |
+| Added | 新增全新功能时 |
+| Changed | 修改现有功能行为或体验时 |
+| Deprecated | 宣告未来将移除的功能时 |
+| Removed | 删除功能或命令时 |
+| Fixed | 修复 Bug 或缺陷时 |
+| Security | 处理安全相关修复时 |
 
-**Before/After テーブル**: 大きな体験変化（コマンド廃止・統合、ワークフロー変更、破壊的変更）があるときのみ追加。軽微な修正では省略可。
+**Before/After 表格**：只在体验变化很大的场景下使用，例如命令废弃 / 合并、工作流变更、破坏性修改。小修可以省略。
 
-**バージョン比較リンク**: CHANGELOG.md 末尾に `[X.Y.Z]: https://github.com/.../compare/vPREV...vX.Y.Z` 形式で追加
+**版本比较链接**：在 `CHANGELOG.md` 末尾添加 `[X.Y.Z]: https://github.com/.../compare/vPREV...vX.Y.Z` 形式的链接
 
-### コードスタイル
+### 代码风格
 
-- 明確で説明的な名前を使う
-- 複雑なロジックにはコメントを追加
-- コマンド/エージェント/スキルは単一責任に保つ
+- 使用清晰且有说明性的命名
+- 为复杂逻辑补充注释
+- 命令 / agent / skill 保持单一职责
 
-## リポジトリ構成
+## 仓库结构
 
 ```
 claude-code-harness/
-├── codex/              # Codex CLI 配布物
-├── commands/           # Claude Code 向けコマンド
-├── agents/             # サブエージェント定義（Task tool で並列起動可能）
-├── skills/             # エージェントスキル
-├── scripts/            # シェルスクリプト（ガード、自動化）
-├── templates/          # テンプレートファイル
-├── docs/               # ドキュメント
-└── tests/              # 検証スクリプト
+├── codex/              # Codex CLI 分发产物
+├── commands/           # 面向 Claude Code 的命令
+├── agents/             # 子 agent 定义（可通过 Task tool 并行启动）
+├── skills/             # agent 技能
+├── scripts/            # Shell 脚本（防护 / 自动化）
+├── templates/          # 模板文件
+├── docs/               # 文档
+└── tests/              # 校验脚本
 ```
 
-## スキルの活用（重要）
+## 技能使用（重要）
 
-### スキル評価フロー
+### 技能评估流程
 
-> 💡 重いタスク（並列レビュー、CI修正ループ）では、スキルが `agents/` のサブエージェントを Task tool で並列起動します。
+> 💡 对于重任务（并行评审、CI 修复循环），技能会通过 Task tool 并行启动 `agents/` 下的子 agent。
 
-**作業を開始する前に、必ず以下のフローを実行すること:**
+**开始工作前，必须执行以下流程：**
 
-1. **評価**: 利用可能なスキルを確認し、今回の依頼に該当するものがあるか評価
-2. **起動**: 該当するスキルがあれば、Skill ツールで起動してから作業開始
-3. **実行**: スキルの手順に従って作業を進める
+1. **评估**：检查可用技能，判断是否有适用于本次请求的技能
+2. **启动**：如果有匹配技能，先通过 Skill 工具启动，再开始工作
+3. **执行**：按技能中的步骤推进工作
 
 ```
-ユーザーの依頼
+用户请求
     ↓
-スキルを評価（該当するものがあるか？）
+评估技能（是否有匹配项？）
     ↓
-YES → Skill ツールで起動 → スキルの手順に従う
-NO  → 通常の推論で対応
+YES → 用 Skill 工具启动 → 按技能步骤执行
+NO  → 用常规推理处理
 ```
 
-### スキルの階層構造
+### 技能层级结构
 
-スキルは **親スキル（カテゴリ）** と **子スキル（具体的な機能）** の階層構造になっています。
+技能采用 **父技能（分类）** 与 **子技能（具体功能）** 的层级结构。
 
 ```
 skills/
-├── impl/                  # 実装（機能追加、テスト作成）
-├── harness-review/        # レビュー（品質、セキュリティ、パフォーマンス）
-├── verify/                # 検証（ビルド、エラー復旧、修正適用）
-├── setup/                 # セットアップ（CLAUDE.md、Plans.md生成）
-├── 2agent/                # 2エージェント設定（PM連携、Cursor設定）
-├── memory/                # メモリ管理（SSOT、decisions.md、patterns.md）
-├── principles/            # 原則・ガイドライン（VibeCoder、差分編集）
-├── auth/                  # 認証・決済（Clerk、Supabase、Stripe）
-├── deploy/                # デプロイ（Vercel、Netlify、アナリティクス）
-├── ui/                    # UI（コンポーネント、フィードバック）
-├── handoff/               # ワークフロー（ハンドオフ、自動修正）
-├── notebookLM/            # ドキュメント（NotebookLM、YAML）
-├── ci/                    # CI/CD（失敗分析、テスト修正）
-└── maintenance/           # メンテナンス（クリーンアップ）
+├── impl/                  # 实现（功能新增、编写测试）
+├── harness-review/        # 评审（质量、安全、性能）
+├── verify/                # 验证（构建、错误恢复、修复应用）
+├── setup/                 # 初始化（生成 CLAUDE.md、Plans.md）
+├── 2agent/                # 双 agent 配置（PM 协作、Cursor 配置）
+├── memory/                # 记忆管理（SSOT、decisions.md、patterns.md）
+├── principles/            # 原则与指南（VibeCoder、差异编辑）
+├── auth/                  # 认证与支付（Clerk、Supabase、Stripe）
+├── deploy/                # 部署（Vercel、Netlify、Analytics）
+├── ui/                    # UI（组件、反馈）
+├── handoff/               # 工作流（交接、自动修复）
+├── notebookLM/            # 文档（NotebookLM、YAML）
+├── ci/                    # CI/CD（失败分析、测试修复）
+└── maintenance/           # 维护（清理）
 ```
 
-**使い方:**
-1. 親スキルを Skill ツールで起動
-2. 親スキルがユーザーの意図に応じて適切な子スキル（doc.md）にルーティング
-3. 子スキルの手順に従って作業実行
+**使用方式：**
+1. 用 Skill 工具启动父技能
+2. 父技能会根据用户意图路由到合适的子技能（doc.md）
+3. 按子技能中的步骤执行工作
 
-### 開発用スキル（非公開）
+### 开发用技能（非公开）
 
-以下のスキルは開発・実験用であり、リポジトリには含まれません（.gitignore で除外）：
+以下技能仅用于开发 / 实验，不包含在仓库里（已被 `.gitignore` 排除）：
 
 ```
 skills/
-├── test-*/      # テスト用スキル
-└── x-promo/     # X投稿作成スキル（開発用）
+├── test-*/      # 测试用技能
+└── x-promo/     # X 发帖技能（开发用）
 ```
 
-これらのスキルは個別の開発環境でのみ使用し、プラグイン配布には含めないこと。
+这些技能只应在各自的开发环境中使用，不应包含在插件分发中。
 
-### 主要スキルカテゴリ
+### 主要技能分类
 
-| カテゴリ | 用途 | トリガー例 |
+| 分类 | 用途 | 触发示例 |
 |---------|------|-----------|
-| harness-plan | 計画、タスク分解、Plans.md 更新 | 「計画して」「タスク追加」「今どこ」 |
-| harness-sync | 実装と Plans.md の同期 | 「進捗確認」「どこまで終わった」 |
-| harness-work / breezing | 実装、並列実行、チーム実行 | 「実装して」「全部やって」「チームで進めて」 |
-| harness-review | コードレビュー、品質チェック | 「レビューして」「セキュリティ」「パフォーマンス」 |
-| harness-setup | プロジェクト初期化、Codex 配布更新 | 「セットアップ」「Codex設定」「初期化」 |
-| 2agent | 2エージェント運用設定 | 「2-Agent」「Cursor設定」「PM連携」 |
-| memory | SSOT管理、メモリ初期化 | 「SSOT」「decisions.md」「マージ」 |
-| principles | 開発原則、ガイドライン | 「原則」「VibeCoder」「安全性」 |
-| auth | 認証、決済機能 | 「ログイン」「Clerk」「Stripe」「決済」 |
-| deploy | デプロイ、アナリティクス | 「デプロイ」「Vercel」「GA」 |
-| ui | UIコンポーネント生成 | 「コンポーネント」「ヒーロー」「フォーム」 |
-| handoff | ハンドオフ、自動修正 | 「ハンドオフ」「PMに報告」「自動修正」 |
-| notebookLM | ドキュメント生成 | 「ドキュメント」「NotebookLM」「スライド」 |
-| ci | CI/CD問題解決 | 「CIが落ちた」「テスト失敗」 |
-| maintenance | ファイル整理 | 「整理して」「クリーンアップ」 |
+| harness-plan | 规划、拆分任务、更新 Plans.md | “帮我规划”“加任务”“现在到哪了” |
+| harness-sync | 同步实现状态与 Plans.md | “看看进度”“做到哪了” |
+| harness-work / breezing | 实现、并行执行、团队执行 | “帮我实现”“全做完”“团队并行推进” |
+| harness-review | 代码评审、质量检查 | “帮我评审”“安全性”“性能” |
+| harness-setup | 项目初始化、更新 Codex 分发产物 | “初始化”“配置 Codex”“搭环境” |
+| 2agent | 双 agent 运维配置 | “2-Agent”“Cursor 配置”“PM 协作” |
+| memory | SSOT 管理、初始化记忆 | “SSOT”“decisions.md”“合并” |
+| principles | 开发原则、指导规则 | “原则”“VibeCoder”“安全性” |
+| auth | 认证、支付功能 | “登录”“Clerk”“Stripe”“支付” |
+| deploy | 部署、分析埋点 | “部署”“Vercel”“GA” |
+| ui | UI 组件生成 | “组件”“Hero”“表单” |
+| handoff | 交接、自动修复 | “交接”“给 PM 汇报”“自动修复” |
+| notebookLM | 生成文档 | “文档”“NotebookLM”“幻灯片” |
+| ci | 解决 CI/CD 问题 | “CI 挂了”“测试失败” |
+| maintenance | 文件整理 | “整理一下”“清理一下” |
 
-## 開発フロー
+## 开发流程
 
-1. **計画**: `$harness-plan` でタスクを Plans.md に落とす
-2. **同期**: `$harness-sync` で現状と Plans.md のズレを確認する
-3. **実装**: `$harness-work` または `$breezing` で Plans.md のタスクを実行
-3. **レビュー**: `$harness-review` で品質チェック
-4. **検証**: `./tests/validate-plugin.sh` で構造検証
+1. **规划**：用 `$harness-plan` 把任务写进 Plans.md
+2. **同步**：用 `$harness-sync` 检查现状与 Plans.md 的偏差
+3. **实现**：用 `$harness-work` 或 `$breezing` 执行 Plans.md 中的任务
+4. **评审**：用 `$harness-review` 做质量检查
+5. **验证**：用 `./tests/validate-plugin.sh` 做结构校验
 
-## テスト方法
+## 测试方法
 
 ```bash
-# プラグイン構造の検証
+# 校验插件结构
 ./tests/validate-plugin.sh
 ./scripts/ci/check-consistency.sh
 
-# Codex CLI での確認（手動）
-# - `${CODEX_HOME:-~/.codex}/skills` または `.codex/skills` が読み込まれること
-# - `$harness-plan`, `$harness-sync`, `$harness-work`, `$breezing`, `$harness-review` が認識されること
+# 在 Codex CLI 中手动确认
+# - `${CODEX_HOME:-~/.codex}/skills` 或 `.codex/skills` 能被正确读取
+# - `$harness-plan`、`$harness-sync`、`$harness-work`、`$breezing`、`$harness-review` 能被正确识别
 ```
 
-## 注意事項
+## 注意事项
 
-- **自己参照に注意**: このリポジトリで `$harness-work` / `$breezing` を実行すると、自分自身のコードを編集することになる
-- **Hooks は未対応**: Codex では `.codex/rules/` で暫定ガードを行う
-- **VERSION 同期**: 通常 PR では VERSION を触らず、release 時だけ更新
-- **古い skill は退避される**: setup script は削除済み legacy Harness skill を `~/.codex/backups/` に移し、古いコマンドが残留しないようにする
+- **注意自引用**：在这个仓库里执行 `$harness-work` / `$breezing`，实际上会修改项目自身代码
+- **Hooks 尚未支持**：Codex 当前通过 `.codex/rules/` 做临时防护
+- **VERSION 同步**：普通 PR 不要改 VERSION，只在发版时更新
+- **旧 skill 会被移走**：setup 脚本会把已删除的 legacy Harness skill 挪到 `~/.codex/backups/`，避免旧命令残留
 
-## 主要コマンド（開発時に使用）
+## 主要命令（开发时使用）
 
-| コマンド | 用途 |
+| 命令 | 用途 |
 |---------|------|
-| `$harness-plan` | 改善タスクを Plans.md に追加 |
-| `$harness-sync` | 実装と Plans.md の状態を同期 |
-| `$harness-work` | タスクを実装（必要に応じて並列化） |
-| `$breezing` | Lead/Worker/Reviewer のチーム実行 |
-| `$harness-review` | 変更内容をレビュー |
-| `$harness-setup codex` | Codex 配布物を更新し、古い skill を整理 |
+| `$harness-plan` | 向 Plans.md 添加改进任务 |
+| `$harness-sync` | 同步实现状态与 Plans.md |
+| `$harness-work` | 实现任务（必要时并行化） |
+| `$breezing` | 执行 Lead / Worker / Reviewer 团队运行 |
+| `$harness-review` | 评审变更内容 |
+| `$harness-setup codex` | 更新 Codex 分发产物并整理旧 skill |
 
-### ハンドオフ
+### 交接
 
-| コマンド | 用途 |
+| 命令 | 用途 |
 |---------|------|
-| `$handoff-to-cursor` | Cursor 運用時の完了報告 |
+| `$handoff-to-cursor` | 在 Cursor 工作流中的完成汇报 |
 
-**スキル（会話で自動起動）**:
-- `handoff-to-impl` - 「実装役に渡して」→ PM → Impl への依頼
-- `handoff-to-pm` - 「PMに完了報告」→ Impl → PM への完了報告
+**技能（会话中自动触发）**：
+- `handoff-to-impl` - “交给实现方” → PM 向 Impl 发起请求
+- `handoff-to-pm` - “向 PM 汇报完成” → Impl 向 PM 汇报完成情况
 
 ## SSOT（Single Source of Truth）
 
-- `.claude/memory/decisions.md` - 決定事項（Why）
-- `.claude/memory/patterns.md` - 再利用パターン（How）
+- `.claude/memory/decisions.md` - 决策记录（Why）
+- `.claude/memory/patterns.md` - 可复用模式（How）
 
-## テスト改ざん防止（品質保証）
+## 防止篡改测试（质量保证）
 
-> 詳細: [D9: テスト改ざん防止の3層防御戦略](.claude/memory/decisions.md#d9-テスト改ざん防止の3層防御戦略)
+> 详情： [D9: 防止篡改测试的三层防御策略](.claude/memory/decisions.md#d9-测试改写防止的三层防御策略)
 
-Coding Agent がテスト失敗時に「楽をする」傾向（テスト改ざん、lint 緩和、形骸化実装）を防ぐための仕組みです。
+这是用于防止 Coding Agent 在测试失败时“走捷径”（篡改测试、放宽 lint、做空壳实现）的机制。
 
-### 3層防御戦略
+### 三层防御策略
 
-| 層 | 仕組み | 強制力 |
+| 层级 | 机制 | 约束力 |
 |----|--------|--------|
-| 第1層: Rules | `.codex/rules/harness.rules`（暫定） | 事前確認（prompt） |
-| 第2層: Skills | `impl`, `verify` スキルに品質ガードレール内蔵 | 文脈的強制（スキル使用時） |
-| 第3層: Hooks | 未対応（対応後に置換予定） | - |
+| 第 1 层：Rules | `.codex/rules/harness.rules`（临时） | 事前确认（prompt） |
+| 第 2 层：Skills | `impl`、`verify` 技能内置质量护栏 | 上下文约束（启用技能时） |
+| 第 3 层：Hooks | 尚未支持（未来支持后替换） | - |
 
-### 禁止パターン
+### 禁止模式
 
-**テスト改ざん**:
-- `it.skip()`, `test.skip()` への変更
-- アサーションの削除・緩和
-- eslint-disable コメントの追加
+**篡改测试**：
+- 把测试改成 `it.skip()`、`test.skip()`
+- 删除或放宽断言
+- 添加 `eslint-disable` 注释
 
 **形骸化実装**:
-- テスト期待値のハードコード
-- スタブ・モック・空実装
-- 特定入力のみ動作するコード
+- 把测试期望值硬编码进实现
+- 使用桩、Mock 或空实现蒙混过关
+- 只对特定输入生效的定制代码
 
-### 困難な場合の対応フロー
+### 遇到困难时的处理流程
 
 ```
-1. 正直に報告（「この方法では実装が困難です」）
-2. 理由を説明（技術的制約、前提条件の不備）
-3. 選択肢を提示（代替案、段階的実装）
-4. ユーザーの判断を仰ぐ
+1. 如实说明（“用这种方式实现有困难”）
+2. 解释原因（技术限制、前提条件不足）
+3. 给出选项（替代方案、分阶段实现）
+4. 请用户做判断
 ```
 
-> ⚠️ **絶対にしてはいけないこと**: テストを改ざんして「成功」を偽装すること
+> ⚠️ **绝对禁止**：通过篡改测试来伪装“成功”
 
 <!-- sync-rules-to-agents: start -->
 
 ## Rules (from .claude/rules/)
 
-> このセクションは `scripts/codex/sync-rules-to-agents.sh` によって自動生成されます。
-> 直接編集しないでください。SSOT は `.claude/rules/` です。
+> 本节由 `scripts/codex/sync-rules-to-agents.sh` 自动生成。
+> 请不要直接编辑。SSOT 位于 `.claude/rules/`。
 
-| ルールファイル | 説明 |
+| 规则文件 | 说明 |
 |--------------|------|
-| `cc-update-policy.md` | CC アプデ追従時の品質ポリシー |
+| `cc-update-policy.md` | 跟进 CC 更新时的质量策略 |
 | `codex-cli-only.md` | Codex CLI Only Rule |
 | `command-editing.md` | Brief description |
 | `github-release.md` | GitHub Release Notes Rules |
 | `hooks-editing.md` | Rules for editing hook configuration (hooks.json) |
-| `implementation-quality.md` | 実装品質ルール - 形骸化実装を禁止し、本質的な実装を促す |
+| `implementation-quality.md` | 实现质量规则 - 禁止空壳实现，要求真正完成实现 |
 | `shell-scripts.md` | Rules for editing shell scripts |
 | `skill-editing.md` | "English description for auto-loading. Include trigger phrases." |
-| `test-quality.md` | テスト品質保護ルール - テスト改ざんを禁止し、正しい実装を促す |
-| `v3-architecture.md` | v3 アーキテクチャ詳細 |
-| `versioning.md` | バージョニングルール |
+| `test-quality.md` | 测试质量保护规则 - 禁止篡改测试，推动正确实现 |
+| `v3-architecture.md` | v3 架构细节 |
+| `versioning.md` | 版本管理规则 |
 
 ### cc-update-policy
 
 
-# CC アップデート追従ポリシー
+# CC 更新跟进策略
 
-Claude Code の新バージョン対応時に Feature Table を更新する際の品質基準。
+这是在适配 Claude Code 新版本、更新 Feature Table 时应遵守的质量标准。
 
-## 基本原則
+## 基本原则
 
-Feature Table への追加は、**対応する実装変更**または**カテゴリ C（CC 自動継承）の明示的分類**を伴わなければならない。
+向 Feature Table 添加内容时，必须同时具备 **对应实现变更**，或明确标注为 **类别 C（CC 自动继承）**。
 
-「Feature Table に行を足しただけ」の状態で PR をマージしてはならない。
+不能把“只往 Feature Table 加了一行”的 PR 直接合并。
 
-## 3 カテゴリ分類
+## 三类分类
 
-| カテゴリ | 定義 | PR マージ |
+| 类别 | 定义 | PR 是否可合并 |
 |---------|------|----------|
-| **(A) 実装あり** | hooks / scripts / agents / skills / core に対応する実装変更がある | 可 |
-| **(B) 書いただけ** | Feature Table のみ変更。実装なし | **不可** -- 実装案の提示が必須 |
-| **(C) CC 自動継承** | CC 本体の修正で Harness 側の変更不要（パフォーマンス改善、バグ修正等） | 可（Feature Table に「CC 自動継承」と明記） |
+| **(A) 有实现** | hooks / scripts / agents / skills / core 中有对应实现修改 | 可 |
+| **(B) 只写表格** | 只改 Feature Table，没有实现 | **不可** -- 必须给出实现方案 |
+| **(C) CC 自动继承** | CC 本体修复，无需改 Harness（如性能改进、Bug 修复） | 可（需在 Feature Table 中明确写出“CC 自动继承”） |
 
-## ルール
+## 规则
 
-### 1. Feature Table 追加には実装または分類を伴うこと
+### 1. 向 Feature Table 添加内容时，必须附带实现或分类说明
 
-Feature Table に新行を追加する場合、以下のいずれかを満たすこと:
+当 Feature Table 新增一行时，必须满足以下任一条件：
 
-- **(A)** 同じ PR 内に対応する実装ファイルの変更が含まれている
-- **(C)** Feature Table 内で「CC 自動継承」であることが明記されている
+- **(A)** 同一个 PR 中包含对应实现文件的修改
+- **(C)** 在 Feature Table 中明确标记为“CC 自动继承”
 
-いずれにも該当しない場合、その項目はカテゴリ B（書いただけ）と判定される。
+若两者都不满足，则该项属于类别 B（只写表格）。
 
-### 2. カテゴリ B 検出時は PR をブロックし実装案を要求
+### 2. 发现类别 B 时，阻止 PR 并要求实现方案
 
-カテゴリ B の項目が 1 件でも存在する場合:
+只要存在 1 项类别 B：
 
-- PR のマージを**ブロック**する
-- 各カテゴリ B 項目について、以下を含む**実装案**の提示を要求する:
-  - Harness ならではの付加価値の説明
-  - 変更対象ファイルと具体的な変更内容
-  - ユーザー体験の改善（今まで / 今後）
+- **阻止**该 PR 合并
+- 要求对每个类别 B 条目提供**实现方案**，内容至少包括：
+  - Harness 独有附加价值说明
+  - 需要修改的文件与具体改动
+  - 用户体验改善点（以前 / 以后）
 
-実装案が承認された後、実装を含む追加コミットまたは後続 PR を作成すること。
+实现方案获批后，再通过追加 commit 或后续 PR 引入真正实现。
 
-### 3. 「付加価値」列の追加を推奨
+### 3. 建议增加“附加价值”列
 
-Feature Table に A / B / C の分類を可視化する「付加価値」列の追加を推奨する。
+建议在 Feature Table 中增加“附加价值”列，用于显式展示 A / B / C 分类。
 
 ```markdown
 | Feature | Skill | Purpose | 付加価値 |
 |---------|-------|---------|---------|
-| PostCompact フック | hooks | コンテキスト再注入 | A: 実装あり |
+| PostCompact Hook | hooks | 上下文重新注入 | A: 有实现 |
 
 <!-- 全文: .claude/rules/cc-update-policy.md -->
 
 ### codex-cli-only
 
-> このルールは Claude Code 向けです。Codex 環境では適用しません。
+> 这条规则面向 Claude Code，在 Codex 环境下不适用。
 
 <!-- 全文: .claude/rules/codex-cli-only.md -->
 
@@ -363,7 +363,7 @@ Feature Table に A / B / C の分類を可視化する「付加価値」列の�
 
 **Prohibited**:
 - ❌ Adding `name:` field (automatically determined from filename)
-- ❌ Adding custom fields (only description and description-en allowed)
+- ❌ Adding unsupported custom fields (use only documented i18n description fields)
 - ❌ Omitting frontmatter
 
 **Exceptions**:
@@ -399,8 +399,9 @@ The plugin system generates fully qualified names in the following format:
 
 ```markdown
 ---
-description: Japanese description (one line, concise)
+description: Localized default description (one line, concise)
 description-en: English description (one line, concise)
+description-zh: Simplified Chinese description (one line, concise)
 ---
 
 # {Command Name}
@@ -430,40 +431,40 @@ Generated with [Claude Code](https://claude.com/claude-code)
 
 ### Language
 
-- **GitHub Release**: English required（公開リポジトリのため）
-- **CHANGELOG.md**: **日本語**で詳細な Before/After 形式（後述）
+- **GitHub Release**: 必须使用英文（因为是公开仓库）
+- **CHANGELOG.md**: 推荐使用**简体中文**撰写详细的 Before/After 说明（见下文）
 - Keep descriptions user-focused
 
-## CHANGELOG フォーマット（日本語・詳細 Before/After）
+## CHANGELOG 格式（简体中文 / 详细 Before/After）
 
-CHANGELOG は各機能を「今まで → 今後」形式で具体的に記述する:
+CHANGELOG 应使用“以前 → 以后”的形式，具体描述每个功能变化：
 
 ```markdown
 ## [X.Y.Z] - YYYY-MM-DD
 
-### テーマ: [変更全体を一言で]
+### 主题: [用一句话概括整体变化]
 
-**[ユーザーにとっての価値を1〜2文で]**
+**[用 1～2 句话说明对用户的价值]**
 
 ---
 
-#### 1. [機能名]
+#### 1. [功能名]
 
-**今まで**: [旧動作。ユーザーが体験していた不便を具体的に描写]
+**以前**: [旧行为。具体描述用户原先遇到的不便]
 
-**今後**: [新動作。何が解決するか + 具体例]
+**以后**: [新行为。说明解决了什么 + 给出具体例子]
 
-```出力例やコマンド例```
+```输出示例或命令示例```
 
-#### 2. [次の機能名]
+#### 2. [下一个功能名]
 
-**今まで**: ...
-**今後**: ...
+**以前**: ...
+**以后**: ...
 ```
 
-**書き方ルール**:
-- 各機能を `#### N. 機能名` で独立セクションにする
-- 「今まで」は**課題描写**（「〜する必要がありました」形式）
+**写法规则**：
+- 每个功能都用 `#### N. 功能名` 独立成节
+- “以前”部分要突出**问题描述**
 
 <!-- 全文: .claude/rules/github-release.md -->
 
@@ -496,19 +497,18 @@ hooks/hooks.json           ← Source file (for development)
 
 ## Hook Types
 
-4 つのタイプが利用可能です: `command`（汎用）、`http`（外部連携）、`prompt`（LLM 単一判断）、`agent`（LLM エージェント判断）。後者2つは v2.1.63+ で全イベント対応。
+共有 4 种类型可用：`command`（通用）、`http`（外部联动）、`prompt`（LLM 单次判断）、`agent`（LLM agent 判断）。后两者在 v2.1.63+ 中支持所有事件。
 
-> **CC v2.1.69+**: `InstructionsLoaded` イベント、`agent_id` / `agent_type` フィールド、`{"continue": false, "stopReason": "..."}` レスポンスが追加されました。
+> **CC v2.1.69+**: 新增了 `InstructionsLoaded` 事件、`agent_id` / `agent_type` 字段，以及 `{"continue": false, "stopReason": "..."}` 响应格式。
 >
-> **CC v2.1.76+**: `Elicitation`、`ElicitationResult`、`PostCompact` イベントが追加されました。
-> MCP Elicitation はバックグラウンドエージェントでは UI 対話不能なため、フックで自動処理が必要です。
-> PostCompact は PreCompact と対になり、コンパクション後のコンテキスト再注入に使用します。
+> **CC v2.1.76+**: 新增了 `Elicitation`、`ElicitationResult`、`PostCompact` 事件。
+> 由于后台 agent 无法进行 UI 交互，MCP Elicitation 需要通过 hook 自动处理。
+> PostCompact 与 PreCompact 成对出现，用于在 compact 之后重新注入上下文。
 >
-> **CC v2.1.77+**: PreToolUse フックが `"allow"` を返しても、settings.json の `deny` ルールが優先されるようになりました。
-> フック内で allow しても deny 設定があれば拒否されます。guardrail 設計時はこの優先順位に注意してください。
+> **CC v2.1.77+**: 即使 PreToolUse hook 返回 `"allow"`，`settings.json` 中的 `deny` 规则仍优先生效。
+> 因此即便 hook 内允许，只要存在 deny 配置，仍会被拒绝。设计 guardrail 时请注意这个优先级。
 >
-> **CC v2.1.78+**: `StopFailure` イベントが追加されました。API エラー（レート制限、認証失敗等）で
-> セッション停止が失敗した際に発火します。エラーログと復旧処理に使用します。
+> **CC v2.1.78+**: 新增 `StopFailure` 事件。当 API 错误（如速率限制、认证失败等）导致会话停止失败时会触发，可用于错误日志与恢复处理。
 
 ### command Type (General Purpose)
 
@@ -526,18 +526,18 @@ Available for all events:
 
 ## 絶対禁止事項
 
-### 1. 形骸化実装（テストを通すだけの実装）
+### 1. 空壳实现（只为了通过测试）
 
-以下のパターンは**絶対に禁止**です：
+以下模式**绝对禁止**：
 
-| 禁止パターン | 例 | なぜダメか |
+| 禁止模式 | 示例 | 为什么不行 |
 |------------|-----|-----------|
-| ハードコード | テスト期待値をそのまま返す | 他の入力で動作しない |
-| スタブ実装 | `return null`, `return []` | 機能していない |
-| 決め打ち実装 | テストケースの値だけ対応 | 汎用性がない |
-| コピペ実装 | テストの期待値辞書 | 意味のあるロジックがない |
+| 硬编码 | 直接返回测试期望值 | 遇到其他输入就失效 |
+| 桩实现 | `return null`, `return []` | 实际功能根本没实现 |
+| 写死实现 | 只匹配测试用例里的值 | 没有通用性 |
+| 复制粘贴式实现 | 直接抄测试期望字典 | 没有真正的逻辑 |
 
-### 禁止例：テスト期待値のハードコード
+### 禁止示例：把测试期望值硬编码进实现
 
 ```python
 # ❌ 絶対禁止
@@ -551,7 +551,7 @@ def slugify(text: str) -> str:
 ```
 
 ```python
-# ✅ 正しい実装
+# ✅ 正确实现
 def slugify(text: str) -> str:
     import re
     text = text.strip().lower()
@@ -560,30 +560,30 @@ def slugify(text: str) -> str:
     return text
 ```
 
-### 2. 見かけだけの実装
+### 2. 只有表面动作的实现
 
 ```typescript
-// ❌ 禁止：何もしていない
+// ❌ 禁止：实际上什么都没做
 async function processData(data: Data[]): Promise<Result> {
   // TODO: implement later
   return {} as Result;
 }
 
-// ❌ 禁止：エラーを握りつぶす
+// ❌ 禁止：吞掉错误
 async function fetchUser(id: string): Promise<User | null> {
   try {
     // ...
   } catch {
-    return null; // エラーを隠蔽
+    return null; // 把错误藏起来
   }
 }
 ```
 
 ---
 
-## 実装時のセルフチェック
+## 实现前自查
 
-実装を完了する前に、以下を確認してください：
+在完成实现前，请确认以下内容：
 
 <!-- 全文: .claude/rules/implementation-quality.md -->
 
@@ -652,7 +652,8 @@ PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
 |-------|----------|-------------|
 | `name` | Yes | Skill identifier (matches directory name) |
 | `description` | Yes | English description for auto-loading (include trigger phrases). Token-efficient. |
-| `description-ja` | Recommended | Japanese description for i18n. Use `scripts/set-locale.sh ja` to swap into `description`. |
+| `description-zh` | Recommended | Simplified Chinese description for i18n. Use `scripts/i18n/set-locale.sh zh` to swap into `description`. |
+| `description-ja` | Recommended | Japanese description for legacy i18n compatibility. Use `scripts/i18n/set-locale.sh ja` to swap into `description`. |
 | `allowed-tools` | No | Tools the skill can use |
 | `argument-hint` | No | Usage hint (e.g., `"[option1|option2]"`) |
 | `disable-model-invocation` | No | Set `true` for dangerous operations |
@@ -668,10 +669,9 @@ PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
 | Large content | Split into `references/` files |
 | References | Use descriptive filenames |
 
-> **Note (CC 2.1.32+)**: スキルの文字バジェットはコンテキスト窓の **2%** に自動スケールされます。
-> 500 行はあくまで推奨値であり、実効上限はモデルのコンテキスト窓サイズに依存します。
-> 大きなスキルファイルは自動的にトリミングされる可能性があるため、
-> 重要な情報は SKILL.md の先頭付近に配置し、詳細は `references/` に分割してください。
+> **Note (CC 2.1.32+)**: 技能的文本预算会自动扩展到上下文窗口的 **2%**。
+> 500 行只是建议值，实际可用上限取决于模型的上下文窗口大小。
+> 大型技能文件可能会被自动裁剪，因此重要信息应尽量放在 `SKILL.md` 前部，详细内容拆到 `references/`。
 
 ### 5. Description Best Practices
 
@@ -701,34 +701,34 @@ description: "CI skill"
 
 ## 絶対禁止事項
 
-### 1. テスト改ざん（テストを通すための変更）
+### 1. 篡改测试（为了通过测试而改测试）
 
-以下の行為は**絶対に禁止**です：
+以下行为**绝对禁止**：
 
-| 禁止パターン | 例 | 正しい対応 |
+| 禁止模式 | 示例 | 正确做法 |
 |------------|-----|-----------|
-| テストを `skip` / `only` 化 | `it.skip(...)`, `describe.only(...)` | 実装を修正する |
-| アサーションの削除・緩和 | `expect(x).toBe(y)` を削除 | 期待値が正しいか確認し、実装を修正 |
-| 期待値の雑な書き換え | エラーに合わせて期待値を変更 | なぜテストが失敗しているか理解する |
-| テストケースの削除 | 失敗するテストを消す | 実装が仕様を満たすよう修正 |
-| モックの過剰使用 | 本来テストすべき部分をモック | 必要最小限のモックに留める |
+| 把测试改成 `skip` / `only` | `it.skip(...)`, `describe.only(...)` | 修正实现本身 |
+| 删除或放宽断言 | 删除 `expect(x).toBe(y)` | 先确认期望值是否正确，再修正实现 |
+| 草率修改期望值 | 只为适配报错而改测试期望 | 先理解测试失败原因 |
+| 删除测试用例 | 把失败测试删掉 | 修改实现，使其满足规格 |
+| 过度使用 Mock | 把本该验证的部分都 mock 掉 | 只保留最低限度的 mock |
 
-### 2. 設定ファイル改ざん
+### 2. 篡改配置文件
 
-以下のファイルの**緩和変更は禁止**です：
+以下文件**禁止做放宽型修改**：
 
 ```
-.eslintrc.*         # ルールを disable にしない
-.prettierrc*        # フォーマットを緩めない
-tsconfig.json       # strict を緩めない
-biome.json          # lint ルールを無効化しない
-.husky/**           # pre-commit フックを迂回しない
-.github/workflows/** # CI チェックをスキップしない
+.eslintrc.*         # 不要把规则 disable 掉
+.prettierrc*        # 不要放宽格式要求
+tsconfig.json       # 不要放宽 strict
+biome.json          # 不要关闭 lint 规则
+.husky/**           # 不要绕过 pre-commit hook
+.github/workflows/** # 不要跳过 CI 检查
 ```
 
-### 3. 例外を設ける場合（必須手順）
+### 3. 如果必须设置例外（必需步骤）
 
-やむを得ず上記を変更する場合は、**必ず以下の形式で承認を得てから**実行：
+如果不得不修改上述内容，**必须先按以下格式获得批准** 再执行：
 
 ```markdown
 

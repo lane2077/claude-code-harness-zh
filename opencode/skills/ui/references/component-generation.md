@@ -1,40 +1,40 @@
 ---
 name: component
-description: "UIコンポーネント生成（shadcn/ui 等）。ヒーローセクションや料金表などのUIを作りたい場合に使用します。"
+description: "UI 组件生成（如 shadcn/ui）。适用于需要制作 Hero 区块、价格表等 UI 的场景。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 ---
 
 # Component Skill
 
-shadcn/uiベースのUIコンポーネントを生成するスキル。
-最初に `../ui-skills.md` と `../frontend-design.md` の適用条件を確認する。
+用于生成基于 shadcn/ui 的 UI 组件。
+开始前先确认 `../ui-skills.md` 与 `../frontend-design.md` 的适用条件。
 
 ---
 
-## トリガーフレーズ
+## 触发语
 
-- 「ヒーローセクションを作って」
-- 「料金表を作って」
-- 「フッターを作って」
-- 「お問い合わせフォームを作って」
-- 「UIコンポーネントを生成して」
-
----
-
-## 機能
-
-- shadcn/uiコンポーネントの自動インストール
-- レスポンシブ対応
-- アクセシビリティ対応
-- Tailwind CSSカスタマイズ
+- “帮我做一个 Hero 区块”
+- “帮我做一个价格表”
+- “帮我做一个页脚”
+- “帮我做一个联系表单”
+- “帮我生成 UI 组件”
 
 ---
 
-## 対応コンポーネント
+## 功能
 
-- Hero セクション
-- Pricing（料金表）
-- Features（機能紹介）
-- Contact（お問い合わせ）
+- 自动安装 shadcn/ui 组件
+- 响应式适配
+- 可访问性支持
+- Tailwind CSS 定制
+
+---
+
+## 支持的组件
+
+- Hero 区块
+- Pricing（价格表）
+- Features（功能介绍）
+- Contact（联系表单）
 - Footer
 - Header/Navigation

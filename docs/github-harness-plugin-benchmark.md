@@ -1,103 +1,103 @@
 # GitHub Harness Plugin Benchmark
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-この文書は、GitHub で人気のある **Claude Code 向けハーネス / ワークフロープラグイン** を対象に、`claude-code-harness` を **導入後の標準運用がどう変わるか** という観点で比較した日付付きスナップショットです。
+这份文档是一个带日期的快照，用来比较 GitHub 上热门的 **面向 Claude Code 的 harness / workflow 插件**，重点关注 `claude-code-harness` 在 **接入后会怎样改变日常标准流程**。
 
-- これは **人気投票** ではなく **ハーネス比較** です
-- GitHub stars は「比較対象の選定理由」としてだけ扱います
-- まず「導入後に何が標準になるか」を並べ、その後で違いの意味を説明します
-- 一般的な AI coding agent（Aider, OpenHands など）や curated list は、**単体ハーネスではない**ためこの比較表から外しています
+- 这不是 **人气投票**，而是 **harness 对比**
+- GitHub stars 只作为“为什么选这些仓库做比较”的依据
+- 先列出“接入后会变成什么标准流程”，再解释这些差异意味着什么
+- 一般 AI coding agent（如 Aider、OpenHands）以及 curated list，因 **不是单体 harness**，所以不放进这张比较表
 
 ## Compared Repositories
 
-2026-03-06 時点で、GitHub 上で公開されており、かつ「Claude Code 向けの多段ワークフロー / プラグイン / ハーネス」を主張している repo のうち、比較に十分な公開情報があるものを対象にしました。
+截至 2026-03-06，我们选择了 GitHub 上公开可见、且明确主张自己是“面向 Claude Code 的多阶段 workflow / plugin / harness”，同时公开信息足够支撑比较的仓库。
 
 | Repo | GitHub stars | Included because |
 |------|--------------|------------------|
-| [obra/superpowers](https://github.com/obra/superpowers) | 71,993 | もっとも人気の高い workflow / skills 系プラグイン。比較対象として外せない |
-| [gotalab/cc-sdd](https://github.com/gotalab/cc-sdd) | 2,770 | 要件駆動の開発フローを前面に出す人気の Claude Code 系ハーネス |
-| [Chachamaru127/claude-code-harness](https://github.com/Chachamaru127/claude-code-harness) | 232 | 本 repo |
+| [obra/superpowers](https://github.com/obra/superpowers) | 71,993 | 最热门的 workflow / skills 类插件之一，是必须纳入的比较对象 |
+| [gotalab/cc-sdd](https://github.com/gotalab/cc-sdd) | 2,770 | 强调需求驱动开发流程的热门 Claude Code harness |
+| [Chachamaru127/claude-code-harness](https://github.com/Chachamaru127/claude-code-harness) | 232 | 本仓库 |
 
-## ユーザーが見て分かる比較表
+## 用户一眼能看懂的比较表
 
-凡例:
+图例：
 
-- `✅` 導入直後から標準フローとして使える
-- `△` 工夫すればできるが、主導線ではない
-- `—` 主な訴求ではない
+- `✅` 接入后即可作为标准流程直接使用
+- `△` 可以做到，但不是主导流程
+- `—` 不是主要卖点
 
-| ユーザーが気にすること | Claude Harness | Superpowers | cc-sdd |
+| 用户最关心的点 | Claude Harness | Superpowers | cc-sdd |
 |------------------------|----------------|-------------|--------|
-| 計画が会話で消えずにリポジトリへ残る | ✅ | ✅ | ✅ |
-| 実装が承認後に同じ流れで進みやすい | ✅ | ✅ | △ |
-| レビューが完了前の標準工程に入る | ✅ | ✅ | △ |
-| 危険な操作を実行時ガードで止める | ✅ | △ | — |
-| 検証をあとから同じ手順でやり直せる | ✅ | △ | ✅ |
-| 承認後は一気通貫で最後まで進められる | ✅ | △ | — |
+| 计划不会随着对话消失，而是留在仓库里 | ✅ | ✅ | ✅ |
+| 实现能在批准后沿同一条流程继续推进 | ✅ | ✅ | △ |
+| 评审会进入“完成前”的标准流程 | ✅ | ✅ | △ |
+| 危险操作会被运行时 guard 拦住 | ✅ | △ | — |
+| 验证可以按同一套步骤重复执行 | ✅ | △ | ✅ |
+| 批准后可以一口气跑到最后 | ✅ | △ | — |
 
-## この違いが意味すること
+## 这些差异意味着什么
 
 ### Claude Harness
 
-- いちばん強いのは **標準フローの固定化** と **実行時ガード** と **再実行できる検証** です
-- Plan → Work → Review が独立した導線として揃っていて、`/harness-work all` という一括実行の近道まであります
-- 「毎回いい感じにやって」ではなく、「毎回同じ型で崩れず進んでほしい」人に向いています
+- 最强的点在于 **标准流程固化**、**运行时 guard** 和 **可重复执行的验证**
+- Plan → Work → Review 作为独立导线已经齐备，甚至还有 `/harness-work all` 这种一键跑完整流程的捷径
+- 它更适合那些不想“每次都靠感觉”，而是希望“每次都按同一套稳定模型推进”的人
 
 ### Superpowers
 
-- いちばん強いのは **ワークフローの広さ** と **導入ストーリーの分かりやすさ** です
-- 企画、実装、レビュー、デバッグまでの流れが見えやすく、自動トリガーも強いです
-- ただし、危険な操作を実行時ルールで止める仕組みや、再実行できる証跡は Harness ほど標準フローとしては前面に出ていません
+- 最强的点在于 **workflow 的广度** 和 **上手故事的清晰度**
+- 从策划、实现、评审到调试，整条路径都更容易看懂，自动触发也更强
+- 但相比 Harness，阻止危险操作的运行时规则，以及可重复执行的证据链，并没有作为标准流程那么突出
 
 ### cc-sdd
 
-- いちばん強いのは **仕様駆動の規律** です
-- `Requirements -> Design -> Tasks -> Implementation` の流れが明快で、dry-run や validate-gap / validate-design もあります
-- ただし、公開面からは独立したレビュー工程や一括実行の導線が、Harness ほど標準フローとして強くは見えません
+- 最强的点在于 **规格驱动的纪律性**
+- `Requirements -> Design -> Tasks -> Implementation` 这条链路非常明确，也带有 dry-run、validate-gap、validate-design
+- 但从公开导线看，独立评审流程和一键跑通整条链路的入口，不如 Harness 那么强势
 
-## README での見せ方
+## README 里该怎么表达
 
-README や LP では、次の言い方が自然です。
+在 README 或 LP 里，用下面这套说法会更自然。
 
-> ワークフローの引き出しを広げたいなら Superpowers。
-> 要件 → 設計 → タスクの規律を強めたいなら cc-sdd。
-> 計画・実装・レビュー・検証を、崩れにくい標準フローに変えたいなら Claude Harness。
+> 如果你想扩展 workflow 的武器库，选 Superpowers。
+> 如果你想强化“需求 → 设计 → 任务”这条纪律链路，选 cc-sdd。
+> 如果你想把计划、实现、评审、验证变成一套不容易崩的标准流程，选 Claude Harness。
 
-## 判定メモ
+## 判定备注
 
-- `計画が会話で消えずにリポジトリへ残る`
+- `计划不会随着对话消失，而是留在仓库里`
   - Harness: `Plans.md` / `/harness-plan`
   - Superpowers: brainstorming / writing-plans workflow
   - cc-sdd: requirements / design / tasks workflow
-- `実装が承認後に同じ流れで進みやすい`
-  - Harness: `/harness-work --parallel`, Breezing, worker/reviewer flows が標準フローに乗る
-  - Superpowers: parallel agent execution / subagent workflows が公開面で分かりやすい
-  - cc-sdd: Claude agent variant では複数 subagent が確認できるが、すべての使い方で中心機能として打ち出されているわけではない
-- `レビューが完了前の標準工程に入る`
-  - Harness: `/harness-review` と `/harness-work all`
+- `实现能在批准后沿同一条流程继续推进`
+  - Harness: `/harness-work --parallel`、Breezing、worker/reviewer flows 本身就在标准流程里
+  - Superpowers: parallel agent execution / subagent workflows 在公开导线里也很容易理解
+  - cc-sdd: Claude agent variant 下能看到多个 subagent，但并不是所有用法都把它当作核心能力来突出
+- `评审会进入“完成前”的标准流程`
+  - Harness: `/harness-review` 与 `/harness-work all`
   - Superpowers: code review workflow is explicit
-  - cc-sdd: validate コマンドは明示されているが、コードレビューを独立した工程として前面に出している度合いはやや弱い
-- `危険な操作を実行時ガードで止める`
+  - cc-sdd: 虽然明确提供了 validate 命令，但把代码评审作为独立流程强力突出这件事，相对弱一些
+- `危险操作会被运行时 guard 拦住`
   - Harness: TypeScript guardrail engine + deny / warn rules
   - Superpowers: workflow discipline and hooks are visible, but compiled deny / warn runtime engine is not front-and-center
-  - cc-sdd: 公開 README では、明示的な実行時 safety engine は確認しにくい
-- `検証をあとから同じ手順でやり直せる`
+  - cc-sdd: 从公开 README 中不太容易确认有明确的运行时 safety engine
+- `验证可以按同一套步骤重复执行`
   - Harness: validate scripts + consistency checks + evidence pack
-  - Superpowers: verify-oriented workflows はあるが、artifact pack は前面に出ていない
-  - cc-sdd: dry-run / validate-gap / validate-design がある
-- `承認後は一気通貫で最後まで進められる`
+  - Superpowers: 虽然有 verify-oriented workflows，但 artifact pack 并不是强主张
+  - cc-sdd: 有 dry-run / validate-gap / validate-design
+- `批准后可以一口气跑到最后`
   - Harness: `/harness-work all`
-  - Superpowers: auto-triggered workflow はあるが、同じ意味での published single command は前面に出ていない
-  - cc-sdd: spec-based command set はあるが、approval 後に full loop をまとめる単一の導線は前面に出ていない
+  - Superpowers: 有 auto-triggered workflow，但并没有把同意义的 published single command 放在前台
+  - cc-sdd: 有 spec-based command set，但不会把“approval 之后一键收束 full loop”的单一导线放在前台
 
 ## 注意点
 
-- stars は毎日変わるため、この表は **日付付きスナップショット** です
-- この比較は「市場人気」ではなく「ユーザーに見えるハーネス機能差」に寄せています
-- `Superpowers > Claude Harness` となる軸もあります。特に ecosystem / adoption / workflow story の強さは目立ちます
-- `cc-sdd > Claude Harness` となる軸もあります。特に要件駆動の規律の明快さは強みです
-- README に載せるときは、勝ち負けの断言より **何を重視する人に向いているか** を書く方が自然です
+- stars 每天都会变，所以这张表本质上是 **带日期的快照**
+- 这个比较强调的不是“市场人气”，而是“用户可见的 harness 功能差异”
+- 也有一些维度是 `Superpowers > Claude Harness`，尤其在 ecosystem / adoption / workflow story 上
+- 也有一些维度是 `cc-sdd > Claude Harness`，特别是需求驱动纪律的清晰度
+- 如果要写进 README，比起直接下胜负结论，更自然的写法是 **说明它适合重视什么的人**
 
 ## Evidence Used
 

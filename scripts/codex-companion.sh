@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # codex-companion.sh — Proxy to official codex-plugin-cc companion
 #
-# 公式プラグイン openai/codex-plugin-cc の codex-companion.mjs を
-# 動的に発見して呼び出す。Harness のスキル・エージェントは
-# raw `codex exec` ではなく、このプロキシ経由で Codex を呼び出す。
+# 动态发现并调用官方插件 openai/codex-plugin-cc 的 codex-companion.mjs。
+# Harness 的 skill / agent 不会直接调用原始 `codex exec`，
+# 而是统一通过这个代理脚本来调用 Codex。
 #
 # Usage:
 #   bash scripts/codex-companion.sh task --write "Fix the bug"
@@ -15,23 +15,23 @@
 #
 # Subcommands: task, review, adversarial-review, setup, status, result, cancel
 #
-# Effort 伝播:
-#   task サブコマンド実行時に calculate-effort.sh で effort を計算し、
-#   --effort フラグで companion に渡す。calculate-effort.sh がない場合は
-#   環境変数 CODEX_EFFORT（未設定時: medium）にフォールバックする。
+# Effort 透传:
+#   当执行 task 子命令时，会用 calculate-effort.sh 计算 effort，
+#   并通过 --effort 传给 companion。若不存在 calculate-effort.sh，
+#   则回退到环境变量 CODEX_EFFORT（未设置时默认 medium）。
 
 set -euo pipefail
 
-# 公式プラグインの companion を検索
-# Claude/Codex どちらの plugin ディレクトリでも見つかるようにし、
-# cache と marketplace 配下の両方を対象にする。
+# 搜索官方插件 companion
+# 兼容 Claude / Codex 两侧的插件目录，
+# 同时覆盖 cache 与 marketplace 两种位置。
 PLUGIN_DIRS=()
 [ -d "${HOME}/.claude/plugins" ] && PLUGIN_DIRS+=("${HOME}/.claude/plugins")
 [ -d "${HOME}/.codex/plugins" ] && PLUGIN_DIRS+=("${HOME}/.codex/plugins")
 
 COMPANION=""
 if [ "${#PLUGIN_DIRS[@]}" -gt 0 ]; then
-  # パスからバージョンセグメントを抽出し数値比較（macOS BSD sort 互換）
+  # 从路径中提取版本号片段并按数值比较（兼容 macOS BSD sort）
   COMPANION=$(find "${PLUGIN_DIRS[@]}" -name "codex-companion.mjs" \
     \( -path "*/openai-codex/*" -o -path "*/codex-plugin-cc/*" -o -path "*/plugins/codex/*" \) \
     2>/dev/null \
@@ -42,15 +42,15 @@ if [ "${#PLUGIN_DIRS[@]}" -gt 0 ]; then
 fi
 
 if [ -z "$COMPANION" ]; then
-  echo "ERROR: codex-plugin-cc が見つかりません。" >&2
-  echo "インストール: plugin marketplace add openai/codex-plugin-cc" >&2
-  echo "または: /codex:setup を実行してください" >&2
+  echo "ERROR: 找不到 codex-plugin-cc。" >&2
+  echo "安装方式: plugin marketplace add openai/codex-plugin-cc" >&2
+  echo "或者执行: /codex:setup" >&2
   exit 1
 fi
 
-# ---- Effort 伝播（task サブコマンドのみ）----
-# task サブコマンドの場合、タスク説明から effort を計算して --effort フラグで渡す。
-# calculate-effort.sh が存在しない場合は CODEX_EFFORT 環境変数（デフォルト: medium）を使う。
+# ---- Effort 透传（仅 task 子命令）----
+# 当执行 task 子命令时，会从任务描述中计算 effort 并通过 --effort 传递。
+# 若不存在 calculate-effort.sh，则使用环境变量 CODEX_EFFORT（默认: medium）。
 SUBCOMMAND="${1:-}"
 if [ "$SUBCOMMAND" = "task" ]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,30 +1,30 @@
 #!/bin/bash
 # test-update-notification.sh
-# 既存ユーザー向けアップデート通知機能の検証テスト
+# 面向现有用户的更新通知功能验证测试
 #
-# テスト対象:
-# - session-init.sh の新規ルール検出
-# - session-init.sh の古いフック設定検出
-# - template-tracker.sh の needsInstall 報告
-# - harness-update.md の hooks 検出ロジック
+# 测试对象:
+# - session-init.sh 的新规则检测
+# - session-init.sh 的旧 hooks 配置检测
+# - template-tracker.sh 的 needsInstall 报告
+# - harness-update.md 的 hooks 检测逻辑
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# カウンター
+# 计数器
 PASSED=0
 FAILED=0
 TOTAL=0
 
-# カラー出力
+# 彩色输出
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 NC='\033[0m' # No Color
 
-# テスト関数
+# 测试函数
 assert_file_contains() {
   local file="$1"
   local pattern="$2"
@@ -73,108 +73,108 @@ assert_script_runs() {
 }
 
 echo "=================================================="
-echo "既存ユーザー向けアップデート通知機能の検証"
+echo "面向现有用户的更新通知功能验证"
 echo "=================================================="
 echo ""
 
 # ============================================
-# session-init.sh の検証
+# session-init.sh 验证
 # ============================================
 echo "## session-init.sh"
 echo ""
 
 assert_script_runs \
   "scripts/session-init.sh" \
-  "session-init.sh の構文が正しい"
+  "session-init.sh 语法正确"
 
 assert_file_contains \
   "scripts/session-init.sh" \
   "QUALITY_RULES.*test-quality.md.*implementation-quality.md" \
-  "品質保護ルールのチェックロジックがある"
+  "包含质量保护规则检查逻辑"
 
 assert_file_contains \
   "scripts/session-init.sh" \
   "MISSING_RULES_INFO" \
-  "未導入ルールの通知変数がある"
+  "包含未安装规则的通知变量"
 
 assert_file_contains \
   "scripts/session-init.sh" \
   "OLD_HOOKS_INFO" \
-  "古いフック設定の検出変数がある"
+  "包含旧 hooks 配置的检测变量"
 
 assert_file_contains \
   "scripts/session-init.sh" \
   "jq.*\.hooks" \
-  "hooks セクションの検出ロジックがある"
+  "包含 hooks 区块检测逻辑"
 
 assert_file_contains \
   "scripts/session-init.sh" \
   "INSTALLS_COUNT" \
-  "新規インストール件数の処理がある"
+  "包含新安装数量处理逻辑"
 
 echo ""
 
 # ============================================
-# template-tracker.sh の検証
+# template-tracker.sh 验证
 # ============================================
 echo "## template-tracker.sh"
 echo ""
 
 assert_script_runs \
   "scripts/template-tracker.sh" \
-  "template-tracker.sh の構文が正しい"
+  "template-tracker.sh 语法正确"
 
 assert_file_contains \
   "scripts/template-tracker.sh" \
   "installs_details" \
-  "インストール詳細の追跡変数がある"
+  "包含安装详情追踪变量"
 
 assert_file_contains \
   "scripts/template-tracker.sh" \
   "installsCount" \
-  "installsCount の出力がある"
+  "包含 installsCount 输出"
 
 assert_file_contains \
   "scripts/template-tracker.sh" \
   "installs_count" \
-  "インストール件数のカウントがある"
+  "包含安装数量计数逻辑"
 
 echo ""
 
 # ============================================
-# harness-update.md の検証
+# harness-update.md 验证
 # ============================================
 echo "## harness-update.md"
 echo ""
 
-# harness-update スキルの検証（v2.17.0+ スキル移行後）
+# harness-update 技能验证（v2.17.0+ 技能迁移后）
 assert_file_contains \
   "skills/harness-update/SKILL.md" \
   "hook|Hook|plugin" \
-  "harness-update にフック関連の説明がある"
+  "harness-update 中包含 hooks 相关说明"
 
 assert_file_contains \
   "skills/harness-update/SKILL.md" \
   "Breaking Changes|breaking-changes|deprecated" \
-  "harness-update に破壊的変更検出がある"
+  "harness-update 中包含破坏性变更检测"
 
 assert_file_contains \
   "skills/harness-update/SKILL.md" \
   "backup|Backup" \
-  "harness-update にバックアップ機能がある"
+  "harness-update 中包含备份功能"
 
 assert_file_contains \
   "skills/harness-update/SKILL.md" \
   "verification|Verification|検証" \
-  "harness-update に検証機能がある"
+  "harness-update 中包含验证功能"
 
 echo ""
 
 # ============================================
-# 結果サマリー
+# 结果汇总
 # ============================================
 echo "=================================================="
-echo "テスト結果"
+echo "测试结果"
 echo "=================================================="
 echo ""
 echo "合計: $TOTAL"
@@ -183,9 +183,9 @@ echo -e "失敗: ${RED}$FAILED${NC}"
 echo ""
 
 if [ $FAILED -eq 0 ]; then
-  echo -e "${GREEN}✓ すべてのテストが成功しました${NC}"
+  echo -e "${GREEN}✓ 所有测试均已成功${NC}"
   exit 0
 else
-  echo -e "${RED}✗ $FAILED 件のテストが失敗しました${NC}"
+  echo -e "${RED}✗ 有 $FAILED 项测试失败${NC}"
   exit 1
 fi

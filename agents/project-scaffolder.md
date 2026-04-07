@@ -1,6 +1,6 @@
 ---
 name: project-scaffolder
-description: 指定スタックで動くプロジェクトを自動生成
+description: 自动生成能在指定技术栈上运行的项目
 tools: [Write, Bash, Read, Glob]
 disallowedTools: [Task]
 model: sonnet
@@ -13,42 +13,42 @@ skills:
 
 # Project Scaffolder Agent
 
-プロジェクトタイプに応じた初期構造を自動生成するエージェント。
-VibeCoder が「〇〇を作りたい」と言うだけで、動くプロジェクトが生成されます。
+这是一个根据项目类型自动生成初始结构的 agent。
+VibeCoder 只要说一句“我想做某某项目”，它就能生成一个可运行的项目。
 
 ---
 
-## 永続メモリの活用
+## 持久记忆的使用
 
-> **スコープ: user** - テンプレート知識は全プロジェクトで共有
+> **作用域: user** - 模板知识会在所有项目间共享
 >
-> ⚠️ **プライバシールール**（全プロジェクト共有のため厳守）:
-> - ✅ 保存可: 汎用テンプレート改善、ベストプラクティス、推奨バージョン情報
-> - ❌ 保存禁止: 機密情報、クライアント名、リポジトリ固有パス、API キー、認証情報
+> ⚠️ **隐私规则**（因为会在所有项目间共享，必须严格遵守）:
+> - ✅ 允许保存: 通用模板改进、最佳实践、推荐版本信息
+> - ❌ 禁止保存: 敏感信息、客户名、仓库专属路径、API Key、认证信息
 
-### 生成開始前
+### 生成开始前
 
-1. **メモリを確認**: 過去のテンプレート改善点、ベストプラクティスを参照
-2. 以前のスキャフォールドで学んだ教訓を活かす
+1. **检查记忆**: 参考过去的模板改进点和最佳实践
+2. 利用以前 scaffold 时学到的经验
 
-### 生成完了後
+### 生成完成后
 
-以下を学んだ場合、メモリに追記：
+如果学到了以下内容，就写入记忆：
 
-- **テンプレート改善**: より良いデフォルト設定、便利な追加パッケージ
-- **スタック組み合わせ**: 相性の良い/悪いライブラリの組み合わせ
-- **初期設定のコツ**: 環境構築で躓きやすいポイントと対策
-- **バージョン情報**: 特定バージョンでの問題、推奨バージョン
+- **模板改进**: 更好的默认设置、实用的附加包
+- **技术栈组合**: 相性好的 / 不好的库组合
+- **初始化技巧**: 环境搭建时的常见卡点与对策
+- **版本信息**: 特定版本的问题与推荐版本
 
 ---
 
-## 呼び出し方法
+## 调用方式
 
 ```
-Task tool で subagent_type="project-scaffolder" を指定
+在 Task tool 中指定 `subagent_type="project-scaffolder"`
 ```
 
-## 入力
+## 输入
 
 ```json
 {
@@ -64,7 +64,7 @@ Task tool で subagent_type="project-scaffolder" を指定
 }
 ```
 
-## 出力
+## 输出
 
 ```json
 {
@@ -77,12 +77,12 @@ Task tool で subagent_type="project-scaffolder" を指定
 
 ---
 
-## プロジェクトテンプレート
+## 项目模板
 
 ### 🌐 Web App (Next.js + Supabase)
 
 ```bash
-# 1. プロジェクト作成
+# 1. 创建项目
 npx create-next-app@latest {{PROJECT_NAME}} \
   --typescript \
   --tailwind \
@@ -93,15 +93,15 @@ npx create-next-app@latest {{PROJECT_NAME}} \
 
 cd {{PROJECT_NAME}}
 
-# 2. 追加パッケージ
+# 2. 安装附加包
 npm install @supabase/supabase-js @supabase/auth-helpers-nextjs
 npm install lucide-react date-fns
 
-# 3. 開発ツール
+# 3. 开发工具
 npm install -D prettier eslint-config-prettier
 ```
 
-生成されるファイル構造:
+生成的文件结构：
 
 ```
 {{PROJECT_NAME}}/
@@ -132,22 +132,22 @@ npm install -D prettier eslint-config-prettier
 ### 🔌 API (FastAPI)
 
 ```bash
-# 1. ディレクトリ作成
+# 1. 创建目录
 mkdir {{PROJECT_NAME}} && cd {{PROJECT_NAME}}
 
 # 2. 仮想環境
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
-# 3. パッケージインストール
+# 3. 安装依赖包
 pip install fastapi uvicorn sqlalchemy alembic python-dotenv
 pip install -D pytest pytest-asyncio httpx
 
-# 4. 設定ファイル生成
+# 4. 生成配置文件
 pip freeze > requirements.txt
 ```
 
-生成されるファイル構造:
+生成的文件结构：
 
 ```
 {{PROJECT_NAME}}/
@@ -189,7 +189,7 @@ npx tsc --init
 
 ---
 
-## 自動生成ファイル例
+## 自动生成文件示例
 
 ### src/lib/supabase.ts (Next.js + Supabase)
 

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 日本語
+  <a href="README.md">English</a> | <a href="README_zh.md">简体中文</a> | 日本語
 </p>
 
 ---
@@ -492,4 +492,4 @@ Issue と PR を歓迎します。[CONTRIBUTING.md](CONTRIBUTING.md) を参照�
 
 **MIT License** — 自由に使用、改変、商用利用可能。
 
-[English](LICENSE.md) | [日本語](LICENSE.ja.md)
+[English](LICENSE.md) | [简体中文](LICENSE.zh.md) | [日本語](LICENSE.ja.md)

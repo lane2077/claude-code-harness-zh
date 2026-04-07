@@ -41,7 +41,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HARNESS_ROOT="$(dirname "$SCRIPT_DIR")"
 
 if [ ! -f "$HARNESS_ROOT/scripts/path-utils.sh" ]; then
-  echo -e "${RED}エラー${NC}: path-utils.sh が見つかりません: $HARNESS_ROOT/scripts/path-utils.sh"
+  echo -e "${RED}错误${NC}: 未找到 path-utils.sh: $HARNESS_ROOT/scripts/path-utils.sh"
   exit 1
 fi
 
@@ -49,7 +49,7 @@ fi
 source "$HARNESS_ROOT/scripts/path-utils.sh"
 
 echo "=========================================="
-echo "クロスプラットフォーム パスユーティリティ テスト"
+echo "跨平台路径工具测试"
 echo "=========================================="
 echo ""
 
@@ -336,16 +336,16 @@ echo ""
 # Summary
 # ============================================
 echo "=========================================="
-echo "テスト結果サマリー"
+echo "测试结果汇总"
 echo "=========================================="
 echo -e "合格: ${GREEN}$TESTS_PASSED${NC}"
 echo -e "失敗: ${RED}$TESTS_FAILED${NC}"
 echo ""
 
 if [ "$TESTS_FAILED" -eq 0 ]; then
-  echo -e "${GREEN}すべてのテストが合格しました！${NC}"
+  echo -e "${GREEN}所有测试均已通过！${NC}"
   exit 0
 else
-  echo -e "${RED}一部のテストが失敗しました。${NC}"
+  echo -e "${RED}部分测试失败。${NC}"
   exit 1
 fi

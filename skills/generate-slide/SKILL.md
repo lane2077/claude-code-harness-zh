@@ -1,7 +1,8 @@
 ---
 name: generate-slide
-description: "Nano Banana Proでプロジェクト紹介スライドを自動生成。スライド、1枚紹介、ビジュアル紹介で起動。動画生成やデッキ作成では起動しない。"
-description-ja: "Nano Banana Proでプロジェクト紹介スライドを自動生成。スライド、1枚紹介、ビジュアル紹介で起動。動画生成やデッキ作成では起動しない。"
+description: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
+description-zh: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
+description-ja: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
 description-en: "Generate project intro slides with Nano Banana Pro. Use when user mentions slide, project slide, 1-page summary, or visual introduction."
 allowed-tools: ["Read", "Write", "Edit", "Bash", "Glob", "Grep", "AskUserQuestion"]
 argument-hint: "[project-path|description]"
@@ -9,25 +10,25 @@ argument-hint: "[project-path|description]"
 
 # Generate Slide Skill
 
-プロジェクトの内容を紹介・説明する1枚スライド画像を、Nano Banana Pro（Gemini 3 Pro Image Preview）API で自動生成します。
+使用 Nano Banana Pro（Gemini 3 Pro Image Preview）API，自动生成一张用于介绍和说明项目内容的幻灯片图片。
 
 ---
 
 ## 概要
 
-3パターン x 各2枚候補 = 計6枚生成 → パターンごとに品質チェック → NG ならリトライ → 各パターンの最良1枚、計3枚を出力。
+3 种模式 × 每种 2 张候选图 = 共生成 6 张 → 按模式分别做质量检查 → 若不合格则重试 → 最终输出每种模式中最佳的 1 张，共 3 张。
 
 ## 前提条件
 
-- `GOOGLE_AI_API_KEY` 環境変数が設定済み
-- Google AI Studio で Nano Banana Pro（Gemini 3 Pro Image Preview）が有効化済み
+- 已设置 `GOOGLE_AI_API_KEY` 环境变量
+- 已在 Google AI Studio 中启用 Nano Banana Pro（Gemini 3 Pro Image Preview）
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **スライド画像生成** | See [references/slide-generator.md](${CLAUDE_SKILL_DIR}/references/slide-generator.md) |
-| **品質判定** | See [references/slide-quality-check.md](${CLAUDE_SKILL_DIR}/references/slide-quality-check.md) |
+| **幻灯片图片生成** | See [references/slide-generator.md](${CLAUDE_SKILL_DIR}/references/slide-generator.md) |
+| **质量判定** | See [references/slide-quality-check.md](${CLAUDE_SKILL_DIR}/references/slide-quality-check.md) |
 
 ---
 

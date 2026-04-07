@@ -1,9 +1,9 @@
 #!/bin/bash
 # analyze-project.sh
-# プロジェクト分析スクリプト - 適応型セットアップ用
+# 项目分析脚本 - 用于自适应安装
 #
 # Usage: ./scripts/analyze-project.sh [project_path]
-# Output: JSON形式のプロジェクト分析結果
+# Output: JSON 格式的项目分析结果
 #
 # Cross-platform: Supports Windows (Git Bash/MSYS2/Cygwin/WSL), macOS, Linux
 
@@ -19,12 +19,12 @@ fi
 PROJECT_PATH="${1:-.}"
 cd "$PROJECT_PATH"
 
-# JSON出力用の一時ファイル（自動クリーンアップ付き）
+# 用于 JSON 输出的临时文件（自动清理）
 RESULT_FILE=$(mktemp)
 trap 'rm -f "$RESULT_FILE"' EXIT
 
 # ================================
-# ヘルパー関数
+# 辅助函数
 # ================================
 
 json_escape() {
@@ -40,7 +40,7 @@ dir_exists() {
 }
 
 # ================================
-# 1. 技術スタック検出
+# 1. 技术栈检测
 # ================================
 
 detect_tech_stack() {
@@ -57,11 +57,11 @@ detect_tech_stack() {
       techs+=("typescript")
     fi
 
-    # package.json を1回だけ読み込んでキャッシュ（I/O最適化: 12回→1回）
+    # 只读取一次 package.json 并缓存（I/O 优化：12 次 → 1 次）
     local pkg_content
     pkg_content=$(cat package.json 2>/dev/null) || pkg_content=""
 
-    # フレームワーク検出（キャッシュした内容でパターンマッチ）
+    # 框架检测（对缓存内容做模式匹配）
     [[ "$pkg_content" == *'"react"'* ]] && frameworks+=("react")
     [[ "$pkg_content" == *'"next"'* ]] && frameworks+=("nextjs")
     [[ "$pkg_content" == *'"vue"'* ]] && frameworks+=("vue")
@@ -70,7 +70,7 @@ detect_tech_stack() {
     [[ "$pkg_content" == *'"fastify"'* ]] && frameworks+=("fastify")
     [[ "$pkg_content" == *'"svelte"'* ]] && frameworks+=("svelte")
 
-    # テストフレームワーク
+    # 测试框架
     [[ "$pkg_content" == *'"jest"'* ]] && testing+=("jest")
     [[ "$pkg_content" == *'"vitest"'* ]] && testing+=("vitest")
     [[ "$pkg_content" == *'"mocha"'* ]] && testing+=("mocha")
@@ -83,7 +83,7 @@ detect_tech_stack() {
     techs+=("python")
 
     if [ -f "pyproject.toml" ]; then
-      # pyproject.toml を1回だけ読み込んでキャッシュ
+      # 只读取一次 pyproject.toml 并缓存
       local pyproject_content
       pyproject_content=$(cat pyproject.toml 2>/dev/null) || pyproject_content=""
 
@@ -144,7 +144,7 @@ detect_tech_stack() {
 }
 
 # ================================
-# 2. 既存コーディング規約検出
+# 2. 检测现有编码规范
 # ================================
 
 detect_coding_standards() {
@@ -212,7 +212,7 @@ detect_coding_standards() {
 }
 
 # ================================
-# 3. 既存ドキュメント検出
+# 3. 检测现有文档
 # ================================
 
 detect_documentation() {
@@ -250,7 +250,7 @@ detect_existing_setup() {
   [ -d ".cursor/commands" ] && cursor_files+=(".cursor/commands/")
   [ -d ".cursor/rules" ] && cursor_files+=(".cursor/rules/")
 
-  # バージョンファイル
+  # 版本文件
   local version="none"
   if [ -f ".claude-code-harness-version" ]; then
     version=$(grep "^version:" .claude-code-harness-version 2>/dev/null | cut -d' ' -f2 || echo "unknown")
@@ -281,13 +281,13 @@ detect_git_info() {
     return
   fi
 
-  # 最近のコミットプレフィックス分析
+  # 分析最近 commit 的前缀
   local commit_prefixes=$(git log --oneline -50 2>/dev/null | grep -oE "^[a-f0-9]+ (feat|fix|docs|refactor|test|chore|style|perf|ci|build|revert):" | cut -d' ' -f2 | sort | uniq -c | sort -rn | head -5 || echo "")
 
-  # ブランチ名
+  # 分支名
   local branch=$(git branch --show-current 2>/dev/null || echo "unknown")
 
-  # コミット規約の検出
+  # 检测 commit 规范
   local conventional_commits="false"
   if echo "$commit_prefixes" | grep -qE "(feat|fix|chore):" 2>/dev/null; then
     conventional_commits="true"
@@ -300,35 +300,35 @@ detect_git_info() {
 }
 
 # ================================
-# 6. 重要事項の検出（キーワードベース）
+# 6. 重要事项检测（基于关键词）
 # ================================
 
 detect_important_patterns() {
   local patterns=()
 
-  # 検索対象ファイル（存在するもののみ）
+  # 搜索目标文件（仅包含存在的文件）
   local search_files=""
   for f in README.md CONTRIBUTING.md AGENTS.md CLAUDE.md; do
     [ -f "$f" ] && search_files="$search_files $f"
   done
 
-  # セキュリティ関連（日本語対応）
-  if [ -f "SECURITY.md" ] || grep -riqE "security|セキュリティ|バリデーション|SQLインジェクション|認証" $search_files 2>/dev/null; then
+  # 安全相关（兼容中日文）
+  if [ -f "SECURITY.md" ] || grep -riqE "security|安全|バリデーション|SQLインジェクション|認証" $search_files 2>/dev/null; then
     patterns+=("security")
   fi
 
-  # テスト重視（日本語対応）
-  if grep -riqE "test coverage|coverage.*%|must have tests|require.*test|テスト.*必須|カバレッジ|ユニットテスト" $search_files 2>/dev/null; then
+  # 测试优先（兼容中日文）
+  if grep -riqE "test coverage|coverage.*%|must have tests|require.*test|测试.*必需|覆盖率|单元测试" $search_files 2>/dev/null; then
     patterns+=("testing-required")
   fi
 
-  # アクセシビリティ（日本語対応）
-  if grep -riqE "accessibility|a11y|wcag|aria|アクセシビリティ|スクリーンリーダー" $search_files package.json 2>/dev/null; then
+  # 可访问性（兼容中日文）
+  if grep -riqE "accessibility|a11y|wcag|aria|可访问性|屏幕阅读器" $search_files package.json 2>/dev/null; then
     patterns+=("accessibility")
   fi
 
-  # パフォーマンス（日本語対応）
-  if grep -riqE "performance|core web vitals|lighthouse|パフォーマンス|レスポンス.*ms|N\+1" $search_files 2>/dev/null; then
+  # 性能（兼容中日文）
+  if grep -riqE "performance|core web vitals|lighthouse|性能|响应.*ms|N\+1" $search_files 2>/dev/null; then
     patterns+=("performance")
   fi
 
@@ -345,7 +345,7 @@ detect_important_patterns() {
 }
 
 # ================================
-# メイン: JSON 出力
+# 主流程：输出 JSON
 # ================================
 
 echo "{"
@@ -353,7 +353,7 @@ echo "\"project_path\": \"$(pwd)\","
 echo "\"project_name\": \"$(basename "$(pwd)")\","
 echo "\"analyzed_at\": \"$(date -Iseconds)\","
 
-# 各セクション
+# 各分区
 detect_tech_stack
 echo ","
 detect_coding_standards

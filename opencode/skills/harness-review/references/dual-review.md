@@ -1,41 +1,41 @@
 # Dual Review (--dual)
 
-Claude Reviewer と Codex Reviewer を並行実行し、異なるモデル視点でレビュー品質を向上させる。
+并行运行 Claude Reviewer 与 Codex Reviewer，以不同模型视角提升评审质量。
 
 ## 前提条件
 
-- Codex CLI がインストール済み（`scripts/codex-companion.sh setup --json` で確認）
-- Codex が利用不可の場合、Claude 単独レビューにフォールバック
+- 已安装 Codex CLI（可通过 `scripts/codex-companion.sh setup --json` 确认）
+- 若 Codex 不可用，则自动回退到 Claude 单独评审
 
-## 実行フロー
+## 执行流程
 
-1. Codex の利用可否を確認する
+1. 检查 Codex 是否可用
 
    ```bash
    CODEX_AVAILABLE="$(bash scripts/codex-companion.sh setup --json 2>/dev/null | jq -r '.ready // false')"
    ```
 
-2. Claude Reviewer を Task ツールで起動（通常の review フロー）
+2. 通过 Task 工具启动 Claude Reviewer（正常 review 流程）
 
-3. Codex が利用可能であれば `scripts/codex-companion.sh review` を並行起動
+3. 若 Codex 可用，则并行启动 `scripts/codex-companion.sh review`
 
    ```bash
-   # BASE_REF が渡されている場合は --base を指定。--json で構造化出力を取得
+   # 若传入了 BASE_REF，就附带 --base；通过 --json 获取结构化输出
    bash scripts/codex-companion.sh review --base "${BASE_REF:-HEAD~1}" --json
    ```
 
-4. 両方の結果を待ち合わせ
+4. 等待两边结果完成
 
-5. Verdict マージルール（以下の順に評価）:
-   - 両方 APPROVE → `APPROVE`
-   - どちらかが REQUEST_CHANGES → `REQUEST_CHANGES`（厳しい方を採用）
-   - `critical_issues` は両方のリストを統合（重複排除なし）
-   - `major_issues` は両方のリストを統合（重複排除なし）
-   - `recommendations` は重複排除して統合
+5. Verdict 合并规则（按以下顺序判断）：
+   - 两边都 APPROVE → `APPROVE`
+   - 任意一边为 REQUEST_CHANGES → `REQUEST_CHANGES`（采用更严格的一侧）
+   - `critical_issues` 合并两边列表（不去重）
+   - `major_issues` 合并两边列表（不去重）
+   - `recommendations` 合并并去重
 
-## 出力形式
+## 输出格式
 
-通常の `review-result.v1` スキーマに `dual_review` フィールドを追加する:
+在标准 `review-result.v1` schema 基础上增加 `dual_review` 字段：
 
 ```json
 {
@@ -45,7 +45,7 @@ Claude Reviewer と Codex Reviewer を並行実行し、異なるモデル視点
     "claude_verdict": "APPROVE | REQUEST_CHANGES",
     "codex_verdict": "APPROVE | REQUEST_CHANGES | unavailable | timeout",
     "merged_verdict": "APPROVE | REQUEST_CHANGES",
-    "divergence_notes": "判定が分かれた場合の理由。例: Claude は Performance で major 検出、Codex は問題なし"
+    "divergence_notes": "当判定出现分歧时记录原因。例如：Claude 在 Performance 上发现 major 问题，而 Codex 认为无问题"
   },
   "critical_issues": [],
   "major_issues": [],
@@ -54,29 +54,29 @@ Claude Reviewer と Codex Reviewer を並行実行し、異なるモデル視点
 }
 ```
 
-### `codex_verdict` の特殊値
+### `codex_verdict` 的特殊值
 
-| 値 | 意味 |
+| 值 | 含义 |
 |----|------|
-| `"unavailable"` | Codex CLI がインストールされていないか利用不可 |
-| `"timeout"` | Codex レビューがタイムアウト（120 秒以内に応答なし） |
+| `"unavailable"` | Codex CLI 未安装或不可用 |
+| `"timeout"` | Codex 评审超时（120 秒内无响应） |
 
-## フォールバック
+## 回退逻辑
 
-- **Codex が利用不可**: Claude 単独で実行し、`codex_verdict: "unavailable"` を記録する
-- **Codex がタイムアウト**: Claude の verdict をそのまま採用し、`codex_verdict: "timeout"` を記録する
-- **Codex のレビュー出力が不正**: パース失敗として扱い、`codex_verdict: "unavailable"` を記録する
+- **Codex 不可用**：仅执行 Claude，并记录 `codex_verdict: "unavailable"`
+- **Codex 超时**：直接采用 Claude 的 verdict，并记录 `codex_verdict: "timeout"`
+- **Codex 输出格式非法**：按解析失败处理，并记录 `codex_verdict: "unavailable"`
 
-いずれのフォールバックでも、Claude 単独レビューの結果が最終 verdict となる。
+无论哪种回退情况，最终 verdict 都以 Claude 单独评审结果为准。
 
-## Divergence Notes の書き方
+## 如何编写 Divergence Notes
 
-判定が一致した場合（`claude_verdict == codex_verdict`）は `divergence_notes` を空文字列にする。
+如果判定一致（`claude_verdict == codex_verdict`），则 `divergence_notes` 置为空字符串。
 
-判定が分かれた場合は以下の形式で記録する:
+如果判定分歧，则按以下格式记录：
 
 ```
-Claude: REQUEST_CHANGES（Security - SQLインジェクションのリスク）
-Codex: APPROVE（同箇所を問題なしと判定）
-採用: REQUEST_CHANGES（厳しい方を優先）
+Claude: REQUEST_CHANGES（Security - 存在 SQL 注入风险）
+Codex: APPROVE（同一位置被判定为无问题）
+最终采用: REQUEST_CHANGES（取更严格的一侧）
 ```

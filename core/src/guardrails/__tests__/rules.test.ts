@@ -1,9 +1,9 @@
 /**
  * core/src/guardrails/__tests__/rules.test.ts
- * GUARD_RULES 宣言的ガードルールテーブルの単体テスト
+ * GUARD_RULES 声明式 guard 规则表的单元测试
  *
- * pretooluse-guard.sh の各ルールが正しく TypeScript に移植されていることを検証。
- * カバレッジ目標: 90%+
+ * 验证 pretooluse-guard.sh 中的各条规则是否被正确迁移到 TypeScript。
+ * 覆盖率目标：90%+
  */
 
 import { describe, it, expect } from "vitest";
@@ -11,7 +11,7 @@ import { GUARD_RULES, evaluateRules } from "../rules.js";
 import type { RuleContext, HookInput } from "../../types.js";
 
 // ============================================================
-// テストヘルパー
+// 测试辅助函数
 // ============================================================
 
 function makeCtx(
@@ -31,39 +31,39 @@ function makeCtx(
 }
 
 // ============================================================
-// R01: sudo ブロック
+// R01: 阻止 sudo
 // ============================================================
-describe("R01: sudo ブロック", () => {
-  it("sudo rm -rf / をブロックする", () => {
+describe("R01: 阻止 sudo", () => {
+  it("应阻止 sudo rm -rf /", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "sudo rm -rf /" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("sudo apt-get install をブロックする", () => {
+  it("应阻止 sudo apt-get install", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "sudo apt-get install vim" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("sudo-prefix でない通常コマンドはブロックしない", () => {
+  it("不应阻止不含 sudo 前缀的普通命令", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "nosudo echo test" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("sudo を含まない Bash はブロックしない", () => {
+  it("不应阻止不含 sudo 的 Bash 命令", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "ls -la" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("Write ツールには適用されない", () => {
-    // R01 は Bash のみ対象
+  it("不应应用到 Write 工具", () => {
+    // R01 仅针对 Bash
     const rule = GUARD_RULES.find((r) => r.id === "R01:no-sudo")!;
     const result = rule.evaluate(
       makeCtx("Write", { file_path: "/project/sudo.ts" })
@@ -73,9 +73,9 @@ describe("R01: sudo ブロック", () => {
 });
 
 // ============================================================
-// R02: 保護パスへの書き込みブロック
+// R02: 阻止写入受保护路径
 // ============================================================
-describe("R02: 保護パスへの書き込みブロック", () => {
+describe("R02: 阻止写入受保护路径", () => {
   const protectedPaths = [
     ".git/config",
     "/project/.git/HEAD",
@@ -90,14 +90,14 @@ describe("R02: 保護パスへの書き込みブロック", () => {
   ];
 
   for (const path of protectedPaths) {
-    it(`${path} への Write をブロックする`, () => {
+    it(`应阻止向 ${path} 执行 Write`, () => {
       const result = evaluateRules(
         makeCtx("Write", { file_path: path })
       );
       expect(result.decision).toBe("deny");
     });
 
-    it(`${path} への Edit をブロックする`, () => {
+    it(`应阻止向 ${path} 执行 Edit`, () => {
       const result = evaluateRules(
         makeCtx("Edit", { file_path: path })
       );
@@ -105,14 +105,14 @@ describe("R02: 保護パスへの書き込みブロック", () => {
     });
   }
 
-  it("通常のソースファイルへの Write はブロックしない", () => {
+  it("不应阻止普通源码文件的 Write", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/index.ts" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("Bash ツールには R02 は適用されない", () => {
+  it("R02 不应应用到 Bash 工具", () => {
     const rule = GUARD_RULES.find((r) => r.id === "R02:no-write-protected-paths")!;
     const result = rule.evaluate(
       makeCtx("Bash", { command: "echo hello > .env" })
@@ -122,9 +122,9 @@ describe("R02: 保護パスへの書き込みブロック", () => {
 });
 
 // ============================================================
-// R03: Bash での保護パスへのシェル書き込みブロック
+// R03: 阻止 Bash 向受保护路径写入
 // ============================================================
-describe("R03: Bash での保護パスへのシェル書き込みブロック", () => {
+describe("R03: 阻止 Bash 向受保护路径写入", () => {
   const dangerousBashCmds = [
     'echo "SECRET=foo" > .env',
     'echo "key" > .env.local',
@@ -134,13 +134,13 @@ describe("R03: Bash での保護パスへのシェル書き込みブロック", 
   ];
 
   for (const cmd of dangerousBashCmds) {
-    it(`${cmd} をブロックする`, () => {
+    it(`应阻止 ${cmd}`, () => {
       const result = evaluateRules(makeCtx("Bash", { command: cmd }));
       expect(result.decision).toBe("deny");
     });
   }
 
-  it("安全な Bash コマンドはブロックしない", () => {
+  it("不应阻止安全的 Bash 命令", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "echo hello" })
     );
@@ -149,24 +149,24 @@ describe("R03: Bash での保護パスへのシェル書き込みブロック", 
 });
 
 // ============================================================
-// R04: プロジェクト外への書き込み確認
+// R04: 确认写入项目外路径
 // ============================================================
-describe("R04: プロジェクト外への書き込み確認", () => {
-  it("プロジェクト外の絶対パスへの Write は ask を返す", () => {
+describe("R04: 确认写入项目外路径", () => {
+  it("项目外绝对路径上的 Write 应返回 ask", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/tmp/output.txt" }, { projectRoot: "/project" })
     );
     expect(result.decision).toBe("ask");
   });
 
-  it("プロジェクト外の絶対パスへの Edit は ask を返す", () => {
+  it("项目外绝对路径上的 Edit 应返回 ask", () => {
     const result = evaluateRules(
       makeCtx("Edit", { file_path: "/home/user/outside.ts" }, { projectRoot: "/project" })
     );
     expect(result.decision).toBe("ask");
   });
 
-  it("プロジェクト内の絶対パスは ask を返さない", () => {
+  it("项目内绝对路径不应返回 ask", () => {
     const result = evaluateRules(
       makeCtx(
         "Write",
@@ -177,14 +177,14 @@ describe("R04: プロジェクト外への書き込み確認", () => {
     expect(result.decision).toBe("approve");
   });
 
-  it("相対パスはプロジェクト内とみなす", () => {
+  it("应将相对路径视为项目内路径", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "src/foo.ts" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("work モード時はプロジェクト外への書き込みを確認しない", () => {
+  it("work 模式下不应确认项目外写入", () => {
     const result = evaluateRules(
       makeCtx(
         "Write",
@@ -192,15 +192,15 @@ describe("R04: プロジェクト外への書き込み確認", () => {
         { workMode: true, projectRoot: "/project" }
       )
     );
-    // R04 は workMode 時にスキップ → 後続ルールで approve
+    // R04 在 workMode 下会跳过，随后由后续规则返回 approve
     expect(result.decision).toBe("approve");
   });
 });
 
 // ============================================================
-// R05: rm -rf 確認
+// R05: 确认 rm -rf
 // ============================================================
-describe("R05: rm -rf 確認", () => {
+describe("R05: 确认 rm -rf", () => {
   const rmRfCmds = [
     "rm -rf /tmp/work",
     "rm -fr /tmp/work",
@@ -209,21 +209,21 @@ describe("R05: rm -rf 確認", () => {
   ];
 
   for (const cmd of rmRfCmds) {
-    it(`${cmd} は ask を返す`, () => {
+    it(`${cmd} 应返回 ask`, () => {
       const result = evaluateRules(makeCtx("Bash", { command: cmd }));
       expect(result.decision).toBe("ask");
     });
   }
 
-  it("work モード時は rm -rf を確認しない", () => {
+  it("work 模式下不应确认 rm -rf", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "rm -rf /tmp/work" }, { workMode: true })
     );
-    // R05 は workMode でスキップ → R06 へ（該当なしなので approve）
+    // R05 在 workMode 下会跳过，继续到 R06（未命中，因此 approve）
     expect(result.decision).toBe("approve");
   });
 
-  it("通常の rm -f はブロックしない", () => {
+  it("不应阻止普通 rm -f", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "rm -f /tmp/test.log" })
     );
@@ -232,9 +232,9 @@ describe("R05: rm -rf 確認", () => {
 });
 
 // ============================================================
-// R06: git push --force ブロック
+// R06: 阻止 git push --force
 // ============================================================
-describe("R06: git push --force ブロック", () => {
+describe("R06: 阻止 git push --force", () => {
   const forcePushCmds = [
     "git push --force",
     "git push --force-with-lease",
@@ -244,20 +244,20 @@ describe("R06: git push --force ブロック", () => {
   ];
 
   for (const cmd of forcePushCmds) {
-    it(`${cmd} をブロックする`, () => {
+    it(`应阻止 ${cmd}`, () => {
       const result = evaluateRules(makeCtx("Bash", { command: cmd }));
       expect(result.decision).toBe("deny");
     });
   }
 
-  it("通常の git push はブロックしない", () => {
+  it("不应阻止普通 git push", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git push origin feature/login" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("work モード時も force push はブロックする（例外なし）", () => {
+  it("即使在 work 模式下也应阻止 force push（无例外）", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git push --force" }, { workMode: true })
     );
@@ -266,17 +266,17 @@ describe("R06: git push --force ブロック", () => {
 });
 
 // ============================================================
-// R10: Git bypass flags ブロック
+// R10: 阻止 Git 绕过标志
 // ============================================================
-describe("R10: Git bypass flags ブロック", () => {
-  it("--no-verify をブロックする", () => {
+describe("R10: 阻止 Git 绕过标志", () => {
+  it("应阻止 --no-verify", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git commit --no-verify -m 'test'" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("--no-gpg-sign をブロックする", () => {
+  it("应阻止 --no-gpg-sign", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git commit --no-gpg-sign -m 'test'" })
     );
@@ -285,9 +285,9 @@ describe("R10: Git bypass flags ブロック", () => {
 });
 
 // ============================================================
-// R11: protected branch への git reset --hard ブロック
+// R11: 阻止对受保护分支执行 git reset --hard
 // ============================================================
-describe("R11: protected branch への git reset --hard ブロック", () => {
+describe("R11: 阻止对受保护分支执行 git reset --hard", () => {
   const dangerousResetCmds = [
     "git reset --hard main",
     "git reset --hard master",
@@ -295,7 +295,7 @@ describe("R11: protected branch への git reset --hard ブロック", () => {
   ];
 
   for (const cmd of dangerousResetCmds) {
-    it(`${cmd} をブロックする`, () => {
+    it(`应阻止 ${cmd}`, () => {
       const result = evaluateRules(makeCtx("Bash", { command: cmd }));
       expect(result.decision).toBe("deny");
     });
@@ -303,10 +303,10 @@ describe("R11: protected branch への git reset --hard ブロック", () => {
 });
 
 // ============================================================
-// R12: protected branch への direct push 警告
+// R12: 对受保护分支直接 push 给出警告
 // ============================================================
-describe("R12: protected branch への direct push 警告", () => {
-  it("git push origin main は approve + systemMessage を返す", () => {
+describe("R12: 对受保护分支直接 push 给出警告", () => {
+  it("git push origin main 应返回 approve + systemMessage", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git push origin main" })
     );
@@ -315,7 +315,7 @@ describe("R12: protected branch への direct push 警告", () => {
     expect(result.systemMessage).toContain("main");
   });
 
-  it("git push upstream master は approve + systemMessage を返す", () => {
+  it("git push upstream master 应返回 approve + systemMessage", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git push upstream master" })
     );
@@ -326,9 +326,9 @@ describe("R12: protected branch への direct push 警告", () => {
 });
 
 // ============================================================
-// R13: 重要ファイル変更の警告
+// R13: 关键文件变更警告
 // ============================================================
-describe("R13: 重要ファイル変更の警告", () => {
+describe("R13: 关键文件变更警告", () => {
   const protectedPaths = [
     "package.json",
     "Dockerfile",
@@ -340,7 +340,7 @@ describe("R13: 重要ファイル変更の警告", () => {
   ];
 
   for (const path of protectedPaths) {
-    it(`${path} の Write は approve + systemMessage を返す`, () => {
+    it(`${path} 的 Write 应返回 approve + systemMessage`, () => {
       const result = evaluateRules(
         makeCtx("Write", { file_path: path })
       );
@@ -350,7 +350,7 @@ describe("R13: 重要ファイル変更の警告", () => {
     });
   }
 
-  it("通常のソースファイル変更は警告しない", () => {
+  it("普通源码文件变更不应给出警告", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "src/index.ts" })
     );
@@ -360,33 +360,33 @@ describe("R13: 重要ファイル変更の警告", () => {
 });
 
 // ============================================================
-// R07: Codex モード時の Write/Edit ブロック
+// R07: Codex 模式下阻止 Write/Edit
 // ============================================================
-describe("R07: Codex モード時の Write/Edit ブロック", () => {
-  it("Codex モード時の Write をブロックする", () => {
+describe("R07: Codex 模式下阻止 Write/Edit", () => {
+  it("应阻止 Codex 模式下的 Write", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/foo.ts" }, { codexMode: true })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("Codex モード時の Edit をブロックする", () => {
+  it("应阻止 Codex 模式下的 Edit", () => {
     const result = evaluateRules(
       makeCtx("Edit", { file_path: "/project/src/foo.ts" }, { codexMode: true })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("通常モードでは Write をブロックしない", () => {
+  it("普通模式下不应阻止 Write", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/foo.ts" }, { codexMode: false })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("Codex モード時の Bash はブロックしない（R07 の toolPattern が Write/Edit のみ）", () => {
-    // R07 の toolPattern は /^(?:Write|Edit|MultiEdit)$/ のみ
-    // evaluateRules が toolPattern をチェックするため Bash は R07 にマッチしない
+  it("Codex 模式下的 Bash 不应被阻止（R07 的 toolPattern 仅包含 Write/Edit）", () => {
+    // R07 的 toolPattern 仅为 /^(?:Write|Edit|MultiEdit)$/
+    // evaluateRules 会检查 toolPattern，因此 Bash 不会命中 R07
     const result = evaluateRules(
       makeCtx("Bash", { command: "ls" }, { codexMode: true })
     );
@@ -395,54 +395,54 @@ describe("R07: Codex モード時の Write/Edit ブロック", () => {
 });
 
 // ============================================================
-// R08: Breezing reviewer ロールガード
+// R08: Breezing reviewer 角色保护
 // ============================================================
-describe("R08: Breezing reviewer ロールガード", () => {
-  it("reviewer ロール時の Write をブロックする", () => {
+describe("R08: Breezing reviewer 角色保护", () => {
+  it("应阻止 reviewer 角色下的 Write", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/foo.ts" }, { breezingRole: "reviewer" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("reviewer ロール時の Edit をブロックする", () => {
+  it("应阻止 reviewer 角色下的 Edit", () => {
     const result = evaluateRules(
       makeCtx("Edit", { file_path: "/project/src/foo.ts" }, { breezingRole: "reviewer" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("reviewer ロール時の git commit をブロックする", () => {
+  it("应阻止 reviewer 角色下的 git commit", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git commit -m 'test'" }, { breezingRole: "reviewer" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("reviewer ロール時の git push をブロックする", () => {
+  it("应阻止 reviewer 角色下的 git push", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "git push origin main" }, { breezingRole: "reviewer" })
     );
     expect(result.decision).toBe("deny");
   });
 
-  it("reviewer ロール時の ls はブロックしない（read-only コマンド）", () => {
+  it("reviewer 角色下的 ls 不应被阻止（只读命令）", () => {
     const rule = GUARD_RULES.find((r) => r.id === "R08:breezing-reviewer-no-write")!;
     const result = rule.evaluate(
       makeCtx("Bash", { command: "ls -la" }, { breezingRole: "reviewer" })
     );
-    // prohibited パターンに該当しないため null
+    // 不匹配 prohibited 模式，因此返回 null
     expect(result).toBeNull();
   });
 
-  it("reviewer ロールでない場合はブロックしない", () => {
+  it("非 reviewer 角色时不应阻止", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/foo.ts" }, { breezingRole: "implementer" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("ロールなしの場合はブロックしない", () => {
+  it("没有角色时不应阻止", () => {
     const result = evaluateRules(
       makeCtx("Write", { file_path: "/project/src/foo.ts" }, { breezingRole: null })
     );
@@ -451,9 +451,9 @@ describe("R08: Breezing reviewer ロールガード", () => {
 });
 
 // ============================================================
-// R09: 機密ファイル Read 警告（approve + systemMessage）
+// R09: 读取敏感文件时给出警告（approve + systemMessage）
 // ============================================================
-describe("R09: 機密ファイル Read 警告", () => {
+describe("R09: 读取敏感文件时给出警告", () => {
   const secretPaths = [
     ".env",
     "id_rsa",
@@ -463,7 +463,7 @@ describe("R09: 機密ファイル Read 警告", () => {
   ];
 
   for (const path of secretPaths) {
-    it(`${path} の Read は approve + systemMessage を返す`, () => {
+    it(`${path} 的 Read 应返回 approve + systemMessage`, () => {
       const result = evaluateRules(
         makeCtx("Read", { file_path: path })
       );
@@ -473,7 +473,7 @@ describe("R09: 機密ファイル Read 警告", () => {
     });
   }
 
-  it("通常のソースファイルの Read は警告なし", () => {
+  it("普通源码文件的 Read 不应给出警告", () => {
     const result = evaluateRules(
       makeCtx("Read", { file_path: "src/index.ts" })
     );
@@ -483,39 +483,39 @@ describe("R09: 機密ファイル Read 警告", () => {
 });
 
 // ============================================================
-// evaluateRules: 統合テスト
+// evaluateRules：集成测试
 // ============================================================
-describe("evaluateRules: 統合テスト", () => {
-  it("tool_input.command が文字列でない場合はルールをスキップする", () => {
+describe("evaluateRules: 集成测试", () => {
+  it("当 tool_input.command 不是字符串时应跳过规则", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: 12345 })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("どのルールにも該当しない場合は approve を返す", () => {
+  it("当没有任何规则命中时应返回 approve", () => {
     const result = evaluateRules(
       makeCtx("Bash", { command: "echo hello" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("Codex MCP ツールは Bash ルールが適用されない", () => {
-    // mcp__codex__* は GUARD_RULES にない（rules.ts の対象外）
-    // index.ts で別途ブロックされる
+  it("Codex MCP 工具不应套用 Bash 规则", () => {
+    // mcp__codex__* 不在 GUARD_RULES 中（不属于 rules.ts 的处理范围）
+    // 会在 index.ts 中单独拦截
     const result = evaluateRules(
       makeCtx("mcp__codex__exec", { input: "ls" })
     );
     expect(result.decision).toBe("approve");
   });
 
-  it("R01 と R05 が同時に該当する場合は R01（sudo）を優先する", () => {
-    // sudo + rm -rf のコマンド → R01 が先にマッチ
+  it("当 R01 与 R05 同时命中时，应优先采用 R01（sudo）", () => {
+    // sudo + rm -rf 命令会先命中 R01
     const result = evaluateRules(
       makeCtx("Bash", { command: "sudo rm -rf /" })
     );
     expect(result.decision).toBe("deny");
-    // deny なら R01 の説明が含まれる
+    // 如果是 deny，则应包含 R01 的说明
     expect(result.reason).toContain("sudo");
   });
 });

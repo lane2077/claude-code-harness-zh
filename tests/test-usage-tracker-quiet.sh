@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage tracking hooks が stdout に record-usage ノイズを出さないことを確認
+# 检查 usage tracking hooks 不会在 stdout 中输出 record-usage 噪音
 
 set -euo pipefail
 

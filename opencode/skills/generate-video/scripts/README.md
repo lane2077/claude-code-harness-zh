@@ -1,12 +1,12 @@
 # Scripts Directory
 
-JSON Schema 自動生成とバリデーションのためのスクリプト集。
+用于 JSON Schema 自动生成与校验的一组脚本。
 
 ## Available Scripts
 
 ### generate-schemas.js
 
-JSON Schema から Zod スキーマを自動生成します。
+从 JSON Schema 自动生成 Zod schema。
 
 **Usage:**
 ```bash
@@ -14,11 +14,11 @@ npm run generate:schemas
 ```
 
 **Input:**
-- `schemas/*.schema.json` - JSON Schema ファイル
+- `schemas/*.schema.json` - JSON Schema 文件
 
 **Output:**
-- `src/schemas/*.ts` - Zod スキーマ定義
-- `src/schemas/index.ts` - バレル export
+- `src/schemas/*.ts` - Zod schema 定义
+- `src/schemas/index.ts` - barrel export
 
 **Example:**
 ```bash
@@ -39,7 +39,7 @@ npm run generate:schemas
 
 ### Install Dependencies
 
-スキーマ生成に必要なパッケージをインストール：
+安装生成 schema 所需的依赖：
 
 ```bash
 npm install --save-dev json-schema-to-zod
@@ -48,7 +48,7 @@ npm install zod
 
 ### Add npm Script
 
-`package.json` に以下を追加：
+在 `package.json` 中加入以下脚本：
 
 ```json
 {
@@ -60,7 +60,7 @@ npm install zod
 
 ### Pre-commit Hook (Optional)
 
-スキーマ変更時に自動生成：
+当 schema 变更时自动生成：
 
 ```bash
 # .husky/pre-commit
@@ -72,10 +72,10 @@ git add src/schemas/
 
 ## Schema Development Workflow
 
-1. **Schema 作成**: `schemas/*.schema.json` を作成
-2. **生成実行**: `npm run generate:schemas`
-3. **型推論確認**: `src/schemas/*.ts` で TypeScript 型を確認
-4. **バリデーション**: 生成された Zod スキーマで検証
+1. **创建 Schema**: 新建 `schemas/*.schema.json`
+2. **执行生成**: `npm run generate:schemas`
+3. **检查类型推断**: 在 `src/schemas/*.ts` 中确认 TypeScript 类型
+4. **执行校验**: 用生成出来的 Zod schema 做验证
 
 ### Example
 
@@ -112,15 +112,15 @@ if (result.success) {
 
 ### Breaking Changes
 
-メジャーバージョンを上げる必要がある変更：
-- Required フィールドの追加
-- フィールドの削除
-- 型の変更
+需要升级 major 版本的变更：
+- 新增 Required 字段
+- 删除字段
+- 修改字段类型
 
-マイナーバージョンで可能な変更：
-- Optional フィールドの追加
-- Enum 値の追加
-- Description の変更
+可以只升 minor 的变更：
+- 新增 Optional 字段
+- 新增 Enum 值
+- 修改 Description
 
 ---
 
@@ -134,11 +134,11 @@ npm install --save-dev json-schema-to-zod
 ```
 
 **Error**: `No .schema.json files found`
-- `schemas/` ディレクトリに `*.schema.json` ファイルがあるか確認
+- 确认 `schemas/` 目录中存在 `*.schema.json` 文件
 
 **Error**: `Invalid JSON`
-- JSON Schema の構文エラーをチェック
-- [JSONLint](https://jsonlint.com/) で検証
+- 检查 JSON Schema 是否有语法错误
+- 用 [JSONLint](https://jsonlint.com/) 验证
 
 ### Zod Schema Issues
 
@@ -158,7 +158,7 @@ const manifest: AssetManifest = { /* ... */ };
 
 ### validate-scene.js
 
-個別シーン JSON を `scene.schema.json` に対してバリデーションします。
+对单个场景 JSON 按 `scene.schema.json` 做校验。
 
 **Usage:**
 ```bash
@@ -187,11 +187,11 @@ node scripts/validate-scene.js schemas/examples/scene-example.json
 
 ### validate-scenario.js
 
-シナリオ JSON を `scenario.schema.json` に対してバリデーションします。
-セマンティックチェックも実行：
-- セクション ID の一意性
-- セクション順序の正しさ
-- Duration の妥当性
+对场景脚本 JSON 按 `scenario.schema.json` 做校验。
+同时也会执行语义检查：
+- section ID 是否唯一
+- section 顺序是否正确
+- duration 是否合理
 
 **Usage:**
 ```bash

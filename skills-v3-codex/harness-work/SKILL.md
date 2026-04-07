@@ -1,129 +1,130 @@
 ---
 name: harness-work
-description: "Harness v3 統合実行スキル（Codex ネイティブ版）。Plans.md タスクを1件から全並列チーム実行まで担当。以下で起動: 実装して、実行して、harness-work、全部やって、breezing、チーム実行、parallel。プランニング・レビュー・リリース・セットアップには使わない。"
+description: "Harness v3 统一执行技能（Codex 原生版）。负责执行 Plans.md 任务，覆盖从单个任务到完整并行团队运行。用户提到 实现、执行、harness-work、全部做完、breezing、团队执行、parallel 时触发。不要用于规划、评审、发布或初始化。"
 description-en: "Unified execution skill for Harness v3 (Codex native). Implements Plans.md tasks from single task to full parallel team runs."
-description-ja: "Harness v3 統合実行スキル（Codex ネイティブ版）。Plans.md タスクを1件から全並列チーム実行まで担当。"
+description-zh: "Harness v3 统一执行技能（Codex 原生版）。负责执行 Plans.md 中的任务，范围从单个任务到完整并行团队运行。"
+description-ja: "Harness v3 统一执行技能（Codex 原生版）。负责执行 Plans.md 任务，覆盖从单个任务到完整并行团队运行。"
 argument-hint: "[all] [task-number|range] [--parallel N] [--no-commit] [--breezing]"
 effort: high
 ---
 
 # Harness Work (v3) — Codex Native
 
-> **この SKILL.md は Codex CLI ネイティブ版です。**
-> Claude Code 版は `skills-v3/harness-work/SKILL.md` を参照してください。
-> サブエージェント API は Codex の `spawn_agent` / `send_input` / `wait_agent` / `close_agent` を使用します。
+> **这个 SKILL.md 是 Codex CLI 原生版。**
+> Claude Code 版本请参考 `skills-v3/harness-work/SKILL.md`。
+> 子 agent API 使用 Codex 的 `spawn_agent` / `send_input` / `wait_agent` / `close_agent`。
 
-Harness v3 の統合実行スキル。
+Harness v3 的统一执行技能。
 
 ## Quick Reference
 
-| ユーザー入力 | モード | 動作 |
+| 用户输入 | 模式 | 行为 |
 |------------|--------|------|
-| `harness-work` | **solo** | 次の未完了タスクを1件実行 |
-| `harness-work all` | **sequential** | 全未完了タスクを直列実行 |
-| `harness-work 3` | solo | タスク3だけ即実行 |
-| `harness-work --parallel 3` | parallel | companion `task` で3並列実行（Bash `&` + `wait`） |
-| `harness-work --breezing` | breezing | `spawn_agent` によるチーム実行（明示時のみ） |
+| `harness-work` | **solo** | 执行下一个未完成任务 |
+| `harness-work all` | **sequential** | 串行执行全部未完成任务 |
+| `harness-work 3` | solo | 立即执行任务 3 |
+| `harness-work --parallel 3` | parallel | 用 companion `task` 做 3 路并行（Bash `&` + `wait`） |
+| `harness-work --breezing` | breezing | 通过 `spawn_agent` 团队执行（仅在显式指定时） |
 
 ## Execution Mode Selection
 
-> **重要**: Codex では `spawn_agent` はユーザーが明示的にチーム実行・並列作業を求めた場合にのみ使用する。
-> タスク件数だけを根拠に自動昇格しない。
+> **重要**：在 Codex 中，只有当用户明确要求团队执行或并行工作时，才允许使用 `spawn_agent`。
+> 不要仅凭任务数量就自动升级模式。
 
-| 条件 | モード | 理由 |
+| 条件 | 模式 | 理由 |
 |------|--------|------|
-| 引数なし / 1件指定 | **Solo** | 直接実装が最速 |
-| `all` / 範囲指定（フラグなし） | **Sequential** | 直列で安全に逐次処理 |
-| `--parallel N` | **Parallel** | companion `task` の Bash 並列（明示時のみ） |
-| `--breezing` | **Breezing** | `spawn_agent` チーム実行（明示時のみ） |
+| 无参数 / 指定 1 个任务 | **Solo** | 直接实现最快 |
+| `all` / 范围指定（无 flag） | **Sequential** | 串行处理更安全 |
+| `--parallel N` | **Parallel** | 通过 companion `task` 做 Bash 并行（仅显式指定时） |
+| `--breezing` | **Breezing** | 用 `spawn_agent` 做团队执行（仅显式指定时） |
 
-### ルール
+### 规则
 
-1. **明示フラグは常にデフォルトを上書き**する
-2. **`--breezing` と `--parallel` は明示時のみ発動**。件数による自動昇格はしない
-3. `--parallel` と `--breezing` は排他（同時指定不可）
+1. **显式 flag 永远覆盖默认行为**
+2. **`--breezing` 与 `--parallel` 只有在显式指定时才生效**，不要按任务数量自动升级
+3. `--parallel` 与 `--breezing` 互斥，不能同时指定
 
-## オプション
+## 选项
 
-| オプション | 説明 | デフォルト |
+| 选项 | 说明 | 默认值 |
 |----------|------|----------|
-| `all` | 全未完了タスクを対象 | - |
-| `N` or `N-M` | タスク番号/範囲指定 | - |
+| `all` | 以所有未完成任务为目标 | - |
+| `N` or `N-M` | 指定任务编号 / 范围 | - |
 | `--parallel N` | companion `task` Bash 並列数 | - |
 | `--sequential` | 直列実行強制 | - |
-| `--no-commit` | main への最終コミット抑制（Solo/Sequential のみ。Breezing/Parallel では非対応） | false |
-| `--breezing` | Lead/Worker/Reviewer のチーム実行 | false |
-| `--no-tdd` | TDD フェーズスキップ | false |
+| `--no-commit` | 禁止向 main 做最终提交（仅限 Solo/Sequential；Breezing/Parallel 不支持） | false |
+| `--breezing` | 启用 Lead/Worker/Reviewer 团队执行 | false |
+| `--no-tdd` | 跳过 TDD 阶段 | false |
 
-## スコープダイアログ（引数なし時）
+## 范围对话框（无参数时）
 
 ```
 harness-work
-どこまでやりますか?
-1) 次のタスク: Plans.md の次の未完了タスク → Solo で実行
-2) 全部: 残りのタスクをすべて直列実行
-3) 番号指定: タスク番号を入力（例: 3, 5-7）
+要做到哪里？
+1) 下一个任务：执行 Plans.md 中下一个未完成任务 → Solo 模式
+2) 全部：把剩余任务全部串行执行
+3) 指定编号：输入任务编号（例如：3，5-7）
 ```
 
-引数ありなら即実行（対話スキップ）。
+如果带了参数，则立即执行（跳过对话）。
 
-## 実行モード詳細
+## 执行模式细节
 
-### Solo モード
+### Solo 模式
 
-1. Plans.md を読み込み、対象タスクを特定
-   - **Plans.md が存在しない場合**: `harness-plan create --ci` を自動呼び出し → Plans.md を生成して続行
-   - ヘッダーに DoD / Depends カラムがない場合: 停止
-   - **会話に未記載タスクがある場合**: 直前の会話コンテキストから要件を抽出し、Plans.md に `cc:TODO` で自動追記
-1.5. **タスク背景確認**（30 秒）:
-   - タスクの「内容」と「DoD」から目的を 1 行で推論表示
-   - 推論に自信がある場合: そのまま実装に進む
-   - 推論に自信がない場合: ユーザーに 1 問だけ確認
-2. タスクを `cc:WIP` に更新。`TASK_BASE_REF=$(git rev-parse HEAD)` を記録
-3. **TDD フェーズ**（`[skip:tdd]` なし & テストFW存在時）:
-   a. テストファイルを先に作成（Red）
-   b. 失敗を確認
-4. コードを実装（Green）
-5. `git commit` で自動コミット（`--no-commit` で省略可）
-6. **自動レビューステージ**（「レビューループ」参照）— TASK_BASE_REF..HEAD の差分をレビュー
-7. タスクを `cc:完了 [hash]` に更新
-8. **リッチ完了報告**（「完了報告フォーマット」参照）
-9. **失敗時の自動再計画**（テスト/CI 失敗時のみ）
+1. 读取 Plans.md，识别目标任务
+   - **如果 Plans.md 不存在**：自动调用 `harness-plan create --ci`，先生成 Plans.md 再继续
+   - 如果表头缺少 DoD / Depends 列：直接停止
+   - **如果会话里有未写入的任务**：从最近的会话上下文提取需求，并自动以 `cc:TODO` 追加到 Plans.md
+1.5. **任务背景确认**（30 秒）：
+   - 根据任务“内容”和“DoD”，用 1 行推断其目标并显示
+   - 如果对推断有信心：直接进入实现
+   - 如果没有把握：只向用户确认 1 个问题
+2. 把任务更新为 `cc:WIP`，并记录 `TASK_BASE_REF=$(git rev-parse HEAD)`
+3. **TDD 阶段**（当不存在 `[skip:tdd]` 且测试框架存在时）：
+   a. 先编写测试文件（Red）
+   b. 确认测试失败
+4. 实现代码（Green）
+5. 自动执行 `git commit`（可通过 `--no-commit` 跳过）
+6. **自动评审阶段**（参见“评审循环”）— 评审 `TASK_BASE_REF..HEAD` 的差异
+7. 把任务更新为 `cc:完了 [hash]`
+8. 输出**富文本完成汇报**（参见“完成汇报格式”）
+9. **失败时自动重规划**（仅在测试 / CI 失败时触发）
 
-### Sequential モード（`all` 指定時のデフォルト）
+### Sequential 模式（指定 `all` 时的默认模式）
 
-Plans.md のタスクを依存順に1件ずつ Solo モードで逐次処理する。
-各タスク完了後に Plans.md を更新し、次タスクに進む。
+按依赖顺序，以 Solo 模式逐个处理 Plans.md 中的任务。
+每完成一个任务，就更新 Plans.md，然后继续下一个任务。
 
-### Parallel モード（`--parallel N` 明示時のみ）
+### Parallel 模式（仅在显式指定 `--parallel N` 时）
 
-独立タスクを Bash の `&` + `wait` で並列実行する。
-公式プラグインの companion `task` を使用し、worktree で Worker ごとに分離する。
+用 Bash 的 `&` + `wait` 并行执行相互独立的任务。
+通过官方插件的 companion `task` 执行，并用 worktree 隔离每个 Worker。
 
-> **制約**: 同一ファイルを変更する可能性があるタスクは並列化しないこと。
-> `git worktree add` で Worker ごとに作業ディレクトリを分離し、Lead がレビュー後に cherry-pick する。
+> **约束**：可能修改同一文件的任务不能并行化。
+> 需要通过 `git worktree add` 为每个 Worker 隔离工作目录，并由 Lead 在评审后执行 cherry-pick。
 
 ```bash
-# Worker ごとに worktree を分離（-b <branch> <path> の順序に注意）
+# 为每个 Worker 隔离 worktree（注意 `-b <branch> <path>` 的顺序）
 git worktree add -b worker-a-$$ /tmp/worker-a-$$
 git worktree add -b worker-b-$$ /tmp/worker-b-$$
 
-# タスク A（cd で worktree に cwd を切り替えてから companion を呼ぶ）
+# 任务 A（先 cd 到 worktree，再调用 companion）
 PROMPT_A=$(mktemp /tmp/codex-prompt-XXXXXX.md)
 cat > "$PROMPT_A" << EOF
-タスク A の内容...
+任务 A 的内容...
 
-完了後、以下の JSON を stdout に出力してください:
+完成后请把以下 JSON 输出到 stdout：
 {"commit": "<hash>", "files_changed": ["path1", "path2"], "summary": "..."}
 EOF
 (cd /tmp/worker-a-$$ && cat "$PROMPT_A" | bash "${PROJECT_ROOT}/scripts/codex-companion.sh" task --write) > /tmp/out-a-$$.json 2>>/tmp/harness-codex-$$.log &
 
-# タスク B（cd で worktree に cwd を切り替えてから companion を呼ぶ）
+# 任务 B（先 cd 到 worktree，再调用 companion）
 PROMPT_B=$(mktemp /tmp/codex-prompt-XXXXXX.md)
 cat > "$PROMPT_B" << EOF
-タスク B の内容...
+任务 B 的内容...
 
-完了後、以下の JSON を stdout に出力してください:
+完成后请把以下 JSON 输出到 stdout：
 {"commit": "<hash>", "files_changed": ["path1", "path2"], "summary": "..."}
 EOF
 (cd /tmp/worker-b-$$ && cat "$PROMPT_B" | bash "${PROJECT_ROOT}/scripts/codex-companion.sh" task --write) > /tmp/out-b-$$.json 2>>/tmp/harness-codex-$$.log &
@@ -131,297 +132,297 @@ EOF
 wait
 rm -f "$PROMPT_A" "$PROMPT_B"
 
-# Lead が各 Worker の出力 JSON から commit hash を取得し、個別にレビュー → cherry-pick
-# ... レビュー・cherry-pick 処理 ...
+# Lead 从各 Worker 输出的 JSON 中提取 commit hash，并逐个评审 → cherry-pick
+# ... 评审与 cherry-pick 处理 ...
 
-# worktree 削除
+# 删除 worktree
 git worktree remove /tmp/worker-a-$$
 git worktree remove /tmp/worker-b-$$
 ```
 
-### Breezing モード（`--breezing` 明示時のみ）
+### Breezing 模式（仅在显式指定 `--breezing` 时）
 
-Lead / Worker / Reviewer の役割分離でチーム実行する。
-Codex の native subagent API を使用する。
+通过 Lead / Worker / Reviewer 角色分离来执行团队模式。
+使用 Codex 的原生 subagent API。
 
-> **`--breezing` は明示時のみ**。ユーザーが「チーム実行で」「breezing で」と指示した場合に限り使用する。
+> **`--breezing` 只在显式指定时使用**。只有当用户明确说“用团队执行”或“用 breezing”时才启用。
 
 ```
 Lead (this agent)
-├── Worker (spawn_agent) — 実装担当
-│   各 Worker は git worktree で分離された作業ディレクトリで動作
-└── Reviewer (companion review --base) — レビュー担当
+├── Worker (spawn_agent) — 负责实现
+│   每个 Worker 都在 git worktree 隔离出的工作目录中运行
+└── Reviewer (companion review --base) — 负责评审
 ```
 
-**Phase A: Pre-delegate（準備）**:
-1. Plans.md を読み込み、対象タスクを特定
-2. 依存グラフを解析し、実行順序を決定（Depends カラム）
-3. 各タスクに対応する git worktree を作成
-4. `scripts/generate-sprint-contract.sh` で `sprint-contract.json` を生成
-5. `scripts/enrich-sprint-contract.sh` で Reviewer 観点を加え、`scripts/ensure-sprint-contract-ready.sh` で未承認なら停止
+**Phase A: Pre-delegate（准备）**:
+1. 读取 Plans.md，识别目标任务
+2. 解析依赖图，决定执行顺序（依据 Depends 列）
+3. 为每个任务创建对应的 git worktree
+4. 用 `scripts/generate-sprint-contract.sh` 生成 `sprint-contract.json`
+5. 用 `scripts/enrich-sprint-contract.sh` 补充 Reviewer 视角，并通过 `scripts/ensure-sprint-contract-ready.sh` 在未批准时中止
 
-**Phase B: Delegate（Worker spawn → レビュー → cherry-pick）**:
+**Phase B: Delegate（Worker spawn → 评审 → cherry-pick）**:
 
-各タスクについて以下を**逐次**実行する（依存順）:
+对每个任务按**顺序**执行以下流程（依赖顺序）：
 
 ```
 for task in execution_order:
-    # B-0. 作業ディレクトリ分離
+    # B-0. 隔离工作目录
     worktree_path = "/tmp/worker-{task.number}-$$"
     branch_name = "worker-{task.number}-$$"
     git worktree add -b {branch_name} {worktree_path}
-    TASK_BASE_REF = git rev-parse HEAD  # このタスク固有の base ref
+    TASK_BASE_REF = git rev-parse HEAD  # 该任务专属的 base ref
 
-    # B-1. sprint-contract を生成
+    # B-1. 生成 sprint-contract
     contract_path = bash("scripts/generate-sprint-contract.sh {task.number}")
-    contract_path = bash("scripts/enrich-sprint-contract.sh {contract_path} --check \"DoD を reviewer 観点で確認\" --approve")
+    contract_path = bash("scripts/enrich-sprint-contract.sh {contract_path} --check \"从 reviewer 视角确认 DoD\" --approve")
     bash("scripts/ensure-sprint-contract-ready.sh {contract_path}")
 
-    # B-2. Worker spawn（Codex native subagent）
+    # B-2. 启动 Worker（Codex native subagent）
     Plans.md: task.status = "cc:WIP"
 
     worker_id = spawn_agent({
-        message: "作業ディレクトリ: {worktree_path} で作業してください。\n\nタスク: {task.内容}\nDoD: {task.DoD}\ncontract_path: {contract_path}\n\n実装してください。完了後 git commit してください。\n\n完了時、以下の JSON を返してください:\n{\"commit\": \"<hash>\", \"files_changed\": [\"path1\"], \"summary\": \"...\"}",
+        message: "请在工作目录 {worktree_path} 中执行。\n\n任务: {task.内容}\nDoD: {task.DoD}\ncontract_path: {contract_path}\n\n请完成实现，并在结束后执行 git commit。\n\n完成时请返回以下 JSON:\n{\"commit\": \"<hash>\", \"files_changed\": [\"path1\"], \"summary\": \"...\"}",
         fork_context: true
     })
     wait_agent({ ids: [worker_id] })
-    # Worker の出力から commit hash, files_changed, summary を取得
+    # 从 Worker 输出中取得 commit hash、files_changed、summary
 
-    # B-3. Lead がレビュー実行（companion review --base TASK_BASE_REF）
-    # このタスク固有の diff のみをレビュー（TASK_BASE_REF 起点）
-    # 公式プラグインの構造化レビューを使用
-    verdict = companion_review(TASK_BASE_REF)  # static review（詳細は「レビューループ」参照）
+    # B-3. Lead 执行评审（companion review --base TASK_BASE_REF）
+    # 只评审该任务独有的 diff（以 TASK_BASE_REF 为起点）
+    # 使用官方插件的结构化评审
+    verdict = companion_review(TASK_BASE_REF)  # static review（详见“评审循环”）
     profile = jq(contract_path, ".review.reviewer_profile")
     browser_mode = jq(contract_path, ".review.browser_mode // \"scripted\"")
     review_input = "review-output.json"
     if profile == "runtime":
-        # worktree 内で runtime checks を実行（Lead の cwd ではなく Worker の成果物に対して）
+        # 在 worktree 内执行 runtime checks（针对 Worker 成果，而非 Lead 当前 cwd）
         review_input = bash("cd {worktree_path} && scripts/run-contract-review-checks.sh {contract_path}")
         runtime_verdict = jq(review_input, ".verdict")
         if runtime_verdict == "REQUEST_CHANGES":
             verdict = "REQUEST_CHANGES"
         elif runtime_verdict == "DOWNGRADE_TO_STATIC":
-            # runtime 検証コマンドなし → static review 結果にフォールバック
+            # 没有 runtime 校验命令 → 回退到 static review 结果
             review_input = "review-output.json"
     if profile == "browser":
-        # browser artifact は PENDING_BROWSER scaffold。実際の browser 実行は reviewer agent が後続で担当。
-        # review-result には static review の verdict を書く（PENDING_BROWSER ではなく）。
+        # browser artifact 只是 PENDING_BROWSER scaffold，后续由 reviewer agent 真正执行 browser 检查。
+        # review-result 中仍写 static review 的 verdict，而不是 PENDING_BROWSER。
         browser_artifact = bash("scripts/generate-browser-review-artifact.sh {contract_path}")
-        # review_input は static review のまま維持
-    # DOWNGRADE_TO_STATIC が review_input に残っていないことを確認
+        # review_input 继续保持为 static review
+    # 确认 review_input 中没有残留 DOWNGRADE_TO_STATIC
     if review_input != "review-output.json" and jq(review_input, ".verdict") == "DOWNGRADE_TO_STATIC":
         review_input = "review-output.json"
     bash("scripts/write-review-result.sh {review_input} {commit_hash}")
 
-    # B-4. 修正ループ（REQUEST_CHANGES 時、最大 3 回）
+    # B-4. 修复循环（当 verdict 为 REQUEST_CHANGES 时，最多 3 次）
     review_count = 0
     while verdict == "REQUEST_CHANGES" and review_count < 3:
-        # Worker は完了済みだが close していないので send_input で直接指示可能
+        # Worker 已完成但尚未 close，因此可以直接用 send_input 下达修复指令
         send_input({
             id: worker_id,
-            message: "指摘内容: {issues}\n修正して git commit --amend してください。修正後 JSON を再出力してください。"
+            message: "问题列表: {issues}\n请修复后执行 git commit --amend，并重新输出 JSON。"
         })
         wait_agent({ ids: [worker_id] })
-        # 再レビュー（TASK_BASE_REF 起点の差分）
+        # 重新评审（以 TASK_BASE_REF 为起点的差异）
         diff_text = git("-C", worktree_path, "diff", TASK_BASE_REF, "HEAD")
         verdict = codex_exec_review(diff_text)
         review_count++
 
     close_agent({ id: worker_id })
 
-    # B-5. 結果処理
+    # B-5. 处理结果
     if verdict == "APPROVE":
-        # worktree の commit を main に cherry-pick
+        # 将 worktree 中的 commit cherry-pick 到 main
         commit_hash = git("-C", worktree_path, "rev-parse", "HEAD")
         git cherry-pick --no-commit {commit_hash}
         git commit -m "{task.内容}"
         Plans.md: task.status = "cc:完了 [{short_hash}]"
     else:
-        → ユーザーにエスカレーション（Plans.md は cc:WIP のまま）
-        # B-5 以降はスキップ、次タスクも停止
+        → 升级给用户（Plans.md 保持 cc:WIP）
+        # 跳过 B-5 之后的步骤，并停止后续任务
 
-    # B-6. Worktree クリーンアップ
+    # B-6. 清理 Worktree
     git worktree remove {worktree_path}
     git branch -D {branch_name}
 
     # B-7. Progress feed
-    print("📊 Progress: Task {completed}/{total} 完了 — {task.内容}")
+    print("📊 Progress: Task {completed}/{total} 完成 — {task.内容}")
 ```
 
-**Phase C: Post-delegate（統合・報告）**:
-1. 全タスクの commit log を集計
-2. **リッチ完了報告** を出力
-3. Plans.md の最終確認（全タスク cc:完了 になっているか）
+**Phase C: Post-delegate（整合与汇报）**:
+1. 汇总所有任务的 commit log
+2. 输出**富文本完成汇报**
+3. 最终确认 Plans.md（所有任务是否都已变成 `cc:完了`）
 
-## CI 失敗時の対応
+## CI 失败时的处理
 
-1. ログを確認してエラーを特定
-2. 修正を実施
-3. 同一原因で 3 回失敗したら自動修正ループを停止
-4. 失敗ログ・試みた修正・残る論点をまとめてエスカレーション
+1. 查看日志并定位错误
+2. 实施修复
+3. 如果同一原因连续失败 3 次，则停止自动修复循环
+4. 汇总失败日志、尝试过的修复和剩余问题，并升级处理
 
-## 失敗タスクの自動再チケット化
+## 失败任务自动再建工单
 
-タスク完了後にテスト/CI が失敗した場合、修正タスク案を自動生成し、承認後に Plans.md へ反映する。
+如果任务完成后测试 / CI 失败，则自动生成修复任务草案，并在获得批准后写回 Plans.md。
 
-| 条件 | アクション |
+| 条件 | 动作 |
 |------|----------|
-| `cc:完了` 後にテスト失敗 | 修正タスク案を提示し、承認を待つ |
-| CI 失敗（3回未満） | 修正を実施 |
-| CI 失敗（3回目） | 修正タスク案を提示 + エスカレーション |
+| `cc:完了` 后测试失败 | 提示修复任务草案，并等待批准 |
+| CI 失败（未满 3 次） | 直接执行修复 |
+| CI 失败（第 3 次） | 提示修复任务草案 + 升级处理 |
 
-## レビューループ
+## 评审循环
 
-実装完了後に自動実行される品質検証ステージ。
-**全モード共通**（Solo / Sequential / Parallel / Breezing）で統一的に適用される。
+这是在实现完成后自动执行的质量验证阶段。
+会统一应用于**所有模式**（Solo / Sequential / Parallel / Breezing）。
 
-### レビュー実行（公式プラグイン companion 経由）
+### 执行评审（通过官方 companion 插件）
 
-公式プラグイン `codex-plugin-cc` の companion review を使用する。
-構造化出力（`review-output.schema.json` 準拠）で verdict を取得する。
+使用官方插件 `codex-plugin-cc` 的 companion review。
+通过结构化输出（遵循 `review-output.schema.json`）获取 verdict。
 
-> **差分の起点**: 各タスク固有の `TASK_BASE_REF`（タスク着手時の HEAD）を使う。
-> 累積差分ではなく、そのタスクの変更のみをレビュー対象にする。
+> **差异起点**：使用每个任务独有的 `TASK_BASE_REF`（开始该任务时的 HEAD）。
+> 评审对象不是累计差异，而是该任务本身的改动。
 
 ```bash
-# タスク開始時に base ref を記録（cc:WIP 更新前に実行）
+# 在任务开始时记录 base ref（在更新 cc:WIP 前执行）
 TASK_BASE_REF=$(git rev-parse HEAD)
 
 # ... 実装完了後 ...
 
-# 公式プラグインの構造化レビューを実行
+# 执行官方插件的结构化评审
 bash scripts/codex-companion.sh review --base "${TASK_BASE_REF}"
 REVIEW_EXIT=$?
 ```
 
-**verdict マッピング**（公式プラグイン → Harness 形式）:
+**verdict 映射**（官方插件 → Harness 形式）：
 
-| 公式 plugin | Harness | verdict 影響 |
+| 官方插件 | Harness | 对 verdict 的影响 |
 |---|---|---|
 | `approve` | `APPROVE` | - |
 | `needs-attention` | `REQUEST_CHANGES` | - |
-| `findings[].severity: critical` | `critical_issues[]` | 1件でも → REQUEST_CHANGES |
-| `findings[].severity: high` | `major_issues[]` | 1件でも → REQUEST_CHANGES |
-| `findings[].severity: medium/low` | `recommendations[]` | verdict に影響しない |
+| `findings[].severity: critical` | `critical_issues[]` | 只要 1 条就 → REQUEST_CHANGES |
+| `findings[].severity: high` | `major_issues[]` | 只要 1 条就 → REQUEST_CHANGES |
+| `findings[].severity: medium/low` | `recommendations[]` | 不影响 verdict |
 
-companion review の出力から verdict を判定する:
-- `verdict` が `approve` → `APPROVE`
-- `verdict` が `needs-attention` → `REQUEST_CHANGES`
-- `findings` に `critical` / `high` severity がある → `REQUEST_CHANGES`
+根据 companion review 输出判断 verdict：
+- `verdict` 为 `approve` → `APPROVE`
+- `verdict` 为 `needs-attention` → `REQUEST_CHANGES`
+- `findings` 中存在 `critical` / `high` severity → `REQUEST_CHANGES`
 
-### APPROVE / REQUEST_CHANGES の判定基準
+### APPROVE / REQUEST_CHANGES 判定标准
 
-| 重要度 | 定義 | verdict への影響 |
+| 严重度 | 定义 | 对 verdict 的影响 |
 |--------|------|-----------------|
-| **critical** | セキュリティ脆弱性、データ損失リスク、本番障害の可能性 | 1 件でも → REQUEST_CHANGES |
-| **major** | 既存機能の破壊、仕様との明確な矛盾、テスト不通過 | 1 件でも → REQUEST_CHANGES |
-| **minor** | 命名改善、コメント不足、スタイル不統一 | verdict に影響しない |
-| **recommendation** | ベストプラクティス提案、将来の改善案 | verdict に影響しない |
+| **critical** | 安全漏洞、数据丢失风险、可能导致生产故障 | 只要 1 条就 → REQUEST_CHANGES |
+| **major** | 破坏现有功能、与规格明显冲突、测试不通过 | 只要 1 条就 → REQUEST_CHANGES |
+| **minor** | 命名改进、注释不足、风格不统一 | 不影响 verdict |
+| **recommendation** | 最佳实践建议、未来改进建议 | 不影响 verdict |
 
-> **重要**: minor / recommendation のみの場合は **必ず APPROVE** を返すこと。
+> **重要**：如果只有 minor / recommendation，必须返回 **APPROVE**。
 
-### 修正ループ（REQUEST_CHANGES 時）
+### 修复循环（当 verdict 为 REQUEST_CHANGES 时）
 
 ```
 review_count = 0
 MAX_REVIEWS = 3
 
 while verdict == "REQUEST_CHANGES" and review_count < MAX_REVIEWS:
-    1. レビュー指摘を解析（critical / major のみ対象）
-    2. 各指摘に対して修正を実装
+    1. 解析评审意见（只处理 critical / major）
+    2. 针对每条意见完成修复
     3. git commit --amend
-    4. 再度 companion review でレビューを実行（TASK_BASE_REF 起点）
+    4. 再次执行 companion review（以 TASK_BASE_REF 为起点）
     review_count++
 
 if review_count >= MAX_REVIEWS and verdict != "APPROVE":
-    → ユーザーにエスカレーション
-    → 「3 回修正しましたが以下の critical/major 指摘が残っています」+ 指摘一覧を表示
-    → ユーザー判断を待つ（続行 / 中断）
+    → 升级给用户
+    → 显示“已经修复 3 次，但仍残留以下 critical / major 问题”+ 问题列表
+    → 等待用户决定（继续 / 中断）
 ```
 
-### Breezing モードでの適用
+### 在 Breezing 模式中的适用方式
 
-1. Worker が worktree 内で実装・commit → `wait_agent` で完了待ち
-2. Lead が companion review でレビュー（TASK_BASE_REF 起点）
-3. REQUEST_CHANGES → `send_input` で Worker に修正指示 → Worker が amend
-4. 修正後、再レビュー（最大 3 回）
-5. `close_agent` で Worker を終了
-6. APPROVE → Lead が main に cherry-pick → Plans.md を `cc:完了 [{hash}]` に更新
+1. Worker 在 worktree 中实现并提交 → 用 `wait_agent` 等待完成
+2. Lead 用 companion review 执行评审（以 TASK_BASE_REF 为起点）
+3. 如果是 REQUEST_CHANGES → 用 `send_input` 给 Worker 发修复指令 → Worker 执行 amend
+4. 修复后重新评审（最多 3 次）
+5. 用 `close_agent` 结束 Worker
+6. 若为 APPROVE → Lead cherry-pick 到 main → 把 Plans.md 更新为 `cc:完了 [{hash}]`
 
-### Worker の出力契約
+### Worker 输出契约
 
-Worker プロンプトには、完了時に以下の JSON を返すことを明示する:
+必须在 Worker prompt 中明确要求：完成时返回以下 JSON：
 
 ```json
 {
   "commit": "a1b2c3d",
   "files_changed": ["src/foo.ts", "tests/foo.test.ts"],
-  "summary": "foo モジュールに bar 機能を追加"
+  "summary": "为 foo 模块添加 bar 功能"
 }
 ```
 
-Lead はこの JSON を解析して commit hash とファイル一覧を取得する。
-Worker が JSON を返さなかった場合は `git log --oneline -1` で直近 commit を取得する。
+Lead 会解析这段 JSON，拿到 commit hash 和文件列表。
+如果 Worker 没有返回 JSON，则回退到 `git log --oneline -1` 获取最近一次 commit。
 
-## 完了報告フォーマット
+## 完成汇报格式
 
-タスク完了時に自動出力される視覚的サマリ。
+任务完成时自动输出的可视化摘要。
 
-### Solo テンプレート
+### Solo 模板
 
 ```
 ┌─────────────────────────────────────────────┐
-│  ✓ Task {N} 完了: {タスク名}                    │
+│  ✓ Task {N} 完成: {任务名}                      │
 ├─────────────────────────────────────────────┤
-│  ■ 何をしたか                                 │
-│    • {変更内容 1}                              │
-│    • {変更内容 2}                              │
-│  ■ 何が変わるか                                │
-│    Before: {旧動作}                            │
-│    After:  {新動作}                            │
-│  ■ 変更ファイル ({N} files)                    │
-│    {ファイルパス 1}                             │
-│  ■ 残りの課題                                  │
-│    Plans.md に {M} 件の未完了タスクあり          │
+│  ■ 做了什么                                   │
+│    • {变更内容 1}                              │
+│    • {变更内容 2}                              │
+│  ■ 会带来什么变化                              │
+│    Before: {旧行为}                            │
+│    After:  {新行为}                            │
+│  ■ 变更文件 ({N} files)                        │
+│    {文件路径 1}                                │
+│  ■ 剩余任务                                    │
+│    Plans.md 中还有 {M} 个未完成任务             │
 │  commit: {hash} | review: {APPROVE}           │
 └─────────────────────────────────────────────┘
 ```
 
-### Breezing テンプレート
+### Breezing 模板
 
 ```
 ┌─────────────────────────────────────────────┐
-│  ✓ Breezing 完了: {N}/{M} タスク             │
+│  ✓ Breezing 完成: {N}/{M} 个任务             │
 ├─────────────────────────────────────────────┤
-│  1. ✓ {タスク名 1}            [{hash1}]      │
-│  2. ✓ {タスク名 2}            [{hash2}]      │
-│  ■ 全体の変更                                 │
+│  1. ✓ {任务名 1}              [{hash1}]      │
+│  2. ✓ {任务名 2}              [{hash2}]      │
+│  ■ 整体变更                                   │
 │    {N} files changed, {A} insertions(+),     │
 │    {D} deletions(-)                          │
-│  ■ 残りの課題                                  │
-│    Plans.md に {K} 件の未完了タスクあり         │
+│  ■ 剩余任务                                    │
+│    Plans.md 中还有 {K} 个未完成任务             │
 └─────────────────────────────────────────────┘
 ```
 
-## Claude Code 版との差分
+## 与 Claude Code 版的差异
 
-| 項目 | Claude Code 版 | Codex ネイティブ版（本ファイル） |
+| 项目 | Claude Code 版 | Codex 原生版（本文件） |
 |------|---------------|-------------------------------|
 | Worker spawn | `Agent(subagent_type="worker")` | `spawn_agent({message, fork_context})` |
-| 完了待ち | `Agent` の戻り値 | `wait_agent({ids: [id]})` |
-| 修正指示 | `SendMessage(to: agentId)` | `send_input({id, message})` |
-| Worker 終了 | 自動（Agent tool 戻り値） | `close_agent({id})` で明示終了 |
-| Worktree 分離 | `isolation="worktree"` 自動管理 | `git worktree add` で手動分離 |
-| 権限 | `bypassPermissions` | companion `task --write` / `spawn_agent`: セッション権限継承 |
-| レビュー | Codex exec → Reviewer agent fallback | companion `review --base` （構造化出力） |
-| verdict 取得 | Agent 応答を解析 | companion review の verdict フィールド（approve/needs-attention） |
-| モード自動昇格 | タスク数で自動判定 | 明示フラグのみ（自動昇格しない） |
+| 等待完成 | `Agent` 返回值 | `wait_agent({ids: [id]})` |
+| 修复指示 | `SendMessage(to: agentId)` | `send_input({id, message})` |
+| 结束 Worker | 自动（Agent tool 返回值） | 用 `close_agent({id})` 显式结束 |
+| Worktree 隔离 | `isolation="worktree"` 自动管理 | 手动执行 `git worktree add` |
+| 权限 | `bypassPermissions` | companion `task --write` / `spawn_agent`: 继承会话权限 |
+| 评审 | Codex exec → Reviewer agent fallback | companion `review --base`（结构化输出） |
+| verdict 获取 | 解析 Agent 响应 | 使用 companion review 的 verdict 字段（approve/needs-attention） |
+| 模式自动升级 | 按任务数自动判定 | 仅依赖显式 flag（不会自动升级） |
 | Effort 制御 | `ultrathink` + `/effort` | `model_reasoning_effort` in config.toml |
-| Auto-Refinement | `/simplify` | なし |
+| Auto-Refinement | `/simplify` | 无 |
 
-## 関連スキル
+## 相关技能
 
-- `harness-plan` — 実行するタスクを計画する
-- `harness-sync` — 実装と Plans.md を同期する
-- `harness-review` — 実装のレビュー
-- `harness-release` — バージョンバンプ・リリース
+- `harness-plan` — 规划要执行的任务
+- `harness-sync` — 同步实现状态与 Plans.md
+- `harness-review` — 评审实现结果
+- `harness-release` — 版本升级与发布

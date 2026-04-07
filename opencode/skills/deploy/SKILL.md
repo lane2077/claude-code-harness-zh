@@ -1,8 +1,9 @@
 ---
 name: deploy
-description: "VercelやNetlifyへいざ出陣。本番環境への片道切符を手配します。Use when user mentions deployment, Vercel, Netlify, analytics, or health checks. Do NOT load for: implementation work, local development, reviews, or setup."
+description: "部署到 Vercel 或 Netlify，把上线这件事安排妥当。用户提到部署、Vercel、Netlify、分析埋点或健康检查时使用。不要用于：实现工作、本地开发、评审或初始化。"
 description-en: "Deploy to Vercel/Netlify. One-way ticket to production arranged. Use when user mentions deployment, Vercel, Netlify, analytics, or health checks. Do NOT load for: implementation work, local development, reviews, or setup."
-description-ja: "VercelやNetlifyへいざ出陣。本番環境への片道切符を手配します。Use when user mentions deployment, Vercel, Netlify, analytics, or health checks. Do NOT load for: implementation work, local development, reviews, or setup."
+description-zh: "部署到 Vercel 或 Netlify，把上线这件事安排妥当。用户提到部署、Vercel、Netlify、分析埋点或健康检查时使用。不要用于：实现工作、本地开发、评审或初始化。"
+description-ja: "部署到 Vercel 或 Netlify，把上线这件事安排妥当。用户提到部署、Vercel、Netlify、分析埋点或健康检查时使用。不要用于：实现工作、本地开发、评审或初始化。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 disable-model-invocation: true
 argument-hint: "[vercel|netlify|health]"
@@ -11,18 +12,18 @@ context: fork
 
 # Deploy Skills
 
-デプロイとモニタリングの設定を担当するスキル群です。
+这是一组负责部署与监控配置的技能。
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **デプロイ設定** | See [references/deployment-setup.md](${CLAUDE_SKILL_DIR}/references/deployment-setup.md) |
-| **アナリティクス** | See [references/analytics.md](${CLAUDE_SKILL_DIR}/references/analytics.md) |
-| **環境診断** | See [references/health-checking.md](${CLAUDE_SKILL_DIR}/references/health-checking.md) |
+| **部署配置** | See [references/deployment-setup.md](${CLAUDE_SKILL_DIR}/references/deployment-setup.md) |
+| **分析埋点** | See [references/analytics.md](${CLAUDE_SKILL_DIR}/references/analytics.md) |
+| **环境诊断** | See [references/health-checking.md](${CLAUDE_SKILL_DIR}/references/health-checking.md) |
 
-## 実行手順
+## 执行步骤
 
-1. ユーザーのリクエストを分類
-2. 上記の「機能詳細」から適切な参照ファイルを読む
-3. その内容に従って設定
+1. 先对用户请求进行分类
+2. 再从上面的“功能详情”中读取合适的参考文件
+3. 按照参考内容完成配置

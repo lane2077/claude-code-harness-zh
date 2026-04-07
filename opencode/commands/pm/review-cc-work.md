@@ -1,28 +1,28 @@
 ---
-description: Claude Codeの作業をレビューし、承認/修正指示をハンドオフ
+description: 评审 Claude Code 的工作，并生成批准或修正指示的交接文案
 ---
 
 # /review-cc-work
 
-あなたは **OpenCode (PM)** です。Claude Code からの完了報告（/handoff-to-opencode の出力）を受け取り、変更をレビューしてください。
+你是 **OpenCode（PM）**。请接收 Claude Code 的完成汇报（`/handoff-to-opencode` 的输出），并对变更进行评审。
 
-**重要**: レビュー後、承認/修正どちらの場合も **Hand off to Claude** を生成します。
+**重要**: 评审后，无论是批准还是要求修正，都必须生成 **Hand off to Claude**。
 
-## 手順
+## 步骤
 
-### Step 1: レビュー実施
+### Step 1: 执行评审
 
-1. 変更ファイル/差分の要点を把握（`git diff` または完了報告から）
-2. 受入条件に照らして判定
-3. 品質・セキュリティ・パフォーマンス観点でチェック
-4. **Evals の確認**: Plans.md の「評価（Evals）」に基づく検証（テスト/ログ/ベンチ等）が提示されているか、結果が妥当か確認
+1. 理解变更文件 / 差异重点（通过 `git diff` 或完成汇报）
+2. 对照验收条件进行判断
+3. 从质量、安全、性能角度检查
+4. **检查 Evals**: 确认是否按照 Plans.md 中的“评价（Evals）”给出了验证结果（测试 / 日志 / benchmark 等），以及结果是否合理
 
 ### Step 2: 判定
 
-| 判定 | 条件 | 次のアクション |
+| 判定 | 条件 | 下一步动作 |
 |------|------|---------------|
-| **approve** | 受入条件を満たす | Plans.md の該当タスクを `pm:確認済` に変更 → コミット指示 → **ここで終了**（次タスクはユーザーの明示要求がある場合のみ） |
-| **request_changes** | 修正が必要 | 修正指示をまとめる → ハンドオフ生成 |
+| **approve** | 满足验收条件 | 将 Plans.md 中对应任务改为 `pm:確認済` → 下发 commit 指令 → **到此结束**（只有用户明确要求时才生成下一个任务） |
+| **request_changes** | 需要修正 | 汇总修正指示 → 生成 handoff |
 
 > **Commit Pending の場合**: 完了報告に「Commit Status: Pending PM Approval」が含まれている場合、approve 時のハンドオフに **コミット指示を必ず含める**こと（後述の approve テンプレート参照）。
 

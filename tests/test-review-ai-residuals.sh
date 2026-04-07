@@ -1,5 +1,5 @@
 #!/bin/bash
-# review-ai-residuals.sh の最小回帰テスト
+# review-ai-residuals.sh 的最小回归测试
 
 set -euo pipefail
 

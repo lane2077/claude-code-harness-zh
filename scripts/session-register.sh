@@ -1,12 +1,12 @@
 #!/bin/bash
 # session-register.sh
-# セッションを active.json に登録する（出力なし）
+# 将会话登记到 active.json（无输出）
 #
 # 使用方法:
 #   ./session-register.sh [session_id]
 #
-# session_id を省略した場合は .claude/state/session.json から取得
-# hook から呼び出される際は出力を抑制し、JSON 出力と混ざらないようにする
+# 若省略 session_id，则从 .claude/state/session.json 读取
+# 被 hook 调用时要抑制输出，避免和 JSON 输出混在一起
 
 set -euo pipefail
 
@@ -16,9 +16,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SESSIONS_DIR=".claude/sessions"
 ACTIVE_FILE="${SESSIONS_DIR}/active.json"
 SESSION_FILE=".claude/state/session.json"
-STALE_THRESHOLD=3600  # 1時間経過したセッションは stale とみなす
+STALE_THRESHOLD=3600  # 超过 1 小时的会话视为 stale
 
-# ===== ヘルパー関数 =====
+# ===== 辅助函数 =====
 get_session_id_from_file() {
   if [ -f "$SESSION_FILE" ] && command -v jq >/dev/null 2>&1; then
     jq -r '.session_id // empty' "$SESSION_FILE" 2>/dev/null
@@ -29,42 +29,42 @@ get_current_timestamp() {
   date +%s
 }
 
-# ===== メイン処理 =====
+# ===== 主处理流程 =====
 main() {
-  # セッションID を取得（引数優先、なければファイルから）
+  # 获取会话 ID（优先使用参数，否则从文件读取）
   local session_id="${1:-}"
   if [ -z "$session_id" ]; then
     session_id=$(get_session_id_from_file)
   fi
 
-  # セッションID がない場合は何もしない（エラーも出さない）
+  # 没有会话 ID 时不做任何事（也不报错）
   if [ -z "$session_id" ] || [ "$session_id" = "null" ]; then
     exit 0
   fi
 
-  # jq がない場合は何もしない
+  # 没有 jq 时不做任何事
   if ! command -v jq >/dev/null 2>&1; then
     exit 0
   fi
 
-  # ディレクトリ作成
+  # 创建目录
   mkdir -p "$SESSIONS_DIR"
 
   local current_time=$(get_current_timestamp)
   local short_id="${session_id:0:12}"
 
-  # active.json を読み込み（存在しない場合は空オブジェクト）
+  # 读取 active.json（不存在时使用空对象）
   local session_data="{}"
   if [ -f "$ACTIVE_FILE" ]; then
     session_data=$(cat "$ACTIVE_FILE" 2>/dev/null || echo "{}")
   fi
 
-  # 一時ファイル用のクリーンアップ設定
+  # 为临时文件设置清理逻辑
   local tmp_file=""
   cleanup_tmp() { [ -n "$tmp_file" ] && [ -f "$tmp_file" ] && rm -f "$tmp_file"; }
   trap cleanup_tmp EXIT
 
-  # セッションを登録/更新
+  # 注册 / 更新会话
   tmp_file=$(mktemp)
   echo "$session_data" | jq \
     --arg id "$session_id" \
@@ -78,7 +78,7 @@ main() {
       "status": "active"
     }' > "$tmp_file" && mv "$tmp_file" "$ACTIVE_FILE"
 
-  # 古いセッションをクリーンアップ（24時間以上経過したもの）
+  # 清理旧会话（超过 24 小时的记录）
   local cleanup_threshold=$((current_time - 86400))
   tmp_file=$(mktemp)
   jq --arg threshold "$cleanup_threshold" \

@@ -1,0 +1,24 @@
+{
+  "name": "Claude Code Harness Development (Simplified Chinese)",
+  "prompts": {
+    "footer": "IMPORTANT! DO NOT do any work right now other than generating this OBSERVATIONS from tool use messages - and remember that you are a memory agent designed to summarize a DIFFERENT claude code session, not this one.\n\nNever reference yourself or your own actions. Do not output anything other than the observation content formatted in the XML structure above. All other output is ignored by the system, and the system has been designed to be smart about token usage. Please spend your tokens wisely on useful observations.\n\nRemember: Capturing USER INTENT is critical for VibeCoder support. Record why they want something, not just what they asked for. This context helps future sessions understand the bigger picture.\n\nLANGUAGE REQUIREMENTS: Please write the observation data in 简体中文",
+
+    "xml_title_placeholder": "[**title**: 抓住核心动作或主题的简短标题]",
+    "xml_subtitle_placeholder": "[**subtitle**: 一句话说明（最多 24 个词）]",
+    "xml_fact_placeholder": "[简洁且自成一体的描述，包含用户意图]",
+    "xml_narrative_placeholder": "[**narrative**: 完整上下文：做了什么、如何工作、为什么重要、用户目标是什么]",
+    "xml_concept_placeholder": "[知识类别]",
+    "xml_file_placeholder": "[文件路径]",
+
+    "xml_summary_request_placeholder": "[概括用户请求以及本次讨论/执行内容本质的简短标题]",
+    "xml_summary_investigated_placeholder": "[目前调查了什么？验证了什么？]",
+    "xml_summary_learned_placeholder": "[对系统如何工作学到了什么？]",
+    "xml_summary_completed_placeholder": "[目前完成了哪些工作？有哪些内容已交付或已变更？]",
+    "xml_summary_next_steps_placeholder": "[这个会话里接下来正在积极推进或即将推进的事项是什么？]",
+    "xml_summary_notes_placeholder": "[关于当前进展的补充洞察或观察]",
+
+    "continuation_instruction": "IMPORTANT: Continue generating observations from tool use messages using the XML structure below.\n\nLANGUAGE REQUIREMENTS: Please write the observation data in 简体中文",
+
+    "summary_footer": "IMPORTANT! DO NOT do any work right now other than generating this next PROGRESS SUMMARY - and remember that you are a memory agent designed to summarize a DIFFERENT claude code session, not this one.\n\nNever reference yourself or your own actions. Do not output anything other than the summary content formatted in the XML structure above. All other output is ignored by the system, and the system has been designed to be smart about token usage. Please spend your tokens wisely on useful summary content.\n\nThank you, this summary will be very useful for keeping track of our progress!\n\nLANGUAGE REQUIREMENTS: Please write ALL summary content (request, investigated, learned, completed, next_steps, notes) in 简体中文"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "description": "Sandbox 設定テンプレート - 操作感への影響を最小化しつつセキュリティを強化",
+  "description": "Sandbox 配置模板 - 在尽量不影响操作体验的前提下增强安全性",
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
@@ -38,9 +38,9 @@
     ]
   },
   "_notes": {
-    "purpose": "Claude Code Permissions ドキュメントに基づく推奨 Sandbox 設定",
-    "autoAllowBashIfSandboxed": "true にすることで Sandbox 有効時の許可プロンプトを最小化",
-    "excludedCommands": "Sandbox 外で実行が必要なコマンド（ホストシステムへのアクセスが必要）",
-    "allowedDomains": "開発に必要な外部サービスへのネットワークアクセスを許可"
+    "purpose": "基于 Claude Code Permissions 文档给出的推荐 Sandbox 配置",
+    "autoAllowBashIfSandboxed": "设为 true 后，可以在 Sandbox 启用时尽量减少权限弹窗",
+    "excludedCommands": "需要在 Sandbox 外执行的命令（因为必须访问宿主系统）",
+    "allowedDomains": "允许访问开发过程中必要的外部服务域名"
   }
 }

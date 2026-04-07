@@ -1,5 +1,5 @@
 #!/bin/bash
-# session-init / session-resume が snapshot 要約を additionalContext に含めることを確認
+# 检查 session-init / session-resume 是否会把 snapshot 摘要写入 additionalContext
 
 set -euo pipefail
 

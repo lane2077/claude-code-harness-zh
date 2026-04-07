@@ -1,6 +1,6 @@
 #!/bin/bash
 # generate-browser-review-artifact.sh
-# browser profile 用の review artifact 雛形を生成する。
+# 为 browser profile 生成 review artifact 模板。
 
 set -euo pipefail
 
@@ -70,13 +70,13 @@ has_agent_browser() {
 }
 
 detect_route() {
-  # 環境変数による明示 override（テスト用）
+  # 通过环境变量显式 override（用于测试）
   if [ -n "${HARNESS_BROWSER_REVIEW_ROUTE:-}" ]; then
     printf '%s' "${HARNESS_BROWSER_REVIEW_ROUTE}"
     return 0
   fi
 
-  # contract 内の route 指定を尊重（sprint-contract で明示された場合）
+  # 优先使用 contract 中显式指定的 route（当 sprint-contract 已明确指定时）
   local contract_route
   contract_route="$(jq -r '.review.route // ""' "$CONTRACT_FILE" 2>/dev/null)"
   if [ -n "$contract_route" ]; then
@@ -104,10 +104,10 @@ detect_route() {
     return 0
   fi
 
-  # scripted モードでは agent-browser にフォールバックしない。
-  # agent-browser は exploratory 前提の snapshot/探索ベースであり、
-  # scripted contract の trace/assertion 証跡と互換性がないため、
-  # Playwright がなければ Chrome DevTools に直接フォールバックする。
+  # 在 scripted 模式下不要回退到 agent-browser。
+  # agent-browser 默认是 exploratory 的 snapshot / 探索式路线，
+  # 与 scripted contract 依赖的 trace / assertion 证据并不兼容，
+  # 因此若没有 Playwright，就直接回退到 Chrome DevTools。
   printf '%s' "chrome-devtools"
 }
 

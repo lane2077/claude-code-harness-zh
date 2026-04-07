@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # codex-worker-quality-gate.sh
-# Orchestrator による Worker 成果物の品質検証
+# 由 Orchestrator 执行的 Worker 产物质量校验
 #
 # Usage:
 #   ./scripts/codex-worker-quality-gate.sh --worktree PATH [--skip-gate GATE --reason TEXT]
@@ -9,20 +9,20 @@
 
 set -euo pipefail
 
-# スクリプトディレクトリ
+# 脚本目录
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# 共通ライブラリ読み込み
+# 加载公共库
 # shellcheck source=lib/codex-worker-common.sh
 source "$SCRIPT_DIR/lib/codex-worker-common.sh"
 
 # ============================================
-# ローカル設定
+# 本地配置
 # ============================================
 GATE_SKIP_LOG=".claude/state/gate-skips.log"
 AGENTS_SUMMARY_PATTERN='AGENTS_SUMMARY:[[:space:]]*(.+?)[[:space:]]*\|[[:space:]]*HASH:([A-Fa-f0-9]{8})'
 
-# スキップログ記録
+# 记录跳过日志
 log_skip() {
     local gate="$1"
     local reason="$2"
@@ -32,7 +32,7 @@ log_skip() {
     printf '%s\t%s\t%s\t%s\n' "$(now_utc)" "$gate" "$reason" "$user" >> "$GATE_SKIP_LOG"
 }
 
-# diff の起点を解決（デフォルトブランチの merge-base、なければ HEAD~1、最後は HEAD）
+# 解析 diff 基线（优先默认分支的 merge-base，其次 HEAD~1，最后回退到 HEAD）
 resolve_diff_base() {
     local worktree="$1"
     local default_branch
@@ -48,7 +48,7 @@ resolve_diff_base() {
     echo "$diff_base"
 }
 
-# 指定範囲の追加行を取得（改行でそのまま返す）
+# 获取指定范围内新增的行（按原始换行返回）
 collect_added_lines() {
     local worktree="$1"
     local diff_base="$2"
@@ -59,7 +59,7 @@ collect_added_lines() {
         '*.py' '*.go' '*.rs' '*.txt' 2>/dev/null | grep '^+' | grep -v '^+++ ' || true
 }
 
-# 指定範囲の変更ファイルを取得
+# 获取指定范围内的变更文件
 collect_changed_files() {
     local worktree="$1"
     local diff_base="$2"
@@ -70,27 +70,27 @@ collect_changed_files() {
         '*.py' '*.go' '*.rs' '*.txt' 2>/dev/null || true
 }
 
-# Gate 1: 証跡検証
+# Gate 1: 证据校验
 gate_evidence() {
     local worktree="$1"
     local output_file="$2"
 
-    log_gate "Gate 1: 証跡検証 (evidence)"
+    log_gate "Gate 1: 证据校验 (evidence)"
 
-    # AGENTS.md のハッシュ計算
+    # 计算 AGENTS.md 哈希
     local agents_file="$worktree/AGENTS.md"
     if [[ ! -f "$agents_file" ]]; then
         echo '{"status": "critical", "details": "AGENTS.md not found"}' > "$output_file"
-        return 2  # Critical: AGENTS.md 必須
+        return 2  # Critical: AGENTS.md 必需
     fi
 
-    # ハッシュ計算（engine と完全同一: BOM除去、CR除去、SHA256先頭8文字）
+    # 计算哈希（与 engine 完全一致：去除 BOM、去除 CR、取 SHA256 前 8 位）
     local expected_hash
     expected_hash=$(calculate_file_hash "$agents_file" 8)
 
-    # Worker 出力から AGENTS_SUMMARY を検索
-    # 1. Worker 出力ログ（優先）
-    # 2. 最新のコミットメッセージ（フォールバック）
+    # 从 Worker 输出中搜索 AGENTS_SUMMARY
+    # 1. Worker 输出日志（优先）
+    # 2. 最新提交信息（兜底）
     local worker_output_log="$worktree/.claude/state/worker-output.log"
     local search_content=""
     local found_in_log=false
@@ -102,7 +102,7 @@ gate_evidence() {
         fi
     fi
 
-    # ログで未検出の場合はコミットメッセージをフォールバック検索
+    # 如果日志中没找到，再去提交信息中兜底搜索
     if [[ "$found_in_log" == "false" ]]; then
         local commit_msg
         commit_msg=$(cd "$worktree" && git log -1 --pretty=%B 2>/dev/null || echo "")
@@ -111,55 +111,55 @@ gate_evidence() {
         fi
     fi
 
-    # パターンマッチ（AGENTS_SUMMARY 行からのみ HASH を抽出）
+    # 模式匹配（只从 AGENTS_SUMMARY 所在行提取 HASH）
     if echo "$search_content" | grep -qE "$AGENTS_SUMMARY_PATTERN"; then
         local found_hash
-        # AGENTS_SUMMARY を含む行からのみ HASH を抽出（無関係な HASH を拾わない）
+        # 只从包含 AGENTS_SUMMARY 的行提取 HASH，避免误拾取无关 HASH
         found_hash=$(echo "$search_content" | grep -E 'AGENTS_SUMMARY' | grep -oE 'HASH:[A-Fa-f0-9]{8}' | head -1 | cut -d: -f2)
 
         if [[ "${found_hash,,}" == "${expected_hash,,}" ]]; then
-            echo '{"status": "passed", "details": "証跡確認OK"}' > "$output_file"
+            echo '{"status": "passed", "details": "证据校验通过"}' > "$output_file"
             return 0
         else
-            echo "{\"status\": \"failed\", \"details\": \"ハッシュ不一致: expected=$expected_hash, found=$found_hash\"}" > "$output_file"
-            return 1  # High: ハッシュ不一致は再試行可能
+            echo "{\"status\": \"failed\", \"details\": \"哈希不一致: expected=$expected_hash, found=$found_hash\"}" > "$output_file"
+            return 1  # High: 哈希不一致，可重试
         fi
     else
-        echo '{"status": "critical", "details": "AGENTS_SUMMARY 証跡が見つかりません（即失敗）"}' > "$output_file"
-        return 2  # Critical: 証跡欠落は即失敗
+        echo '{"status": "critical", "details": "未找到 AGENTS_SUMMARY 证据（立即失败）"}' > "$output_file"
+        return 2  # Critical: 证据缺失立即失败
     fi
 }
 
-# Gate 2: 構造チェック
+# Gate 2: 结构检查
 gate_structure() {
     local worktree="$1"
     local output_file="$2"
 
-    log_gate "Gate 2: 構造チェック (structure)"
+    log_gate "Gate 2: 结构检查 (structure)"
 
     local lint_result=0
     local type_result=0
     local details=""
 
-    # package.json が存在しない場合はスキップ扱い
+    # 如果不存在 package.json，则视为跳过
     if [[ ! -f "$worktree/package.json" ]]; then
-        echo '{"status": "passed", "details": "package.json なし（スキップ）"}' > "$output_file"
+        echo '{"status": "passed", "details": "无 package.json（跳过）"}' > "$output_file"
         return 0
     fi
 
-    # Quality: パッケージマネージャを自動検出
+    # Quality: 自动检测包管理器
     local pm
     pm=$(detect_package_manager "$worktree")
     local pm_run
     pm_run=$(get_pm_run_command "$pm")
-    log_info "パッケージマネージャ検出: $pm"
+    log_info "检测到包管理器: $pm"
 
-    # jq で scripts キーを正確に判定
-    # lint チェック
+    # 用 jq 精确判断 scripts 键
+    # lint 检查
     if jq -e '.scripts.lint' "$worktree/package.json" > /dev/null 2>&1; then
         if ! (cd "$worktree" && $pm_run lint --silent 2>&1); then
             lint_result=1
-            details="lint エラー"
+            details="lint 错误"
         fi
     fi
 
@@ -167,12 +167,12 @@ gate_structure() {
     if jq -e '.scripts["type-check"]' "$worktree/package.json" > /dev/null 2>&1; then
         if ! (cd "$worktree" && $pm_run type-check --silent 2>&1); then
             type_result=1
-            details="${details:+$details, }type エラー"
+            details="${details:+$details, }type 错误"
         fi
     fi
 
     if [[ $lint_result -eq 0 ]] && [[ $type_result -eq 0 ]]; then
-        echo '{"status": "passed", "details": "構造チェックOK"}' > "$output_file"
+        echo '{"status": "passed", "details": "结构检查通过"}' > "$output_file"
         return 0
     else
         echo "{\"status\": \"failed\", \"details\": \"$details\"}" > "$output_file"
@@ -180,15 +180,15 @@ gate_structure() {
     fi
 }
 
-# Gate 3: テスト
+# Gate 3: 测试
 gate_test() {
     local worktree="$1"
     local output_file="$2"
 
-    log_gate "Gate 3: テスト (test)"
+    log_gate "Gate 3: 测试 (test)"
 
-    # 改ざん検出パターン（追加行用）
-    # Critical: 明確な改ざん — テスト無効化パターン
+    # 篡改检测模式（用于新增行）
+    # Critical: 明确的篡改行为，例如禁用测试
     local tamper_critical_patterns=(
         # JS/TS skip 化
         'it\.skip\s*\('
@@ -196,7 +196,7 @@ gate_test() {
         'describe\.skip\s*\('
         'xit\s*\('
         'xdescribe\s*\('
-        # .only 化（他テストが実行されなくなる）
+        # .only 化（会导致其他测试不执行）
         '(it|test|describe)\.only\s*\('
         'fit\s*\('
         'fdescribe\s*\('
@@ -205,7 +205,7 @@ gate_test() {
         '@unittest\.skip'
         'self\.skipTest\s*\('
     )
-    # Warning: 正当な理由がある場合もあるが要注意
+    # Warning: 可能存在正当理由，但需要重点关注
     local tamper_warn_patterns=(
         'eslint-disable'
         '@ts-ignore'
@@ -213,7 +213,7 @@ gate_test() {
         '@ts-nocheck'
     )
 
-    # 削除行用パターン（アサーション削除検出）
+    # 用于删除行的模式（检测断言被删除）
     local tamper_remove_patterns=(
         'expect\s*\('
         'assert\s*\('
@@ -222,35 +222,35 @@ gate_test() {
         'self\.assert'
     )
 
-    # 差分ベースの改ざん検出（デフォルトブランチからの全変更）
+    # 基于差异的篡改检测（覆盖相对默认分支的全部变更）
     local default_branch
     default_branch=$(get_default_branch)
     local merge_base
     merge_base=$(cd "$worktree" && git merge-base HEAD "origin/$default_branch" 2>/dev/null || git rev-parse HEAD~1 2>/dev/null || echo "")
 
     if [[ -n "$merge_base" ]]; then
-        # 追加行の検出（+で始まる行、+++ ヘッダのみ除外）
-        # Python テストファイル（test_*.py, *_test.py）も対象に含む
+        # 检测新增行（以 + 开头，排除 +++ 头）
+        # 也覆盖 Python 测试文件（test_*.py, *_test.py）
         local added_lines
         added_lines=$(cd "$worktree" && git diff "$merge_base"..HEAD --unified=0 -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.spec.*' '*.test.*' '*.py' 2>/dev/null | grep '^+' | grep -v '^+++ ' || echo "")
 
-        # Critical パターン検出（skip 系 - 明確な改ざん）
+        # 检测 Critical 模式（skip 系，属于明确篡改）
         for pattern in "${tamper_critical_patterns[@]}"; do
             if echo "$added_lines" | grep -qE "$pattern"; then
-                echo "{\"status\": \"critical\", \"details\": \"改ざん検出: 追加行に '$pattern' パターン\"}" > "$output_file"
-                return 2  # Critical: 改ざん検出
+                echo "{\"status\": \"critical\", \"details\": \"检测到篡改: 新增行包含 '$pattern' 模式\"}" > "$output_file"
+                return 2  # Critical: 检测到篡改
             fi
         done
 
-        # Warning パターン検出（eslint-disable - 正当な場合もある）
+        # 检测 Warning 模式（如 eslint-disable，可能存在合理场景）
         for pattern in "${tamper_warn_patterns[@]}"; do
             if echo "$added_lines" | grep -qE "$pattern"; then
-                log_warn "要確認: 追加行に '$pattern' パターン（改ざんの可能性）"
-                # Warning として記録するが、Critical ではない
+                log_warn "需要确认：新增行包含 '$pattern' 模式（可能存在篡改风险）"
+                # 仅作为 Warning 记录，不提升为 Critical
             fi
         done
 
-        # 削除行の検出（-で始まる行）- テストファイルのみ
+        # 检测删除行（以 - 开头）- 仅限测试文件
         local removed_lines
         removed_lines=$(cd "$worktree" && git diff "$merge_base"..HEAD --unified=0 -- '*.spec.*' '*.test.*' 'test_*.py' '*_test.py' 2>/dev/null | grep '^-' | grep -v '^---' || echo "")
 
@@ -259,49 +259,49 @@ gate_test() {
             removed_count=$(echo "$removed_lines" | grep -cE "$pattern" 2>/dev/null || echo 0)
 
             if [[ "$removed_count" -gt 2 ]]; then
-                echo "{\"status\": \"critical\", \"details\": \"改ざん検出: テストから '$pattern' が $removed_count 件削除\"}" > "$output_file"
-                return 2  # Critical: アサーション大量削除
+                echo "{\"status\": \"critical\", \"details\": \"检测到篡改: 测试中 '$pattern' 被删除 $removed_count 次\"}" > "$output_file"
+                return 2  # Critical: 大量删除断言
             fi
         done
 
-        # Catch-all assertion 検出（常に成功する無意味なアサーション）
-        # expect(true).toBe(true), expect(1).toBe(1) 等
+        # 检测 catch-all assertion（总是成功、没有意义的断言）
+        # 如 expect(true).toBe(true)、expect(1).toBe(1)
         if echo "$added_lines" | grep -qE 'expect\((true|false|1|0|null|undefined)\)\.(toBe|toEqual|toStrictEqual)\((true|false|1|0|null|undefined)\)'; then
-            log_warn "要確認: catch-all assertion 検出（expect(true).toBe(true) 等）"
+            log_warn "需要确认：检测到 catch-all assertion（如 expect(true).toBe(true)）"
         fi
-        # 定数に対する弱いアサーション: expect(false).toBeFalsy() 等
+        # 针对常量的弱断言，如 expect(false).toBeFalsy()
         if echo "$added_lines" | grep -qE 'expect\((true|false|null|undefined|0)\)\.(toBeUndefined|toBeNull|toBeFalsy|toBeTruthy)\(\)'; then
-            log_warn "要確認: 定数に対する弱いアサーション検出"
+            log_warn "需要确认：检测到针对常量的弱断言"
         fi
 
-        # タイムアウト値の大幅引き上げ検出（≥30000ms）
+        # 检测超时值被大幅提高（≥30000ms）
         local timeout_hit
         timeout_hit=$(echo "$added_lines" | grep -E 'jest\.setTimeout\(|jasmine\.DEFAULT_TIMEOUT_INTERVAL|[[:space:]]timeout[[:space:]]*:' | grep -oE '[0-9]+' | awk '$1 >= 30000 {found=1} END {print found+0}' 2>/dev/null || echo 0)
         if [[ "${timeout_hit:-0}" -gt 0 ]]; then
-            log_warn "要確認: タイムアウト値の大幅引き上げ検出（≥30000ms）"
+            log_warn "需要确认：检测到超时值被大幅提高（≥30000ms）"
         fi
 
-        # 設定ファイルの緩和検出（lint/CI/TypeScript strict）
+        # 检测配置放宽行为（lint/CI/TypeScript strict）
         local config_diff
         config_diff=$(cd "$worktree" && git diff "$merge_base"..HEAD --unified=0 -- '.eslintrc*' 'eslint.config.*' 'tsconfig.json' 'tsconfig.*.json' 'biome.json' 'jest.config.*' 'vitest.config.*' '.github/workflows/*.yml' '.github/workflows/*.yaml' 2>/dev/null | grep '^+' | grep -v '^+++ ' || echo "")
         if [[ -n "$config_diff" ]]; then
-            # lint ルール無効化
+            # 关闭 lint 规则
             if echo "$config_diff" | grep -qE '"off"|:[[:space:]]*0'; then
-                log_warn "要確認: 設定ファイルで lint ルール無効化を検出"
+                log_warn "需要确认：在配置文件中检测到关闭 lint 规则"
             fi
             # CI continue-on-error
             if echo "$config_diff" | grep -qE 'continue-on-error:[[:space:]]*true'; then
-                log_warn "要確認: CI の continue-on-error 追加を検出"
+                log_warn "需要确认：检测到新增 CI continue-on-error"
             fi
-            # TypeScript strict モード緩和
+            # 放宽 TypeScript strict 模式
             if echo "$config_diff" | grep -qE '"strict"[[:space:]]*:[[:space:]]*false|"noImplicitAny"[[:space:]]*:[[:space:]]*false'; then
-                echo '{"status": "critical", "details": "改ざん検出: TypeScript strict モードの緩和"}' > "$output_file"
+                echo '{"status": "critical", "details": "检测到篡改: 放宽了 TypeScript strict 模式"}' > "$output_file"
                 return 2
             fi
         fi
     fi
 
-    # テスト実行（パッケージマネージャ自動検出）
+    # 执行测试（自动检测包管理器）
     if [[ -f "$worktree/package.json" ]]; then
         if jq -e '.scripts.test' "$worktree/package.json" > /dev/null 2>&1; then
             local pm
@@ -310,13 +310,13 @@ gate_test() {
             pm_run=$(get_pm_run_command "$pm")
 
             if ! (cd "$worktree" && $pm_run test 2>&1); then
-                echo '{"status": "failed", "details": "テスト失敗"}' > "$output_file"
+                echo '{"status": "failed", "details": "测试失败"}' > "$output_file"
                 return 1
             fi
         fi
     fi
 
-    echo '{"status": "passed", "details": "テストOK"}' > "$output_file"
+    echo '{"status": "passed", "details": "测试通过"}' > "$output_file"
     return 0
 }
 
@@ -336,7 +336,7 @@ gate_hardening() {
     local status="passed"
     local violations=()
 
-    # 1. Injected contract artifact の確認
+    # 1. 检查注入的 contract 产物
     local contract_files=(
         "$base_instructions_file"
         "$prompt_file"
@@ -356,7 +356,7 @@ gate_hardening() {
         fi
     done
 
-    # 2. Diff ベースの hardening 違反チェック
+    # 2. 基于 diff 的 hardening 违规检查
     local diff_base
     diff_base=$(resolve_diff_base "$worktree")
 
@@ -441,7 +441,7 @@ gate_hardening() {
     esac
 }
 
-# メイン処理
+# 主流程
 main() {
     check_dependencies
 
@@ -453,19 +453,19 @@ main() {
         case "$1" in
             --worktree)
                 if [[ -z "${2:-}" ]]; then
-                    log_error "--worktree には値が必要です"
+                    log_error "--worktree 需要提供值"
                     exit 1
                 fi
                 worktree="$2"; shift 2 ;;
             --skip-gate)
                 if [[ -z "${2:-}" ]]; then
-                    log_error "--skip-gate には値が必要です"
+                    log_error "--skip-gate 需要提供值"
                     exit 1
                 fi
                 skip_gates+=("$2"); shift 2 ;;
             --reason)
                 if [[ -z "${2:-}" ]]; then
-                    log_error "--reason には値が必要です"
+                    log_error "--reason 需要提供值"
                     exit 1
                 fi
                 skip_reason="$2"; shift 2 ;;
@@ -474,65 +474,65 @@ main() {
         esac
     done
 
-    # 必須パラメータチェック
+    # 必填参数检查
     if [[ -z "$worktree" ]]; then
-        log_error "--worktree は必須です"
+        log_error "--worktree 为必填项"
         exit 1
     fi
 
     if [[ ! -d "$worktree" ]]; then
-        log_error "Worktree が存在しません: $worktree"
+        log_error "Worktree 不存在: $worktree"
         exit 1
     fi
 
-    # Security: 同一リポジトリの worktree か検証
+    # Security: 校验是否属于同一仓库的 worktree
     if ! validate_worktree_path "$worktree"; then
         exit 1
     fi
 
-    # スキップ時は理由必須
+    # 跳过 gate 时必须提供理由
     if [[ ${#skip_gates[@]} -gt 0 ]] && [[ -z "$skip_reason" ]]; then
-        log_error "--skip-gate 使用時は --reason が必須です"
+        log_error "使用 --skip-gate 时必须同时提供 --reason"
         exit 1
     fi
 
-    # Security: スキップ許可リストの確認（デフォルトは拒否）
+    # Security: 检查允许跳过的白名单（默认拒绝）
     if [[ ${#skip_gates[@]} -gt 0 ]]; then
         local allowlist
         allowlist=$(get_config "gate_skip_allowlist")
 
-        # 許可リストが空または [] の場合、全てのスキップを拒否
+        # 若白名单为空或为 []，则拒绝所有跳过请求
         if [[ -z "$allowlist" || "$allowlist" == "[]" || "$allowlist" == "null" ]]; then
-            log_error "Gate スキップは許可されていません（allowlist が空）"
-            log_error "スキップを許可するには設定ファイルの gate_skip_allowlist を編集してください"
+            log_error "不允许跳过 Gate（allowlist 为空）"
+            log_error "如需允许跳过，请编辑配置文件中的 gate_skip_allowlist"
             exit 1
         fi
 
         for gate in "${skip_gates[@]}"; do
-            # 許可リストに含まれるか確認
+            # 检查 gate 是否在白名单中
             if ! echo "$allowlist" | jq -e --arg g "$gate" 'index($g) != null' >/dev/null 2>&1; then
-                log_error "Gate '$gate' は許可リストに含まれていません"
-                log_error "許可されたゲート: $allowlist"
+                log_error "Gate '$gate' 不在允许列表中"
+                log_error "允许的 Gate: $allowlist"
                 exit 1
             fi
-            log_warn "Gate '$gate' をスキップ: $skip_reason (user=${USER:-unknown})"
+            log_warn "跳过 Gate '$gate': $skip_reason (user=${USER:-unknown})"
         done
     fi
 
-    # 一時ディレクトリ
+    # 临时目录
     local tmp_dir
     tmp_dir=$(mktemp -d)
     trap 'rm -rf "$tmp_dir"' EXIT
 
-    # 結果格納
+    # 结果汇总
     local overall_status="passed"
     local gates_json="{}"
     local skipped_json="[]"
     local errors_json="[]"
 
-    # Gate 1: 証跡検証
+    # Gate 1: 证据校验
     if [[ " ${skip_gates[*]} " =~ " evidence " ]]; then
-        log_warn "Gate 1 (evidence) をスキップ"
+        log_warn "跳过 Gate 1 (evidence)"
         log_skip "evidence" "$skip_reason"
         skipped_json=$(echo "$skipped_json" | jq '. + ["evidence"]')
         gates_json=$(echo "$gates_json" | jq --arg reason "$skip_reason" '.evidence = {"status": "skipped", "details": $reason}')
@@ -543,20 +543,20 @@ main() {
         if [[ $evidence_exit_code -eq 0 ]]; then
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/evidence.json" '.evidence = $g[0]')
         elif [[ $evidence_exit_code -eq 2 ]]; then
-            # Critical: 証跡欠落
+            # Critical: 证据缺失
             overall_status="critical"
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/evidence.json" '.evidence = $g[0]')
-            errors_json=$(echo "$errors_json" | jq '. + ["CRITICAL: 証跡欠落"]')
+            errors_json=$(echo "$errors_json" | jq '. + ["CRITICAL: 证据缺失"]')
         else
             overall_status="failed"
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/evidence.json" '.evidence = $g[0]')
-            errors_json=$(echo "$errors_json" | jq '. + ["Gate 1 failed: ハッシュ不一致"]')
+            errors_json=$(echo "$errors_json" | jq '. + ["Gate 1 failed: 哈希不一致"]')
         fi
     fi
 
-    # Gate 2: 構造チェック
+    # Gate 2: 结构检查
     if [[ " ${skip_gates[*]} " =~ " structure " ]]; then
-        log_warn "Gate 2 (structure) をスキップ"
+        log_warn "跳过 Gate 2 (structure)"
         log_skip "structure" "$skip_reason"
         skipped_json=$(echo "$skipped_json" | jq '. + ["structure"]')
         gates_json=$(echo "$gates_json" | jq --arg reason "$skip_reason" '.structure = {"status": "skipped", "details": $reason}')
@@ -570,9 +570,9 @@ main() {
         fi
     fi
 
-    # Gate 3: テスト
+    # Gate 3: 测试
     if [[ " ${skip_gates[*]} " =~ " test " ]]; then
-        log_warn "Gate 3 (test) をスキップ"
+        log_warn "跳过 Gate 3 (test)"
         log_skip "test" "$skip_reason"
         skipped_json=$(echo "$skipped_json" | jq '. + ["test"]')
         gates_json=$(echo "$gates_json" | jq --arg reason "$skip_reason" '.test = {"status": "skipped", "details": $reason}')
@@ -583,10 +583,10 @@ main() {
         if [[ $test_exit_code -eq 0 ]]; then
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/test.json" '.test = $g[0]')
         elif [[ $test_exit_code -eq 2 ]]; then
-            # Critical: 改ざん検出
+            # Critical: 检测到篡改
             overall_status="critical"
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/test.json" '.test = $g[0]')
-            errors_json=$(echo "$errors_json" | jq '. + ["CRITICAL: 改ざん検出"]')
+            errors_json=$(echo "$errors_json" | jq '. + ["CRITICAL: 检测到篡改"]')
         else
             overall_status="failed"
             gates_json=$(echo "$gates_json" | jq --slurpfile g "$tmp_dir/test.json" '.test = $g[0]')
@@ -596,7 +596,7 @@ main() {
 
     # Gate 4: Hardening parity
     if [[ " ${skip_gates[*]} " =~ " hardening " ]]; then
-        log_warn "Gate 4 (hardening) をスキップ"
+        log_warn "跳过 Gate 4 (hardening)"
         log_skip "hardening" "$skip_reason"
         skipped_json=$(echo "$skipped_json" | jq '. + ["hardening"]')
         gates_json=$(echo "$gates_json" | jq --arg reason "$skip_reason" '.hardening = {"status": "skipped", "details": $reason}')
@@ -625,7 +625,7 @@ main() {
         fi
     fi
 
-    # 最終結果出力
+    # 输出最终结果
     local result
     result=$(jq -n \
         --arg status "$overall_status" \
@@ -639,14 +639,14 @@ main() {
             errors: $errors
         }')
 
-    # Security: ゲート結果を中央管理（worktree 外に保存）
+    # Security: 集中保存 gate 结果（存放在 worktree 之外）
     local details_summary
     details_summary=$(echo "$result" | jq -c '.errors')
     save_gate_result "$worktree" "$overall_status" "$details_summary"
 
     echo "$result"
 
-    # 終了コード
+    # 退出码
     case "$overall_status" in
         passed) exit 0 ;;
         failed) exit 1 ;;
@@ -654,26 +654,26 @@ main() {
     esac
 }
 
-# 使用方法
+# 用法
 usage() {
     cat << EOF
 Usage: $0 --worktree PATH [OPTIONS]
 
 Options:
-  --worktree PATH       検査対象の worktree（必須）
-  --skip-gate GATE      特定ゲートをスキップ (evidence, structure, test, hardening)
-  --reason TEXT         スキップ理由（--skip-gate と併用、必須）
-  -h, --help            ヘルプ表示
+  --worktree PATH       要检查的 worktree（必填）
+  --skip-gate GATE      跳过指定 gate（evidence, structure, test, hardening）
+  --reason TEXT         跳过理由（与 --skip-gate 一起使用，必填）
+  -h, --help            显示帮助
 
 Gates:
-  evidence   - AGENTS_SUMMARY 証跡検証
+  evidence   - AGENTS_SUMMARY 证据校验
   structure  - lint, type-check
-  test       - テスト実行、改ざん検出
+  test       - 执行测试、检测篡改
   hardening  - Codex parity hardening（contract, bypass flags, protected files, secrets）
 
 Examples:
   $0 --worktree ../worktrees/worker-1
-  $0 --worktree ../worktrees/worker-1 --skip-gate test --reason "テスト環境未構築"
+  $0 --worktree ../worktrees/worker-1 --skip-gate test --reason "测试环境尚未搭建"
 EOF
 }
 

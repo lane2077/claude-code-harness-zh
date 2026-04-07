@@ -1,5 +1,5 @@
 #!/bin/bash
-# structured handoff artifact が pre-compact / post-compact / session start-resume で共有されることを確認
+# 检查 structured handoff artifact 是否会在 pre-compact / post-compact / session start-resume 之间共享
 
 set -euo pipefail
 

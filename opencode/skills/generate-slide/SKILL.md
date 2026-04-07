@@ -1,7 +1,8 @@
 ---
 name: generate-slide
-description: "Nano Banana Proでプロジェクト紹介スライドを自動生成。スライド、1枚紹介、ビジュアル紹介で起動。動画生成やデッキ作成では起動しない。"
-description-ja: "Nano Banana Proでプロジェクト紹介スライドを自動生成。スライド、1枚紹介、ビジュアル紹介で起動。動画生成やデッキ作成では起動しない。"
+description: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
+description-zh: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
+description-ja: "使用 Nano Banana Pro 自动生成项目介绍幻灯片。用户提到幻灯片、单页介绍或视觉化介绍时触发。不要用于视频生成或完整 deck 制作。"
 description-en: "Generate project intro slides with Nano Banana Pro. Use when user mentions slide, project slide, 1-page summary, or visual introduction."
 allowed-tools: ["Read", "Write", "Edit", "Bash", "Glob", "Grep", "AskUserQuestion"]
 argument-hint: "[project-path|description]"
@@ -9,67 +10,67 @@ argument-hint: "[project-path|description]"
 
 # Generate Slide Skill
 
-プロジェクトの内容を紹介・説明する1枚スライド画像を、Nano Banana Pro（Gemini 3 Pro Image Preview）API で自動生成します。
+使用 Nano Banana Pro（Gemini 3 Pro Image Preview）API，自动生成用于介绍和说明项目内容的单页幻灯片图片。
 
 ---
 
 ## 概要
 
-3パターン x 各2枚候補 = 計6枚生成 → パターンごとに品質チェック → NG ならリトライ → 各パターンの最良1枚、計3枚を出力。
+生成 3 种风格，每种各 2 张候选图，共 6 张；再按风格做质量检查；若不达标就重试；最终输出每种风格的最佳 1 张，共 3 张。
 
 ## 前提条件
 
-- `GOOGLE_AI_API_KEY` 環境変数が設定済み
-- Google AI Studio で Nano Banana Pro（Gemini 3 Pro Image Preview）が有効化済み
+- 已设置 `GOOGLE_AI_API_KEY` 环境变量
+- 已在 Google AI Studio 中启用 Nano Banana Pro（Gemini 3 Pro Image Preview）
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **スライド画像生成** | See [references/slide-generator.md](${CLAUDE_SKILL_DIR}/references/slide-generator.md) |
-| **品質判定** | See [references/slide-quality-check.md](${CLAUDE_SKILL_DIR}/references/slide-quality-check.md) |
+| **幻灯片图片生成** | See [references/slide-generator.md](${CLAUDE_SKILL_DIR}/references/slide-generator.md) |
+| **质量判定** | See [references/slide-quality-check.md](${CLAUDE_SKILL_DIR}/references/slide-quality-check.md) |
 
 ---
 
-## 実行フロー
+## 执行流程
 
 ```
 /generate-slide
     |
-    +--[Step 1] 情報収集
-    |   +-- ユーザー指定テキスト or コードベース自動分析（README, package.json 等）
-    |   +-- プロジェクト名・概要・主要機能・技術スタックを抽出
+    +--[Step 1] 收集信息
+    |   +-- 用户提供的文本，或自动分析代码仓（README、package.json 等）
+    |   +-- 提取项目名、概要、主要功能与技术栈
     |
-    +--[Step 2] 仕様確認（AskUserQuestion）
-    |   +-- サイズ・アスペクト比（デフォルト: 16:9 / 2K）
-    |   +-- トーン（テック、カジュアル、コーポレート等）
-    |   +-- 強調したいポイント（曖昧な場合のみ質問）
+    +--[Step 2] 确认规格（AskUserQuestion）
+    |   +-- 尺寸与宽高比（默认: 16:9 / 2K）
+    |   +-- 风格语气（科技、轻松、企业等）
+    |   +-- 想强调的重点（只有不明确时才追问）
     |
-    +--[Step 3] 3パターン x 2枚生成（Nano Banana Pro API x 6回）
-    |   +-- Pattern A: Minimalist（2枚）
-    |   +-- Pattern B: Infographic（2枚）
-    |   +-- Pattern C: Hero Visual（2枚）
+    +--[Step 3] 生成 3 种风格 x 每种 2 张（共调用 Nano Banana Pro API 6 次）
+    |   +-- Pattern A: Minimalist（2 张）
+    |   +-- Pattern B: Infographic（2 张）
+    |   +-- Pattern C: Hero Visual（2 张）
     |
-    +--[Step 4] パターンごとに品質チェック
-    |   +-- 各パターンの2枚を Claude が Read で読み込み
-    |   +-- 5段階スコアリング → 高い方を採用候補
-    |   +-- 両方スコア2以下 → プロンプト改善してリトライ（最大3回）
-    |   +-- リトライ上限到達 → ユーザーに報告、続行 or スキップを選択
+    +--[Step 4] 按风格做质量检查
+    |   +-- Claude 用 Read 读取每种风格的 2 张图片
+    |   +-- 采用 5 档评分 → 选分数更高的作为候选
+    |   +-- 两张都 ≤2 分 → 优化 prompt 后重试（最多 3 次）
+    |   +-- 达到重试上限 → 报告给用户，并让用户选择继续或跳过
     |
-    +--[Step 5] 最良3枚を出力
-        +-- 各パターンのベスト1枚を selected/ にコピー
-        +-- 結果一覧（パス + スコア + 評価コメント）をユーザーに提示
+    +--[Step 5] 输出最佳 3 张
+        +-- 把每种风格的最佳 1 张复制到 selected/
+        +-- 把结果列表（路径 + 分数 + 评价说明）展示给用户
 ```
 
 ---
 
-## デザインパターン
+## 设计模式
 
-| パターン | コンセプト | 特徴 |
+| 模式 | 概念 | 特征 |
 |---------|-----------|------|
-| **Minimalist** | 余白とタイポグラフィ主体 | clean, whitespace, typography-driven, elegant |
-| **Infographic** | データ/フロー可視化 | data visualization, metrics, flow diagram, structured |
-| **Hero Visual** | 大ビジュアル + キャッチコピー | bold visual, impactful, hero image, catchy headline |
+| **Minimalist** | 以留白和排版为主 | clean, whitespace, typography-driven, elegant |
+| **Infographic** | 数据 / 流程可视化 | data visualization, metrics, flow diagram, structured |
+| **Hero Visual** | 大视觉 + 抓人标语 | bold visual, impactful, hero image, catchy headline |
 
 ---
 
@@ -87,7 +88,7 @@ out/slides/
 |   +-- minimalist.png     # Pattern A 最良
 |   +-- infographic.png    # Pattern B 最良
 |   +-- hero.png           # Pattern C 最良
-+-- quality-report.md      # 品質チェック結果レポート
++-- quality-report.md      # 质量检查结果报告
 ```
 
 ---
@@ -96,131 +97,131 @@ out/slides/
 
 ### Step 1: 情報収集
 
-プロジェクト情報を以下の優先順位で収集:
+按以下优先级收集项目信息：
 
-1. **ユーザー指定テキスト**: 引数でプロジェクト説明が渡された場合はそれを使用
-2. **コードベース自動分析**: 引数がない場合、以下を自動分析
-   - `README.md` — プロジェクト概要
-   - `package.json` / `Cargo.toml` / `pyproject.toml` — プロジェクト名・説明・依存関係
-   - `CLAUDE.md` — プロジェクト構成・目的
-   - `Plans.md` — 進行中のタスク（存在する場合）
+1. **用户提供的文本**: 如果参数里直接给了项目描述，就优先使用
+2. **自动分析代码库**: 如果没有参数，就自动分析以下内容
+   - `README.md` — 项目概述
+   - `package.json` / `Cargo.toml` / `pyproject.toml` — 项目名、说明、依赖关系
+   - `CLAUDE.md` — 项目结构与目标
+   - `Plans.md` — 当前进行中的任务（如果存在）
 
-抽出する情報:
+需要抽取的信息：
 
-| 項目 | 例 |
+| 项目 | 示例 |
 |------|-----|
-| プロジェクト名 | Claude Code Harness |
-| 概要（1-2文） | Claude Code を Plan-Work-Review で自律運用するプラグイン |
-| 主要機能（3-5個） | スキル管理、品質チェック、並列実行 |
-| 技術スタック | TypeScript, Node.js, Claude Code Plugin |
-| カラー（あれば） | ブランドカラー or 推測 |
+| 项目名 | Claude Code Harness |
+| 概要（1-2 句） | 一个让 Claude Code 以 Plan-Work-Review 方式自律运行的插件 |
+| 主要功能（3-5 个） | 技能管理、质量检查、并行执行 |
+| 技术栈 | TypeScript, Node.js, Claude Code Plugin |
+| 色彩（如果有） | 品牌色或推测色 |
 
 ### Step 2: 仕様確認
 
-AskUserQuestion で以下を確認（デフォルト値があるため、曖昧な場合のみ質問）:
+通过 AskUserQuestion 确认以下内容（因为有默认值，所以只有不明确时才提问）：
 
 ```
-質問1: スライドのサイズ・アスペクト比は？
-  - 16:9 / 2K（推奨）
+问题 1: 幻灯片的尺寸 / 宽高比？
+  - 16:9 / 2K（推荐）
   - 4:3 / 2K
   - 1:1 / 2K
-  - カスタム
+  - 自定义
 
-質問2: トーンは？
-  - テック（ダークテーマ、コード感）
-  - カジュアル（明るい、フレンドリー）
-  - コーポレート（フォーマル、信頼感）
-  - クリエイティブ（大胆、アート寄り）
+问题 2: 整体语气是什么？
+  - 科技感（深色主题、代码感）
+  - 轻松感（明亮、友好）
+  - 企业风（正式、可信）
+  - 创意风（大胆、偏艺术）
 ```
 
 ### Step 3: 画像生成
 
-`slide-generator.md` の手順に従い、3パターン x 2枚 = 6枚を生成。
+按 `slide-generator.md` 的步骤，生成 3 种模式 x 2 张，共 6 张图片。
 
-各パターンの生成は独立しているため、可能な限り並列で curl を実行:
+每种模式的生成彼此独立，因此尽量并行执行 curl：
 
 ```bash
-# 並列実行例（3パターン x 2枚）
+# 并行执行示例（3 种模式 x 2 张）
 for pattern in minimalist infographic hero; do
   for i in 1 2; do
-    # slide-generator.md の curl パターンを実行
-    # → out/slides/${pattern}_${i}.png に保存
+    # 执行 slide-generator.md 中定义的 curl 模式
+    # → 保存到 out/slides/${pattern}_${i}.png
   done
 done
 ```
 
-### Step 4: 品質チェック
+### Step 4: 质量检查
 
-`slide-quality-check.md` の基準に従い、各パターンの2枚を評価:
+按 `slide-quality-check.md` 的标准，评估每种模式的 2 张图片：
 
-1. 各画像を Read で読み込み
-2. 5段階スコアリング（情報伝達力、レイアウト、テキスト可読性、プロフェッショナル感、ブランド整合性）
-3. パターン内でスコアが高い方を採用候補
-4. 両方スコア2以下 → プロンプト改善して再生成（最大3回）
+1. 用 Read 读取每张图片
+2. 做 5 档评分（信息传达力、布局、文字可读性、专业感、品牌一致性）
+3. 在同一模式中把分数更高的那张作为候选
+4. 如果两张都 ≤2 分 → 优化 prompt 后重生成（最多 3 次）
 
 ### Step 5: 結果出力
 
 ```bash
-# 最良画像を selected/ にコピー
+# 把最佳图片复制到 selected/
 mkdir -p out/slides/selected
 cp out/slides/minimalist_best.png out/slides/selected/minimalist.png
 cp out/slides/infographic_best.png out/slides/selected/infographic.png
 cp out/slides/hero_best.png out/slides/selected/hero.png
 ```
 
-品質レポート（`out/slides/quality-report.md`）を生成:
+生成质量报告（`out/slides/quality-report.md`）：
 
 ```markdown
 # Slide Quality Report
 
-## 生成情報
-- プロジェクト: {project_name}
-- 生成日時: {datetime}
-- アスペクト比: {aspect_ratio}
-- トーン: {tone}
+## 生成信息
+- 项目: {project_name}
+- 生成时间: {datetime}
+- 宽高比: {aspect_ratio}
+- 语气: {tone}
 
-## 結果サマリー
+## 结果摘要
 
-| パターン | 候補1 | 候補2 | 採用 | スコア |
+| 模式 | 候选 1 | 候选 2 | 采用结果 | 分数 |
 |---------|-------|-------|------|--------|
 | Minimalist | 3/5 | 4/5 | 候補2 | 4/5 |
 | Infographic | 4/5 | 3/5 | 候補1 | 4/5 |
 | Hero Visual | 5/5 | 4/5 | 候補1 | 5/5 |
 
-## 詳細評価
+## 详细评价
 ...
 ```
 
 ---
 
-## エラーハンドリング
+## 错误处理
 
-### GOOGLE_AI_API_KEY 未設定
+### 未设置 GOOGLE_AI_API_KEY
 
 ```
-GOOGLE_AI_API_KEY が設定されていません。
+尚未设置 GOOGLE_AI_API_KEY。
 
-設定方法:
-1. Google AI Studio でAPIキーを取得: https://ai.google.dev/aistudio
+设置方法：
+1. 在 Google AI Studio 获取 API Key: https://ai.google.dev/aistudio
 2. export GOOGLE_AI_API_KEY="your-api-key"
 ```
 
-### 全パターンでリトライ上限到達
+### 所有模式都达到重试上限
 
-AskUserQuestion で選択肢を提示:
+通过 AskUserQuestion 提示以下选项：
 
 ```
-パターン {pattern} の画像が3回のリトライでも基準を満たしませんでした。
+模式 {pattern} 的图片在 3 次重试后仍然未达到标准。
 
-選択肢:
-1. 最も高スコアの画像を採用して続行
-2. このパターンをスキップ
-3. プロンプトを手動で指定して再生成
+可选项：
+1. 采用分数最高的图片并继续
+2. 跳过这个模式
+3. 手动指定 prompt 后重新生成
 ```
 
 ---
 
-## 関連スキル
+## 相关技能
 
-- `generate-video` — プロダクトデモ動画生成（画像生成エンジンを共有）
-- `notebookLM` — ドキュメント・スライド生成（別アプローチ）
+- `generate-video` — 生成产品演示视频（共享图片生成引擎）
+- `notebookLM` — 生成文档与幻灯片（另一种路线）

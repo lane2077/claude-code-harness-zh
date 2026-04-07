@@ -1,8 +1,9 @@
 ---
 name: harness-release
-description: "Harness v3 統合リリーススキル。CHANGELOG・バージョンバンプ・タグ・GitHub Release・mirror同期・検証を自動化。以下で起動: リリース、バージョンバンプ、タグ作成、公開、/harness-release。実装・コードレビュー・プランニング・セットアップには使わない。"
+description: "Harness v3 统一发布技能。自动处理 CHANGELOG、版本提升、标签、GitHub Release、mirror 同步和验证。用户提到以下内容时使用：发布、升级版本、创建标签、发布、/harness-release。不要用于实现、代码评审、规划或初始化。"
 description-en: "Unified release skill for Harness v3. CHANGELOG, version bump, tag, GitHub Release, mirror sync, and validation automation. Use when user mentions: release, version bump, create tag, publish, /harness-release. Do NOT load for: implementation, code review, planning, or setup."
-description-ja: "Harness v3 統合リリーススキル。CHANGELOG・バージョンバンプ・タグ・GitHub Release・mirror同期・検証を自動化。以下で起動: リリース、バージョンバンプ、タグ作成、公開、/harness-release。実装・コードレビュー・プランニング・セットアップには使わない。"
+description-zh: "Harness v3 统一发布技能。自动处理 CHANGELOG、版本提升、标签、GitHub Release、mirror 同步和验证。用户提到以下内容时使用：发布、升级版本、创建标签、发布、/harness-release。不要用于实现、代码评审、规划或初始化。"
+description-ja: "Harness v3 统一发布技能。自动处理 CHANGELOG、版本提升、标签、GitHub Release、mirror 同步和验证。用户提到以下内容时使用：发布、升级版本、创建标签、发布、/harness-release。不要用于实现、代码评审、规划或初始化。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 argument-hint: "[patch|minor|major|--dry-run|--announce|--complete]"
 context: fork
@@ -11,160 +12,163 @@ effort: high
 
 # Harness Release (v3)
 
-Harness v3 の統合リリーススキル。
-以下の旧スキルを統合:
+Harness v3 的统一发布技能。
+整合了以下旧技能：
 
-- `release-har` -- 汎用リリース自動化
-- `x-release-harness` -- Harness 専用リリース自動化
-- `handoff` -- PM へのハンドオフ・完了報告
+- `release-har` -- 通用发布自动化
+- `x-release-harness` -- Harness 专用发布自动化
+- `handoff` -- 向 PM 交接与汇报完成情况
 
 ## Quick Reference
 
 ```bash
-/release          # インタラクティブ（バージョン種別を確認）
-/release patch    # パッチバージョンバンプ（バグ修正）
-/release minor    # マイナーバージョンバンプ（新機能）
-/release major    # メジャーバージョンバンプ（破壊的変更）
-/release --dry-run   # プレビューのみ（実行しない）
-/release --announce  # X (Twitter) 告知も実行
-/release --complete  # リリース完了マーキング（タグ後の仕上げ）
+/release             # 交互式执行（会确认版本类型）
+/release patch       # patch 版本提升（缺陷修复）
+/release minor       # minor 版本提升（新功能）
+/release major       # major 版本提升（破坏性变更）
+/release --dry-run   # 仅预览，不实际执行
+/release --announce  # 同时执行 X（Twitter）公告
+/release --complete  # 标记发布完成（打 tag 后的收尾）
 ```
 
 ## Release-only policy
 
-- 通常 PR: `VERSION` / `.claude-plugin/plugin.json` / versioned `CHANGELOG.md` entry は触らない
-- 通常 PR の変更履歴: `CHANGELOG.md` の `[Unreleased]` に追記する
-- `/release` 実行時だけ version bump、versioned CHANGELOG entry、tag / GitHub Release をまとめて更新する
-- `/release --dry-run` でも本番実行と同じ preflight を通し、公開前の危険信号を先に止める
+- 普通 PR：不要改动 `VERSION` / `.claude-plugin/plugin.json` / 已版本化的 `CHANGELOG.md` 条目
+- 普通 PR 的变更记录：追加到 `CHANGELOG.md` 的 `[Unreleased]` 区段
+- 只有在执行 `/release` 时，才统一更新 version bump、已版本化 CHANGELOG 条目、tag / GitHub Release
+- 即使是 `/release --dry-run`，也要跑与正式发布相同的 preflight，提前拦截风险信号
 
-## ブランチポリシー
+## 分支策略
 
-- **単独開発**: main への直接 push を許容（CI が品質ゲートとして機能）
-- **共同開発**: PR 経由のマージが必須
-- force push（`--force` / `--force-with-lease`）は常に禁止
+- **单人开发**：允许直接 push 到 `main`（CI 作为质量门禁）
+- **协作开发**：必须通过 PR 合并
+- 始终禁止 force push（`--force` / `--force-with-lease`）
 
-## バージョン判定基準（SemVer）
+## 版本判定标准（SemVer）
 
-`.claude/rules/versioning.md` に基づく判定フローチャート:
+基于 `.claude/rules/versioning.md` 的判断流程：
 
 ```
-既存の動作が壊れる？
-├─ Yes → major
-└─ No → ユーザーが新しいことをできるようになる？
-    ├─ Yes → minor
-    └─ No → patch
+是否破坏现有行为？
+├─ 是 → major
+└─ 否 → 用户是否能因此做到新的事情？
+    ├─ 是 → minor
+    └─ 否 → patch
 ```
 
-| 変更の種類 | バージョン | 例 |
+| 变更类型 | 版本 | 例子 |
 |-----------|----------|-----|
-| スキル定義の文言修正・追記 | **patch** | テンプレート微修正 |
-| hooks/scripts のバグ修正 | **patch** | エスケープ修正 |
-| 新スキル/フラグ/エージェント追加 | **minor** | `--dual`、新スキル |
-| CC 新バージョン互換対応 | **minor** | CC v2.1.90 対応 |
-| 破壊的変更（旧スキル廃止、フォーマット非互換） | **major** | Plans.md v1 削除 |
+| 技能定义文案修订或补充 | **patch** | 模板微调 |
+| hooks/scripts 的缺陷修复 | **patch** | 转义修复 |
+| 新增技能/标志/agent | **minor** | `--dual`、新技能 |
+| 适配 CC 新版本 | **minor** | 支持 CC v2.1.90 |
+| 破坏性变更（废弃旧技能、格式不兼容） | **major** | 删除 Plans.md v1 |
 
-**バッチリリースの推奨**: 同日に複数変更がある場合は 1 つの minor にまとめる。同日 2 回以上の minor バンプは禁止。
+**批量发布建议**：同一天有多项变更时，合并到一个 minor 版本里；禁止同一天进行两次以上的 minor bump。
 
-## NPM 配布について
+## 关于 NPM 分发
 
-このプロジェクトは Claude Code プラグインであり、npm パッケージとしては配布しない。
-ルートに `package.json` は存在しない（`core/package.json` は内部 TypeScript ビルド用）。
-バージョン管理の対象は以下の 2 ファイルのみ:
+这个项目是 Claude Code 插件，不作为 npm 包发布。
+仓库根目录没有 `package.json`（`core/package.json` 仅用于内部 TypeScript 构建）。
+版本管理只涉及以下两个文件：
 
-- `VERSION` -- 正本
-- `.claude-plugin/plugin.json` -- プラグインマニフェスト
+- `VERSION` -- 主版本来源
+- `.claude-plugin/plugin.json` -- 插件清单
 
-## 配布面と Mirror 同期
+## 分发表面与 Mirror 同步
 
-`skills-v3/` が SSOT（Single Source of Truth）。以下の 3 配布面が mirror として同期される:
+`skills-v3/` 是 SSOT（Single Source of Truth）。以下 3 个分发表面会作为 mirror 同步：
 
-| 配布面 | パス | 対象ユーザー |
+| 分发表面 | 路径 | 目标用户 |
 |--------|------|------------|
-| Claude | `skills/harness-release/` | Claude Code ユーザー |
-| Codex | `codex/.codex/skills/harness-release/` | Codex CLI ユーザー |
-| OpenCode | `opencode/skills/harness-release/` | OpenCode ユーザー |
+| Claude | `skills/harness-release/` | Claude Code 用户 |
+| Codex | `codex/.codex/skills/harness-release/` | Codex CLI 用户 |
+| OpenCode | `opencode/skills/harness-release/` | OpenCode 用户 |
 
-**重要**: `skills-v3/` を編集したら、リリース前に必ず mirror を同期する:
+**重要**：编辑 `skills-v3/` 后，发布前必须同步 mirror：
 
 ```bash
 ./scripts/sync-v3-skill-mirrors.sh
 ```
 
-検証のみ（書き換えなし）:
+仅验证（不改写）：
 
 ```bash
 ./scripts/sync-v3-skill-mirrors.sh --check
 ```
 
-## 日本語対応（i18n）
+## 多语言切换（i18n）
 
-スキルの description フィールドを日英切替できる。リリース前にロケール設定が意図通りか確認する:
+技能的 `description` 字段支持中 / 日 / 英切换。发布前请确认 locale 设置符合预期：
 
 ```bash
-# 日本語に設定（description-ja → description）
+# 设置为简体中文（description-zh → description）
+./scripts/i18n/set-locale.sh zh
+
+# 设置为日文（description-ja → description，兼容模式）
 ./scripts/i18n/set-locale.sh ja
 
-# 英語に設定（description-en → description）
+# 设置为英文（description-en → description）
 ./scripts/i18n/set-locale.sh en
 ```
 
-現在のデフォルト: description は日本語（`description-ja` と同一）。`description-en` は英語バックアップとして常に保持する。
+当前默认建议为简体中文；`description-en` 作为英文回退保留，`description-ja` 作为旧日文兼容槽位保留。
 
-## 実行フロー
+## 执行流程
 
-### Phase 0: Pre-flight チェック（必須）
+### Phase 0: Pre-flight 检查（必需）
 
 ```bash
-# 1. 必須ツール確認
-command -v gh &>/dev/null || echo "gh なし: GitHub Release はスキップ"
-command -v jq &>/dev/null || echo "jq なし: plugin.json 更新に必要"
+# 1. 检查必需工具
+command -v gh &>/dev/null || echo "没有 gh：将跳过 GitHub Release"
+command -v jq &>/dev/null || echo "没有 jq：更新 plugin.json 时需要它"
 
-# 2. vendor-neutral preflight（本実行 / dry-run 共通）
+# 2. vendor-neutral preflight（正式执行 / dry-run 通用）
 bash scripts/release-preflight.sh
 
-# 3. プラグイン構造検証
+# 3. 校验插件结构
 bash tests/validate-plugin.sh
 
-# 4. 整合性チェック
+# 4. 一致性检查
 bash scripts/ci/check-consistency.sh
 
-# 5. mirror 同期状態の確認
+# 5. 检查 mirror 同步状态
 bash scripts/sync-v3-skill-mirrors.sh --check
 ```
 
-`scripts/release-preflight.sh` は以下を検証する:
+`scripts/release-preflight.sh` 会检查以下内容：
 
-- working tree が clean か
-- `CHANGELOG.md` に `[Unreleased]` があるか
-- `.env.example` と `.env` の差分（managed secrets 前提では warning 止まり）
-- `healthcheck` / `preflight` コマンド（あれば実行）
-- `agents/` / `core/` / `hooks/` / `scripts/` の shipped surface に debug / mock / placeholder 残骸がないか
-- CI 状態（取得可能な場合）
+- working tree 是否干净
+- `CHANGELOG.md` 中是否存在 `[Unreleased]`
+- `.env.example` 与 `.env` 的差异（在 managed secrets 模式下通常只记为 warning）
+- `healthcheck` / `preflight` 命令（如果存在就执行）
+- `agents/` / `core/` / `hooks/` / `scripts/` 的 shipped surface 中是否残留 debug / mock / placeholder
+- CI 状态（若可获取）
 
-環境変数でリポジトリごとに調整可能:
+可通过环境变量按仓库进行调整：
 
 - `HARNESS_RELEASE_PROJECT_ROOT`
 - `HARNESS_RELEASE_HEALTHCHECK_CMD`
 - `HARNESS_RELEASE_CI_STATUS_CMD`
 
-詳細: [docs/release-preflight.md](${CLAUDE_SKILL_DIR}/../../docs/release-preflight.md)
+详情见：[docs/release-preflight.md](${CLAUDE_SKILL_DIR}/../../docs/release-preflight.md)
 
-### Phase 1: 現在バージョン取得
+### Phase 1: 获取当前版本
 
 ```bash
 CURRENT=$(cat VERSION 2>/dev/null)
-echo "現在のバージョン: $CURRENT"
+echo "当前版本: $CURRENT"
 ```
 
-### Phase 2: 新バージョン算出
+### Phase 2: 计算新版本
 
-`scripts/sync-version.sh` は patch bump のみ対応。minor / major は手動で VERSION を書き換える:
+`scripts/sync-version.sh` 只支持 patch bump。minor / major 需要手动改写 VERSION：
 
 ```bash
-# patch バンプ（x.y.Z → x.y.(Z+1)）
+# patch bump（x.y.Z → x.y.(Z+1)）
 ./scripts/sync-version.sh bump
 
-# minor バンプ（手動: x.Y.z → x.(Y+1).0）
+# minor bump（手动：x.Y.z → x.(Y+1).0）
 CURRENT=$(cat VERSION)
 MAJOR=$(echo "$CURRENT" | cut -d. -f1)
 MINOR=$(echo "$CURRENT" | cut -d. -f2)
@@ -172,7 +176,7 @@ NEW_VERSION="$MAJOR.$((MINOR + 1)).0"
 echo "$NEW_VERSION" > VERSION
 ./scripts/sync-version.sh sync
 
-# major バンプ（手動: X.y.z → (X+1).0.0）
+# major bump（手动：X.y.z → (X+1).0.0）
 CURRENT=$(cat VERSION)
 MAJOR=$(echo "$CURRENT" | cut -d. -f1)
 NEW_VERSION="$((MAJOR + 1)).0.0"
@@ -180,57 +184,57 @@ echo "$NEW_VERSION" > VERSION
 ./scripts/sync-version.sh sync
 ```
 
-`sync-version.sh sync` は `VERSION` の値を `.claude-plugin/plugin.json` に反映する。
+`sync-version.sh sync` 会把 `VERSION` 的值同步到 `.claude-plugin/plugin.json`。
 
 ### Phase 3: CHANGELOG 更新
 
-release entry は、通常 PR で溜めた `[Unreleased]` の変更を versioned section へ確定する。
+release entry 会把普通 PR 中积累在 `[Unreleased]` 下的变更，正式落到带版本号的区段中。
 
-**詳細 Before/After フォーマット**（日本語）で記述する。
-各機能を番号付きセクションに分け、「今まで」と「今後」を具体例付きで説明する。
+建议使用**详细的 Before/After 格式**（优先简体中文）。
+将每个功能拆成编号小节，用“之前”和“现在”配合具体示例进行说明。
 
 ```markdown
 ## [X.Y.Z] - YYYY-MM-DD
 
-### テーマ: [変更全体を一言で]
+### 主题：[用一句话概括这次变更]
 
-**[ユーザーにとっての価値を1〜2文で]**
+**[用 1 到 2 句话说明这次改动对用户的价值]**
 
 ---
 
-#### 1. [機能名]
+#### 1. [功能名]
 
-**今まで**: [旧動作を具体的に。ユーザーが「あるある」と感じる課題描写]
+**之前**：[具体描述旧行为，写出用户真正会遇到的痛点]
 
-**今後**: [新動作を具体的に。何が解決するか]
+**现在**：[具体描述新行为，以及解决了什么问题]
 
 ```
-[実際の出力例やコマンド例]
+[实际输出示例或命令示例]
 ```
 
-#### 2. [次の機能名]
+#### 2. [下一个功能名]
 
-**今まで**: ...
+**之前**: ...
 
-**今後**: ...
+**现在**: ...
 ```
 
-**CC バージョン統合時のパターン**: 通常の「今まで / 今後」ではなく「CC のアプデ → Harness での活用」形式を使う。
-詳細は `.claude/rules/github-release.md` の「CC バージョン統合時の CHANGELOG パターン」を参照。
+**CC 版本整合时的写法**：不要写成普通的“之前 / 现在”，而是改用“CC 更新了什么 → Harness 如何利用它”的形式。
+详情请参考 `.claude/rules/github-release.md` 中“CC 版本整合时的 CHANGELOG 模式”。
 
-**書き方のルール**:
+**写作规则**：
 
-| ルール | 説明 |
+| 规则 | 说明 |
 |--------|------|
-| 言語 | **日本語** |
-| 各機能を独立セクションに | `#### N. 機能名` で番号付き |
-| 「今まで」は課題描写 | ユーザーが体験していた不便を具体的に書く |
-| 「今後」は解決を示す | 何がどう変わるか + 具体例（コード/出力） |
-| 具体例を必ず含める | コマンド例、出力例、Plans.md のスニペット等 |
-| テクニカル詳細は最小限に | ファイル名やステップ番号は「今後」の補足として |
-| 長くてOK | 各機能3〜10行。読みやすさが最優先 |
+| 言語 | **简体中文优先** |
+| 每个功能独立成段 | 用 `#### N. 功能名` 编号 |
+| “之前”用于描述问题 | 具体写出用户实际感受到的不便 |
+| “现在”用于描述解决方案 | 说明变了什么，并附具体例子（代码 / 输出） |
+| 必须包含具体例子 | 如命令示例、输出示例、Plans.md 片段等 |
+| 技术细节保持最少 | 文件名和步骤号只作为“现在”部分的补充 |
+| 写长一点没关系 | 每个功能 3 到 10 行，以可读性优先 |
 
-`[Unreleased]` セクションは空にせず、次のリリースに向けて残す:
+不要清空 `[Unreleased]` 区段，而是为下一次发布保留：
 
 ```markdown
 ## [Unreleased]
@@ -239,33 +243,33 @@ release entry は、通常 PR で溜めた `[Unreleased]` の変更を versioned
 ...
 ```
 
-### Phase 4: バージョンファイル更新
+### Phase 4: 更新版本文件
 
 ```bash
-# VERSION は Phase 2 で更新済み
-# plugin.json を同期
+# VERSION 已在 Phase 2 中更新
+# 同步 plugin.json
 ./scripts/sync-version.sh sync
 
-# 同期確認
+# 确认同步结果
 ./scripts/sync-version.sh check
 ```
 
-### Phase 5: Mirror 同期
+### Phase 5: Mirror 同步
 
 ```bash
-# skills-v3 → skills, codex, opencode への mirror 同期
+# 将 skills-v3 同步到 skills、codex、opencode
 ./scripts/sync-v3-skill-mirrors.sh
 
-# 同期確認
+# 检查同步结果
 ./scripts/sync-v3-skill-mirrors.sh --check
 ```
 
-### Phase 6: コミット & タグ
+### Phase 6: 提交与打标签
 
 ```bash
 NEW_VERSION=$(cat VERSION)
 
-# ステージング（対象ファイルを明示的に指定）
+# 暂存（显式指定目标文件）
 git add VERSION .claude-plugin/plugin.json CHANGELOG.md
 git add skills/ codex/.codex/skills/ opencode/skills/
 
@@ -273,25 +277,25 @@ git commit -m "chore: release v$NEW_VERSION"
 git tag -a "v$NEW_VERSION" -m "Release v$NEW_VERSION"
 ```
 
-### Phase 7: プッシュ
+### Phase 7: Push
 
 ```bash
 git push origin main --tags
 ```
 
-**注意**: `.github/workflows/release.yml` がタグプッシュを検知し、GitHub Release が未作成の場合は CHANGELOG から自動生成するセーフティネットが動く。手動で GitHub Release を先に作成すれば、ワークフローは自動スキップする。
+**注意**：`.github/workflows/release.yml` 会检测 tag push；如果 GitHub Release 尚未创建，就会从 CHANGELOG 自动生成一个安全兜底版本。若你先手动创建了 GitHub Release，这个工作流会自动跳过。
 
-### Phase 8: GitHub Release 作成
+### Phase 8: 创建 GitHub Release
 
 ```bash
 NEW_VERSION=$(cat VERSION)
 
 gh release create "v$NEW_VERSION" \
-  --title "v$NEW_VERSION - タイトル" \
+  --title "v$NEW_VERSION - 标题" \
   --notes "$(cat <<'EOF'
 ## What's Changed
 
-**[変更の概要（英語）]**
+**[变更摘要（英文）]**
 
 ### Before / After
 
@@ -320,126 +324,126 @@ EOF
 )"
 ```
 
-GitHub Release Notes のルール:
-- 言語: **英語**（公開リポジトリのため）
-- 必須: `## What's Changed`、太字サマリー、Before / After テーブル、フッター
-- 詳細フォーマット: `.claude/rules/github-release.md` を参照
+GitHub Release Notes 规则：
+- 语言：**英文**（因为这是公开仓库）
+- 必须包含：`## What's Changed`、加粗摘要、Before / After 表格、页脚
+- 详细格式：参考 `.claude/rules/github-release.md`
 
-リリースノートの検証:
+校验 Release Notes：
 
 ```bash
 ./scripts/validate-release-notes.sh "v$NEW_VERSION"
 ```
 
-### Phase 9: リリース完了マーキング
+### Phase 9: 标记发布完成
 
 ```bash
 git commit --allow-empty -m "chore: mark v$NEW_VERSION release complete"
 git push origin main
 ```
 
-この空コミットは「リリース作業が全て完了した」ことを明示するマーカー。
+这个空提交是一个明确标记，用来表示“发布工作已全部完成”。
 
-### Phase 10: 告知（`--announce` 指定時のみ）
+### Phase 10: 公告（仅在指定 `--announce` 时）
 
-`/x-announce` スキルを呼び出して X (Twitter) への告知スレッドを生成する:
+调用 `/x-announce` 技能，为 X（Twitter）生成公告线程：
 
 ```
 Skill: x-announce
 Args: v$NEW_VERSION
 ```
 
-投稿テキスト 5 本 + Gemini 画像 5 枚を 1 発出力する。
+一次性输出 5 条帖子文案 + 5 张 Gemini 图片。
 
-## `--dry-run` モード
+## `--dry-run` 模式
 
-`--dry-run` は以下を実行し、実際の変更はしない:
+`--dry-run` 会执行以下步骤，但不会真正修改任何内容：
 
-1. Pre-flight チェック（Phase 0）を**全て実行**する
-2. バージョン算出を表示する（書き込まない）
-3. CHANGELOG のドラフトを表示する（書き込まない）
-4. GitHub Release Notes のドラフトを表示する（作成しない）
-5. mirror 同期の差分を表示する（書き込まない）
+1. **完整执行** Pre-flight 检查（Phase 0）
+2. 显示版本计算结果（不写入）
+3. 显示 CHANGELOG 草稿（不写入）
+4. 显示 GitHub Release Notes 草稿（不创建）
+5. 显示 mirror 同步 diff（不写入）
 
-スキップされるもの: VERSION/plugin.json 書き換え、git commit/tag/push、GitHub Release 作成、告知
+会跳过的内容：改写 VERSION / plugin.json、git commit / tag / push、创建 GitHub Release、发布公告
 
-## `--complete` モード
+## `--complete` 模式
 
-タグ作成後に「リリース完了」のマーキングだけを行う:
+在创建 tag 之后，只执行“发布完成”标记：
 
 ```bash
 /release --complete
 ```
 
-Phase 9 のみを実行する。GitHub Release の作成漏れがないか確認したうえで、完了コミットを打つ。
+只执行 Phase 9。确认没有漏建 GitHub Release 后，再补打完成提交。
 
-## デグレチェックリスト
+## 回归检查清单
 
-リリース前に以下のデグレを確認する:
+发布前请确认以下回归项：
 
-| チェック項目 | 確認方法 | 備考 |
+| 检查项 | 检查方法 | 备注 |
 |------------|---------|------|
-| プラグイン構造 | `tests/validate-plugin.sh` | plugin.json、スキル、フック、スクリプトの検証 |
-| 整合性 | `scripts/ci/check-consistency.sh` | テンプレート、バージョン、mirror、CHANGELOG |
-| Mirror 同期 | `scripts/sync-v3-skill-mirrors.sh --check` | skills-v3 と 3 配布面の一致 |
-| Preflight | `scripts/release-preflight.sh` | working tree、CHANGELOG、CI、残骸 |
-| リリースノート | `scripts/validate-release-notes.sh vX.Y.Z` | GitHub Release のフォーマット検証 |
-| VERSION 同期 | `scripts/sync-version.sh check` | VERSION と plugin.json の一致 |
-| ガードレール | `core/src/guardrails/rules.ts` の R01-R13 | TypeScript ルールの健全性 |
-| タグ連続性 | `git tag --sort=-version:refname \| head -5` | 欠番がないこと |
-| ロケール | description と description-ja の一致 | `set-locale.sh` で切替可能 |
+| 插件结构 | `tests/validate-plugin.sh` | 校验 plugin.json、技能、hook、脚本 |
+| 一致性 | `scripts/ci/check-consistency.sh` | 检查模板、版本、mirror、CHANGELOG |
+| Mirror 同步 | `scripts/sync-v3-skill-mirrors.sh --check` | 确认 skills-v3 与 3 个分发表面一致 |
+| Preflight | `scripts/release-preflight.sh` | 检查 working tree、CHANGELOG、CI、残留垃圾 |
+| 发布说明 | `scripts/validate-release-notes.sh vX.Y.Z` | 校验 GitHub Release 格式 |
+| VERSION 同步 | `scripts/sync-version.sh check` | 确认 VERSION 与 plugin.json 一致 |
+| Guardrails | `core/src/guardrails/rules.ts` 的 R01-R13 | 确保 TypeScript 规则健康 |
+| Tag 连续性 | `git tag --sort=-version:refname \| head -5` | 确认没有缺号 |
+| Locale | `description` 与当前目标 locale 一致 | `scripts/i18n/set-locale.sh` 可切换 |
 
-## CI セーフティネット
+## CI 安全兜底
 
-`.github/workflows/release.yml` はタグプッシュ時に自動実行される:
+`.github/workflows/release.yml` 会在 tag push 时自动执行：
 
-1. `v*` タグのプッシュを検知
-2. 同名の GitHub Release が既に存在するか確認
-3. 存在しなければ CHANGELOG から自動生成（セーフティネット）
-4. 存在すれば何もしない
+1. 检测 `v*` tag 的 push
+2. 检查同名 GitHub Release 是否已存在
+3. 若不存在，则从 CHANGELOG 自动生成（安全兜底）
+4. 若已存在，则不做任何事
 
-手動で GitHub Release を作成してからプッシュするのが推奨フロー。
-セーフティネットは「Release 作成忘れ」のみを救う。
+推荐流程仍然是先手动创建 GitHub Release，再执行 push。
+这个安全兜底只负责弥补“忘了创建 Release”这一类问题。
 
-## PM ハンドオフ
+## PM 交接
 
-リリース後に PM への完了報告:
+发布后给 PM 的完成报告：
 
 ```markdown
-## リリース完了報告
+## 发布完成报告
 
-**バージョン**: v{{NEW_VERSION}}
-**リリース日**: {{DATE}}
+**版本**: v{{NEW_VERSION}}
+**发布日期**: {{DATE}}
 
-### 実施内容
-{{CHANGELOG の内容}}
+### 实施内容
+{{CHANGELOG 的内容}}
 
 ### GitHub Release
 {{URL}}
 
-### 次のアクション
-- PM によるリリースノートの確認
-- 本番環境へのデプロイ（該当する場合）
+### 下一步动作
+- 由 PM 确认发布说明
+- 部署到生产环境（如果适用）
 ```
 
-## 禁止事項
+## 禁止事项
 
-- タグの削除・巻き戻し（公開済みバージョンは不変）
-- 同日に 2 回以上の minor バンプ
-- patch レベルの変更での minor バンプ
-- `--force` / `--force-with-lease` による force push
-- リリースコミットに VERSION / plugin.json / CHANGELOG 以外の実装変更を混入
+- 删除或回滚 tag（公开版本应视为不可变）
+- 同一天进行两次以上 minor bump
+- 用 patch 级别的改动去做 minor bump
+- 使用 `--force` / `--force-with-lease` 执行 force push
+- 在 release commit 中混入 VERSION / plugin.json / CHANGELOG 以外的实现改动
 
-## 関連スキル
+## 相关技能
 
-- `harness-review` -- リリース前にコードレビューを実施
-- `harness-work` -- リリース後の次のタスクを実装
-- `harness-plan` -- 次バージョンの計画を作成
-- `x-announce` -- X (Twitter) へのリリース告知スレッド生成
-- `harness-setup` -- mirror 同期やプラグイン設定のセットアップ
+- `harness-review` -- 在发布前执行代码评审
+- `harness-work` -- 实现发布后的下一个任务
+- `harness-plan` -- 制定下个版本的计划
+- `x-announce` -- 生成发往 X（Twitter）的发布公告线程
+- `harness-setup` -- 进行 mirror 同步与插件配置初始化
 
-## 関連ルール
+## 相关规则
 
-- `.claude/rules/versioning.md` -- SemVer 判定基準とバッチリリース推奨
-- `.claude/rules/github-release.md` -- GitHub Release Notes フォーマット（英語）
-- `.claude/rules/cc-update-policy.md` -- CC アプデ追従時の Feature Table 品質基準
+- `.claude/rules/versioning.md` -- SemVer 判定标准与批量发布建议
+- `.claude/rules/github-release.md` -- GitHub Release Notes 格式（英文）
+- `.claude/rules/cc-update-policy.md` -- 跟进 CC 更新时的 Feature Table 质量标准

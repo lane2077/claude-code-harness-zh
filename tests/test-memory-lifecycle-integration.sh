@@ -99,7 +99,7 @@ EOF
 
 START_PAYLOAD='{"session_id":"claude-session-1","source":"startup","hook_event_name":"SessionStart"}'
 PROMPT_PAYLOAD='{"session_id":"claude-session-1","hook_event_name":"UserPromptSubmit","prompt":"Can you continue the previous discussion?"}'
-STOP_PAYLOAD='{"session_id":"claude-session-1","summary_mode":"standard","last_assistant_message":"1. 問題: 新しいセッションを開くと前の会話の文脈が途切れる 2. 決定: continuity briefing を最初のターンで必ず表示する 3. 次にやるべきこと: adapter delivery を Claude / Codex 両方で揃える"}'
+STOP_PAYLOAD='{"session_id":"claude-session-1","summary_mode":"standard","last_assistant_message":"1. 问题：打开新会话后，上一轮对话的上下文会断开 2. 决定：必须在第一轮展示 continuity briefing 3. 下一步：让 adapter delivery 在 Claude / Codex 两端保持一致"}'
 
 printf '%s' "${START_PAYLOAD}" | (
   cd "${CLAUDE_TMP}" &&

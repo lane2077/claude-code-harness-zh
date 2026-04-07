@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  English | <a href="README_ja.md">日本語</a>
+  English | <a href="README_zh.md">简体中文</a> | <a href="README_ja.md">日本語</a>
 </p>
 
 ---
@@ -496,4 +496,4 @@ Issues and PRs welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **MIT License** — Free to use, modify, commercialize.
 
-[English](LICENSE.md) | [日本語](LICENSE.ja.md)
+[English](LICENSE.md) | [简体中文](LICENSE.zh.md) | [日本語](LICENSE.ja.md)

@@ -1,11 +1,11 @@
-# /plan ワークフロー定義
-# 機能要望を構造化されたタスクリストに変換
+# /plan 工作流定义
+# 将功能需求转换为结构化任务列表
 
 phase: plan
-description: "Plans.md を更新し、タスクを分解するフェーズ"
+description: "更新 Plans.md 并拆解任务的阶段"
 
 steps:
-  # Step 1: リポジトリコンテキストの読み取り
+  # Step 1: 读取仓库上下文
   - id: read-context
     skill: core-read-repo-context
     input:
@@ -18,7 +18,7 @@ steps:
         - open_files
     mode: required
 
-  # Step 2: 要望のヒアリング（入力がない場合）
+  # Step 2: 收集需求信息（输入为空时）
   - id: gather-requirements
     skill: init-requirements
     condition: "!user_prompt"
@@ -30,7 +30,7 @@ steps:
         - feature_request
     mode: optional
 
-  # Step 3: 機能の計画
+  # Step 3: 规划功能
   - id: plan-feature
     skill: plan-feature
     input:
@@ -50,7 +50,7 @@ steps:
         - phase_name
     mode: required
 
-  # Step 4: 計画のレビュー（オプション）
+  # Step 4: 评审计划（可选）
   - id: review-plan
     skill: plan-review
     input:
@@ -60,21 +60,21 @@ steps:
         - previous_step_output
     mode: optional
 
-# 成功時の出力
+# 成功时输出
 on_success:
   message: |
-    ✅ 計画が完成しました！
+    ✅ 计划已完成！
 
-    📄 Plans.md に {{task_count}} 個のタスクを追加しました。
+    📄 已向 Plans.md 添加 {{task_count}} 个任务。
 
-    次にやること：
-    - 「{{phase_name}}を始めて」→ 実装を開始
-    - 「計画を見せて」→ 詳細を確認
-    - 「修正して」→ 計画を調整
+    接下来可以：
+    - “开始 {{phase_name}}” → 开始实现
+    - “给我看看计划” → 查看详情
+    - “帮我调整一下” → 修改计划
 
-# エラー時の出力
+# 出错时输出
 on_error:
   message: |
-    ⚠️ 計画作成中にエラーが発生しました。
+    ⚠️ 创建计划时发生错误。
 
-    やりたいことをもう一度教えてください。
+    请再告诉我一次你想做什么。

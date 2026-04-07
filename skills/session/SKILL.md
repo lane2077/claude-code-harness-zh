@@ -1,8 +1,9 @@
 ---
 name: session
-description: "セッション管理の総合窓口。初期化・記憶・状態を一手に引き受けます。Use when managing Claude Code sessions, /session command. Do NOT load for: app user sessions, login state, authentication features."
+description: "统一的会话管理入口。集中处理初始化、记忆和状态。用于管理 Claude Code 会话或 /session 命令。不要用于应用用户会话、登录状态或认证功能。"
 description-en: "Unified session management window. Handles initialization, memory, state all-in-one. Use when managing Claude Code sessions, /session command. Do NOT load for: app user sessions, login state, authentication features."
-description-ja: "セッション管理の総合窓口。初期化・記憶・状態を一手に引き受けます。Use when managing Claude Code sessions, /session command. Do NOT load for: app user sessions, login state, authentication features."
+description-zh: "统一的会话管理入口。集中处理初始化、记忆和状态。用于管理 Claude Code 会话或 /session 命令。不要用于应用用户会话、登录状态或认证功能。"
+description-ja: "统一的会话管理入口。集中处理初始化、记忆和状态。用于管理 Claude Code 会话或 /session 命令。不要用于应用用户会话、登录状态或认证功能。"
 allowed-tools: ["Read", "Bash", "Write", "Edit", "Glob"]
 argument-hint: "[list|inbox|broadcast \"message\"]"
 ---
@@ -69,49 +70,49 @@ Sends a message to all active sessions.
 
 ---
 
-## メモリ最適化（CC 2.1.49+）
+## 内存优化（CC 2.1.49+）
 
-Claude Code 2.1.49 以降、セッション再開時のメモリ使用量が **68% 削減** されました。
+从 Claude Code 2.1.49 开始，会话恢复时的内存占用降低了 **68%**。
 
-### 長時間セッション管理のベストプラクティス
+### 长时会话管理最佳实践
 
-| ワークロード | 推奨戦略 |
-|------------|---------|
-| **通常実装** | 1-2時間ごとに `--resume` で再開 |
-| **大規模リファクタ** | 機能単位でセッション分割 → 各セッションで `--resume` |
-| **並列タスク** | `/work all` で並列実行、長時間なら途中で `--resume` |
-| **メモリ警告時** | 即座に `--resume` で再開（以前より高速） |
+| 工作负载 | 推荐策略 |
+|---------|---------|
+| **常规实现** | 每 1-2 小时用一次 `--resume` 重新进入 |
+| **大型重构** | 按功能拆分会话，每个会话都通过 `--resume` 延续 |
+| **并行任务** | 使用 `/work all` 并行执行；如果持续时间较长，中途用 `--resume` 接力 |
+| **出现内存警告时** | 立刻通过 `--resume` 恢复，会比以前更快 |
 
-### セッション名の自動生成（CC 2.1.41+）
+### 自动生成会话名（CC 2.1.41+）
 
-`/rename` を引数なしで実行すると、会話コンテキストからセッション名を自動生成します。
-長時間セッションや `--resume` を多用するワークフローでセッションの識別が容易になります。
+执行不带参数的 `/rename` 时，会根据对话上下文自动生成会话名。
+对于长时会话或频繁使用 `--resume` 的流程，这能明显提升识别效率。
 
-### 効率的なワークフロー例
+### 高效工作流示例
 
 ```bash
-# 実装フェーズ1
-claude "認証機能を実装"
-# → 1時間後
+# 实现阶段 1
+claude "实现认证功能"
+# → 1 小时后
 
-# セッション再開（メモリ効率的）
-claude --resume "パスワードリセット機能を追加"
-# → 1時間後
+# 恢复会话（内存更省）
+claude --resume "增加密码重置功能"
+# → 1 小时后
 
-# さらに再開
-claude --resume "テストを追加"
+# 再次恢复
+claude --resume "补充测试"
 ```
 
-### メモリ管理の推奨事項
+### 内存管理建议
 
-| 推奨事項 | 理由 |
-|---------|------|
-| **積極的なセッション再開** | 68% メモリ削減で再開コストが低い |
-| **定期的な再開** | コンテキストを整理し、集中力を維持 |
-| **機能単位の分割** | 大規模タスクを小さく分けて再開 |
-| **Plans.md を活用** | 再開時の引き継ぎがスムーズ |
+| 建议 | 原因 |
+|------|------|
+| **积极使用会话恢复** | 内存占用降低 68%，恢复成本更低 |
+| **定期重新进入会话** | 有助于整理上下文并保持专注 |
+| **按功能切分任务** | 大任务拆小后更适合逐段恢复 |
+| **结合 Plans.md 使用** | 恢复时的交接会更顺畅 |
 
-> 💡 メモリ効率が大幅に改善されたため、セッション再開を積極的に活用してください。
+> 💡 既然恢复成本已经显著下降，建议把 `--resume` 当作常规工作流的一部分。
 
 ---
 

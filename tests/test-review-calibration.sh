@@ -14,15 +14,15 @@ cat > "${TMP_DIR}/calibration-input-1.json" <<'EOF'
   "calibration": {
     "label": "false_positive",
     "source": "manual",
-    "notes": "重大ではない差分を止めてしまった",
-    "prompt_hint": "証拠がない場合は minor に留める",
+    "notes": "把并不严重的差异误拦截了",
+    "prompt_hint": "如果没有明确证据，就保持在 minor",
     "few_shot_ready": true
   },
   "gaps": [
     {
       "severity": "major",
-      "issue": "改善提案を過剰に止めた",
-      "suggestion": "minor として扱う"
+      "issue": "过度拦截了改进建议",
+      "suggestion": "按 minor 处理"
     }
   ]
 }
@@ -38,15 +38,15 @@ cat > "${TMP_DIR}/calibration-input-2.json" <<'EOF'
   "calibration": {
     "label": "missed_bug",
     "source": "retrospective",
-    "notes": "UI 崩れを見逃した",
-    "prompt_hint": "スクリーンショット差分を先に見る",
+    "notes": "漏掉了 UI 崩坏问题",
+    "prompt_hint": "先看截图差异",
     "few_shot_ready": true
   },
   "gaps": [
     {
       "severity": "major",
-      "issue": "画面崩れを見逃した",
-      "suggestion": "browser snapshot を追加する"
+      "issue": "漏掉了界面错乱",
+      "suggestion": "增加 browser snapshot"
     }
   ]
 }
@@ -62,7 +62,7 @@ jq -e '
   (.entries | length) == 2 and
   ([.entries[].calibration_label] | sort) == ["false_positive", "missed_bug"] and
   ([.entries[].reviewer_profile] | sort) == ["browser", "static"] and
-  ([.entries[].prompt_hint] | index("スクリーンショット差分を先に見る")) != null
+  ([.entries[].prompt_hint] | index("先看截图差异")) != null
 ' "${TMP_DIR}/few-shot-bank.json" >/dev/null
 
 echo "test-review-calibration: ok"

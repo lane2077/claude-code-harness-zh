@@ -1,7 +1,8 @@
 ---
 name: generate-video
-description: "プロダクトデモ動画を自動生成。百聞は一見にしかず、を体現。Use when user mentions '/generate-video', video generation, product demos, or visual documentation. Do NOT load for: embedding video players, live demos, video playback features. Requires Remotion setup."
+description: "自动生成产品演示视频，把“一图胜千言”真正落地。用户提到 `/generate-video`、视频生成、产品演示或可视化文档时使用。不要用于：嵌入视频播放器、实时演示或视频播放功能。需要先配置 Remotion。"
 description-en: "Auto-generate product demo videos. A picture worth thousand words, embodied. Use when user mentions '/generate-video', video generation, product demos, or visual documentation. Do NOT load for: embedding video players, live demos, video playback features. Requires Remotion setup."
+description-zh: "自动生成产品演示视频，把“一图胜千言”真正落地。用户提到 `/generate-video`、视频生成、产品演示或可视化文档时使用。不要用于：嵌入视频播放器、实时演示或视频播放功能。需要先配置 Remotion。"
 description-ja: "プロダクトデモ動画を自動生成。百聞は一見にしかず、を体現。Use when user mentions '/generate-video', video generation, product demos, or visual documentation. Do NOT load for: embedding video players, live demos, video playback features. Requires Remotion setup."
 allowed-tools: ["Read", "Write", "Edit", "Grep", "Glob", "Bash", "Task", "AskUserQuestion", "WebFetch"]
 disable-model-invocation: true

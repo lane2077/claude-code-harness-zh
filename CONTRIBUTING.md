@@ -1,46 +1,46 @@
-# Contributing to claude-code-harness
+# 参与贡献 claude-code-harness
 
-Thank you for your interest in contributing to **claude-code-harness**! This document provides guidelines for contributing.
+感谢你愿意参与 **claude-code-harness** 的改进！本文档提供贡献指南。
 
-## How to Contribute
+## 如何参与贡献
 
-### Reporting Issues
+### 提交 Issue
 
-1. Check if the issue already exists in [GitHub Issues](https://github.com/Chachamaru127/claude-code-harness/issues)
-2. If not, create a new issue with:
-   - Clear title describing the problem
-   - Steps to reproduce
-   - Expected vs actual behavior
-   - Claude Code version and OS
+1. 先在 [GitHub Issues](https://github.com/Chachamaru127/claude-code-harness/issues) 中确认问题是否已存在
+2. 如果不存在，请新建 issue，并至少写明：
+   - 清晰的问题标题
+   - 复现步骤
+   - 预期行为与实际行为
+   - Claude Code 版本与操作系统
 
-### Submitting Changes
+### 提交改动
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/your-feature-name`
-3. Make your changes
-4. Test your changes locally
-5. Commit with clear messages: `git commit -m "feat: add new feature"`
-6. Push to your fork: `git push origin feature/your-feature-name`
-7. Open a Pull Request
+1. Fork 本仓库
+2. 创建功能分支：`git checkout -b feature/your-feature-name`
+3. 完成你的修改
+4. 在本地测试改动
+5. 使用清晰的提交信息提交：`git commit -m "feat: add new feature"`
+6. 推送到你的 fork：`git push origin feature/your-feature-name`
+7. 打开 Pull Request
 
-### Commit Message Format
+### Commit Message 格式
 
-We follow [Conventional Commits](https://www.conventionalcommits.org/):
+我们遵循 [Conventional Commits](https://www.conventionalcommits.org/)：
 
-- `feat:` - New features
-- `fix:` - Bug fixes
-- `docs:` - Documentation changes
-- `refactor:` - Code refactoring
-- `test:` - Adding or updating tests
-- `chore:` - Maintenance tasks
+- `feat:` - 新功能
+- `fix:` - 缺陷修复
+- `docs:` - 文档变更
+- `refactor:` - 代码重构
+- `test:` - 新增或更新测试
+- `chore:` - 维护类任务
 
-### Code Style
+### 代码风格
 
-- Use clear, descriptive names
-- Add comments for complex logic
-- Keep commands/agents/skills focused on single responsibilities
+- 使用清晰、可读的命名
+- 复杂逻辑加上适度注释
+- 让 commands / agents / skills 尽量保持单一职责
 
-## Plugin Structure
+## 插件结构
 
 ```
 claude-code-harness/
@@ -56,11 +56,11 @@ claude-code-harness/
 └── CONTRIBUTING.md
 ```
 
-> **Note**: As of v2.17.0, commands have been migrated to skills. Skills are the recommended approach for new functionality.
+> **说明**：从 v2.17.0 开始，commands 已迁移到 skills。新增功能建议优先走 skills 方案。
 
-### Adding a New Skill (Recommended)
+### 新增 Skill（推荐）
 
-1. Create `skills/your-skill/SKILL.md` with YAML frontmatter:
+1. 新建 `skills/your-skill/SKILL.md`，并写入 YAML frontmatter：
    ```yaml
    ---
    name: your-skill
@@ -68,137 +68,137 @@ claude-code-harness/
    allowed-tools: ["Read", "Write", "Edit", "Bash"]
    ---
    ```
-2. Add supporting files to `skills/your-skill/references/` if needed
-3. Update README.md with the new skill
+2. 如有需要，把支持文件放到 `skills/your-skill/references/`
+3. 在 README.md 中补充这个新 skill
 
-### Adding a New Agent
+### 新增 Agent
 
-1. Create `agents/your-agent.md`
-2. Define the agent with YAML frontmatter
-3. Update README.md (recommended)
+1. 新建 `agents/your-agent.md`
+2. 用 YAML frontmatter 定义该 agent
+3. （推荐）同步更新 README.md
 
-> Note: agents/ are auto-discovered by Claude Code. You typically do not need to manually enumerate them in `plugin.json`.
+> 说明：`agents/` 会被 Claude Code 自动发现，通常不需要手动把它们写进 `plugin.json`。
 
-## Version Management
+## 版本管理
 
-Version is defined in two places that must stay in sync:
-- `VERSION` - Source of truth
-- `.claude-plugin/plugin.json` - Used by plugin system
+版本定义在两个必须保持同步的地方：
+- `VERSION` - 真正的源头
+- `.claude-plugin/plugin.json` - 插件系统会读取这里
 
-Normal feature/docs PRs should leave both files unchanged and record user-facing changes in `CHANGELOG.md` under `[Unreleased]`.
-Use a version bump only when you are intentionally cutting a release.
+普通 feature / docs PR 应保持这两个文件不变，并把用户可见变化记录到 `CHANGELOG.md` 的 `[Unreleased]` 区块。
+只有在你明确要切 release 时，才进行 version bump。
 
-### Version Scripts
+### 版本脚本
 
 ```bash
-# Check if versions are in sync
+# 检查版本是否同步
 ./scripts/sync-version.sh check
 
-# Sync plugin.json to VERSION
+# 将 plugin.json 同步到 VERSION
 ./scripts/sync-version.sh sync
 
-# Bump patch version for a release (e.g., 2.0.0 → 2.0.1)
+# 在 release 时做 patch bump（例如 2.0.0 → 2.0.1）
 ./scripts/sync-version.sh bump
 ```
 
-### Release-only Versioning Policy
+### 仅在 release 时更新版本的策略
 
-- Normal PRs: do not edit `VERSION` or `.claude-plugin/plugin.json`; add notes under `[Unreleased]`
-- Release work: run `./scripts/sync-version.sh bump`, add a versioned `CHANGELOG.md` entry, then create the tag / GitHub Release
-- The repo pre-commit hook only syncs `plugin.json` to `VERSION` when you intentionally edit release metadata; it does not auto-bump patch versions
+- 普通 PR：不要修改 `VERSION` 或 `.claude-plugin/plugin.json`；把说明写到 `[Unreleased]`
+- Release 工作：执行 `./scripts/sync-version.sh bump`，新增带版本号的 `CHANGELOG.md` 条目，然后创建 tag / GitHub Release
+- 仓库的 pre-commit hook 只会在你明确编辑 release metadata 时把 `plugin.json` 同步到 `VERSION`，不会自动做 patch bump
 
-### Version Consistency Checks
+### 版本一致性检查
 
-- **Local (recommended)**: run `./scripts/sync-version.sh check` before committing
-- **CI (recommended)**: run `./tests/validate-plugin.sh` and `./scripts/ci/check-consistency.sh` on PRs
+- **本地（推荐）**：提交前执行 `./scripts/sync-version.sh check`
+- **CI（推荐）**：在 PR 上执行 `./tests/validate-plugin.sh` 和 `./scripts/ci/check-consistency.sh`
 
-## CHANGELOG 記載ルール（必須）
+## CHANGELOG 书写规则（必需）
 
-**[Keep a Changelog](https://keepachangelog.com/ja/1.0.0/) フォーマットに準拠**
+**遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 格式**
 
-各バージョンエントリには以下のセクションを使用:
+每个版本条目可使用以下章节：
 
 ```markdown
 ## [X.Y.Z] - YYYY-MM-DD
 
 ### Added
-- 新機能について
+- 新功能
 
 ### Changed
-- 既存機能の変更について
+- 对现有功能的变更
 
 ### Deprecated
-- 間もなく削除される機能について
+- 即将移除的功能
 
 ### Removed
-- 削除された機能について
+- 已删除的功能
 
 ### Fixed
-- バグ修正について
+- Bug 修复
 
 ### Security
-- 脆弱性に関する場合
+- 与安全漏洞相关的修复
 
-#### Before/After（大きな変更時のみ）
+#### Before/After（仅在较大改动时）
 
 | Before | After |
 |--------|-------|
-| 変更前の状態 | 変更後の状態 |
+| 变更前状态 | 变更后状态 |
 ```
 
-**セクション使い分け**:
+**各章节的使用时机**：
 
-| セクション | 使うとき |
+| 章节 | 何时使用 |
 |------------|----------|
-| Added | 完全に新しい機能を追加したとき |
-| Changed | 既存機能の動作や体験を変更したとき |
-| Deprecated | 将来削除予定の機能を告知するとき |
-| Removed | 機能やコマンドを削除したとき |
-| Fixed | バグや不具合を修正したとき |
-| Security | セキュリティ関連の修正をしたとき |
+| Added | 新增全新的能力时 |
+| Changed | 调整现有功能行为或体验时 |
+| Deprecated | 提前告知将来会移除的功能时 |
+| Removed | 删除功能或命令时 |
+| Fixed | 修复缺陷或故障时 |
+| Security | 做了安全相关修复时 |
 
-**Before/After テーブル**: 大きな体験変化（コマンド廃止・統合、ワークフロー変更、破壊的変更）があるときのみ追加。軽微な修正では省略可。
+**Before/After 表格**：只在体验变化较大（例如命令废弃 / 合并、工作流变化、破坏性变更）时才加入。轻微修正可省略。
 
-**バージョン比較リンク**: CHANGELOG.md 末尾に `[X.Y.Z]: https://github.com/.../compare/vPREV...vX.Y.Z` 形式で追加
+**版本对比链接**：在 CHANGELOG.md 末尾追加形如 `[X.Y.Z]: https://github.com/.../compare/vPREV...vX.Y.Z` 的链接
 
 ---
 
-## Testing
+## 测试
 
-Before submitting:
+提交前请先完成：
 
-1. Validate plugin structure and consistency:
+1. 校验插件结构和一致性：
 
    ```bash
    ./tests/validate-plugin.sh
    ./scripts/ci/check-consistency.sh
    ```
 
-2. (Recommended) Enable pre-commit hooks (keep release metadata in sync without auto-bumping):
+2. （推荐）启用 pre-commit hooks（可同步 release metadata，但不会自动 bump 版本）：
 
    ```bash
    ./scripts/install-git-hooks.sh
    ```
 
-   **Windows users**: Git hooks require [Git for Windows](https://gitforwindows.org/) which includes Git Bash. The hooks run automatically via Git Bash regardless of your shell (PowerShell, CMD, etc.).
+   **Windows 用户**：Git hooks 依赖 [Git for Windows](https://gitforwindows.org/)，其中已包含 Git Bash。无论你使用 PowerShell、CMD 还是其他 shell，hooks 都会通过 Git Bash 自动运行。
 
-3. Test locally in a separate project using `--plugin-dir`:
+3. 在单独项目里通过 `--plugin-dir` 做本地测试：
 
    ```bash
    cd /path/to/your-project
    claude --plugin-dir /path/to/claude-code-harness
    ```
 
-3. Verify commands work as expected (`/help`), and the core loop runs:
+4. 确认命令行为正常（`/help`），并且核心循环可用：
 
    - `/harness-init`
    - `/plan-with-agent`
    - `/work`
    - `/harness-review`
 
-## Questions?
+## 有问题？
 
-- Open an issue for questions
-- Check existing documentation
+- 有疑问可以直接提 issue
+- 也可以先查看现有文档
 
-Thank you for contributing!
+感谢你的贡献！

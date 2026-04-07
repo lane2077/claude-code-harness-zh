@@ -1,8 +1,9 @@
 ---
 name: cc-cursor-cc
-description: "Cursor PM でアイデアを検証し Plans.md を更新してバトンタッチ。Cursor ↔ Claude Code 2-Agent ワークフロー対応。Use when user mentions Cursor PM handoff, 2-agent plan validation, CC-Cursor round trip, or brainstorm review. Do NOT load for: implementation work, single-agent tasks, or direct coding."
+description: "用 Cursor PM 验证想法、更新 Plans.md 后再交接回来。支持 Cursor ↔ Claude Code 的 2-Agent 工作流。用户提到 Cursor PM 交接、2-agent 计划校验、CC-Cursor 往返或头脑风暴复核时使用。不要用于：实现工作、单 agent 任务或直接写代码。"
 description-en: "Validates brainstormed ideas with Cursor PM, updates Plans.md, then handoff back. Cursor ↔ Claude Code 2-Agent workflow support. Use when user mentions Cursor PM handoff, 2-agent plan validation, CC-Cursor round trip, or brainstorm review. Do NOT load for: implementation work, single-agent tasks, or direct coding."
-description-ja: "Cursor PM でアイデアを検証し Plans.md を更新してバトンタッチ。Cursor ↔ Claude Code 2-Agent ワークフロー対応。Use when user mentions Cursor PM handoff, 2-agent plan validation, CC-Cursor round trip, or brainstorm review. Do NOT load for: implementation work, single-agent tasks, or direct coding."
+description-zh: "用 Cursor PM 验证想法、更新 Plans.md 后再交接回来。支持 Cursor ↔ Claude Code 的 2-Agent 工作流。用户提到 Cursor PM 交接、2-agent 计划校验、CC-Cursor 往返或头脑风暴复核时使用。不要用于：实现工作、单 agent 任务或直接写代码。"
+description-ja: "在 Cursor PM 中验证想法、更新 Plans.md 并完成交接。适用于 Cursor ↔ Claude Code 的双 Agent 工作流。用户提到 Cursor PM handoff、双 agent 计划验证、CC-Cursor 往返或 brainstorm review 时使用。不要用于实现工作、单 agent 任务或直接编码。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 user-invocable: false
 ---

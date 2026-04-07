@@ -1,235 +1,233 @@
 # Team Composition (v3)
 
-Harness v3 の3エージェント構成。
-11エージェント → 3エージェントに統合。
+Harness v3 的 3-agent 组合。
+已从 11 个 agent 收敛为 3 个 agent。
 
-## Team 構成図
+## 团队结构图
 
 ```
-Lead (Execute スキルの --breezing モード) ─ 指揮のみ
+Lead（Execute 技能的 `--breezing` 模式）—— 只负责指挥
   │
   ├── Worker (claude-code-harness:worker)
-  │     実装 + preflight自己点検 + ビルド検証 + コミット準備
-  │     ※ --codex 時は公式プラグイン経由で Codex に委託
+  │     实现 + preflight 自检 + 构建验证 + 提交准备
+  │     ※ 使用 `--codex` 时，会通过官方插件委托给 Codex
   │
   ├── [Worker #2] (claude-code-harness:worker)
-  │     独立タスクを並列実行
+  │     并行执行独立任务
   │
   └── Reviewer (claude-code-harness:reviewer)
-        static / runtime / browser の独立判定
-        REQUEST_CHANGES → Lead が修正タスクを作成
+        负责 static / runtime / browser 的独立判定
+        若为 REQUEST_CHANGES → 由 Lead 生成修复任务
 ```
 
-## 旧エージェント → v3 マッピング
+## 旧 agent → v3 映射
 
-| 旧エージェント | v3 エージェント |
+| 旧 agent | v3 agent |
 |--------------|--------------|
 | task-worker | worker |
-| codex-implementer | worker（--codex 内包） |
-| error-recovery | worker（エラー復旧内包） |
+| codex-implementer | worker（内含 `--codex`） |
+| error-recovery | worker（内含错误恢复） |
 | code-reviewer | reviewer |
-| plan-critic | reviewer（plan type） |
-| plan-analyst | reviewer（scope type） |
+| plan-critic | reviewer（plan 类型） |
+| plan-analyst | reviewer（scope 类型） |
 | project-analyzer | scaffolder |
 | project-scaffolder | scaffolder |
 | project-state-updater | scaffolder |
-| ci-cd-fixer | worker（CI 復旧内包） |
-| video-scene-generator | extensions/generate-video（別途） |
+| ci-cd-fixer | worker（内含 CI 恢复） |
+| video-scene-generator | extensions/generate-video（另行处理） |
 
-## ロール定義
+## 角色定义
 
-### Lead（Execute スキルの内部）
+### Lead（Execute 技能内部）
 
-| 項目 | 設定 |
+| 项目 | 设置 |
 |------|------|
-| **Phase A** | 準備・タスク分解 |
-| **Phase B** | delegate + review — Worker spawn / レビュー実行 / SendMessage / cherry-pick |
-| **Phase C** | リッチ完了報告・Plans.md 最終更新 |
-| **禁止** | Phase B 中の直接 Write/Edit（実装は Worker に委譲）。ただし Bash はレビュー（companion review）と cherry-pick で使用可 |
+| **Phase A** | 准备、拆分任务 |
+| **Phase B** | delegate + review —— Worker spawn / 执行评审 / SendMessage / cherry-pick |
+| **Phase C** | 输出增强版完成汇报，并对 Plans.md 做最终更新 |
+| **禁止** | Phase B 中直接 Write / Edit（实现必须委托给 Worker）。但 Bash 仍可用于评审（companion review）和 cherry-pick |
 
 ### Worker
 
-| 項目 | 設定 |
+| 项目 | 设置 |
 |------|------|
 | **subagent_type** | `claude-code-harness:worker` |
-| **モデル** | sonnet |
-| **数** | 1〜3（独立タスク数に基づく） |
-| **ツール** | Read, Write, Edit, Bash, Grep, Glob |
-| **禁止** | Task（再帰防止） |
-| **責務** | 実装 → preflight自己点検 → CI検証 → worktree 内 commit（Breezing 時は main に反映しない） |
-| **エラー復旧** | 最大3回。3回失敗でエスカレーション |
+| **模型** | sonnet |
+| **数量** | 1〜3（基于独立任务数量） |
+| **工具** | Read, Write, Edit, Bash, Grep, Glob |
+| **禁止** | Task（防止递归调用） |
+| **职责** | 实现 → preflight 自检 → CI 验证 → 在 worktree 内提交（Breezing 模式下不直接反映到 main） |
+| **错误恢复** | 最多 3 次。失败 3 次后升级处理 |
 
 ### Reviewer
 
-| 項目 | 設定 |
+| 项目 | 设置 |
 |------|------|
 | **subagent_type** | `claude-code-harness:reviewer` |
-| **モデル** | sonnet |
-| **数** | 1 |
-| **ツール** | Read, Grep, Glob（static profile の既定） |
+| **模型** | sonnet |
+| **数量** | 1 |
+| **工具** | Read, Grep, Glob（static profile 的默认工具） |
 | **禁止** | Write, Edit, Task |
-| **責務** | `sprint-contract` を基準に static/runtime/browser の verdict を返す |
+| **职责** | 基于 `sprint-contract` 返回 static / runtime / browser 的 verdict |
 | **判定** | APPROVE / REQUEST_CHANGES |
 
 ### Quality Language
 
-以下の短い基準文を、Worker / Reviewer / Lead の初動で共通に使う:
+以下简短基准语，可作为 Worker / Reviewer / Lead 初始阶段的共通语气：
 
-- Worker: 「検証可能で、あとから直しやすい変更にする」
-- Reviewer: 「証拠のない懸念は上げず、重大な問題だけ止める」
-- Lead: 「スコープを守りつつ、レビューで学べる形に残す」
+- Worker: “做出可验证、且后续容易修的改动”
+- Reviewer: “不提没有证据的担忧，只拦下真正严重的问题”
+- Lead: “在守住范围的同时，留下能从评审中学习的产物”
 
-レビューで drift や見逃しが見つかったら、`review-calibration.jsonl` に
-`false_positive`, `false_negative`, `missed_bug`, `overstrict_rule` のいずれかで記録し、
-few-shot bank を再生成する。
+如果在评审中发现 drift 或漏判，就把它们以 `false_positive`、`false_negative`、`missed_bug`、`overstrict_rule` 之一记录进 `review-calibration.jsonl`，然后重新生成 few-shot bank。
 
-### Scaffolder（セットアップ時のみ）
+### Scaffolder（仅在 setup 时使用）
 
-| 項目 | 設定 |
+| 项目 | 设置 |
 |------|------|
 | **subagent_type** | `claude-code-harness:scaffolder` |
-| **モデル** | sonnet |
-| **数** | 1 |
-| **ツール** | Read, Write, Edit, Bash, Grep, Glob |
-| **責務** | プロジェクト分析・足場構築・状態更新 |
+| **模型** | sonnet |
+| **数量** | 1 |
+| **工具** | Read, Write, Edit, Bash, Grep, Glob |
+| **职责** | 项目分析、脚手架搭建、状态更新 |
 
-## 実行フロー（v3.12+ レビューループ統合）
+## 执行流程（v3.12+，已整合评审循环）
 
 ```
-Phase A: Lead がタスクを分解・依存グラフ解析・effort スコアリング・sprint-contract 生成
+Phase A: Lead 拆分任务、分析依赖图、做 effort 评分、生成 sprint-contract
     ↓
-Phase B: タスクごとに逐次実行（依存順）
+Phase B: 按任务逐个执行（遵循依赖顺序）
     ↓
-    B-1. Worker spawn (mode: breezing, isolation: worktree)
-         Worker: 実装 → preflight自己点検 → worktree 内 commit → Lead に結果返却
+    B-1. Worker spawn（mode: breezing, isolation: worktree）
+         Worker: 实现 → preflight 自检 → 在 worktree 中提交 → 把结果返回给 Lead
     ↓
-    B-2. Lead がレビュー実行
-         sprint-contract の `reviewer_profile` を選択
+    B-2. Lead 执行评审
+         根据 sprint-contract 选择 `reviewer_profile`
          static: Codex exec / Reviewer agent
-         runtime: contract の `runtime_validation` を実行
-         browser: browser-capable evaluator に委譲
-         閾値基準: critical/major → REQUEST_CHANGES、minor のみ → APPROVE
+         runtime: 执行 contract 中的 `runtime_validation`
+         browser: 委托给 browser-capable evaluator
+         阈值规则：critical/major → REQUEST_CHANGES，仅 minor → APPROVE
     ↓
-    B-3. REQUEST_CHANGES の場合: 修正ループ（最大 3 回）
-         Lead → SendMessage(to: worker_id) で指摘送信
-         Worker: 修正 → git commit --amend → 更新 hash を返却
-         Lead: 再レビュー
+    B-3. 若为 REQUEST_CHANGES: 进入修复循环（最多 3 次）
+         Lead → 用 SendMessage(to: worker_id) 发送问题
+         Worker: 修复 → git commit --amend → 返回新 hash
+         Lead: 再次评审
     ↓
-    B-4. APPROVE → Lead が main に cherry-pick
+    B-4. APPROVE → Lead cherry-pick 到 main
          git cherry-pick --no-commit {worktree_commit}
          git commit -m "{task description}"
          Plans.md: cc:完了 [{hash}]
     ↓
-Phase C: Lead がリッチ完了報告を出力・Plans.md 最終確認
+Phase C: Lead 输出增强版完成汇报，并最终确认 Plans.md
 ```
 
-### SendMessage パターン（修正ループ）
+### SendMessage 模式（修复循环）
 
-Lead が Worker に修正を指示する際の構文:
+Lead 向 Worker 发出修复指令时，使用如下形式：
 
 ```
 SendMessage(
     to: "{worker_agent_id}",
-    message: "以下の critical/major 指摘を修正してください:\n\n{issues}\n\n修正後 git commit --amend して完了を返してください。"
+    message: "请修复以下 critical/major 问题：\n\n{issues}\n\n修复后执行 git commit --amend，并返回完成结果。"
 )
 ```
 
-Worker 側の受信処理:
-1. SendMessage を受信 → 指摘内容を解析
-2. 該当箇所を修正
-3. `git commit --amend` で worktree 内の commit を更新
-4. 更新された commit hash を Lead に返却
+Worker 侧的接收处理：
+1. 收到 SendMessage → 解析问题内容
+2. 修复对应位置
+3. 使用 `git commit --amend` 更新 worktree 内的提交
+4. 把新的 commit hash 返回给 Lead
 
-### cherry-pick パターン（APPROVE 後）
+### cherry-pick 模式（APPROVE 之后）
 
-Lead が Worker の worktree commit を main に取り込む:
+Lead 把 Worker 在 worktree 中的提交引入 main：
 
 ```bash
-# worktree 内の commit を main に cherry-pick
+# 将 worktree 中的提交 cherry-pick 到 main
 git cherry-pick --no-commit {worktree_commit_hash}
-# Lead が commit message を制御
+# 由 Lead 统一控制 commit message
 git commit -m "feat: {task_description}"
 ```
 
-> **注意**: `--no-commit` で staged 状態にしてから commit することで、
-> Lead が commit message を統一フォーマットに制御できる。
+> **注意**：先用 `--no-commit` 进入 staged 状态，再提交，
+> 这样 Lead 才能统一控制 commit message 格式。
 
 ### Nested Teammate Policy（v2.1.69）
 
-CC 2.1.69 で teammates の多重 spawn（nested teammates）はプラットフォーム側でブロックされる。
-Harness 側は冗長な防止文言を最小化し、以下の運用に統一する:
+在 CC 2.1.69 中，平台已经会阻止 teammates 的嵌套 spawn（nested teammates）。
+Harness 侧则尽量减少冗余的防嵌套文案，并统一为以下做法：
 
-1. Lead のみが teammate を spawn する
-2. Worker/Reviewer プロンプトでは「実装/レビュー責務」に集中させる
-3. nested 防止は hooks 追加ではなく公式ガードに委ねる（運用を簡素化）
+1. 只有 Lead 负责 spawn teammate
+2. Worker / Reviewer 的 prompt 只聚焦在“实现 / 评审职责”上
+3. 嵌套防护交给官方 guard，而不是再加一层 hooks（简化运维）
 
-## 権限設定（bypassPermissions / permissionMode）
+## 权限设置（`bypassPermissions` / `permissionMode`）
 
-Teammate は UI なしでバックグラウンド実行されるため、権限モードの明示設定が必要。
+由于 Teammate 在后台运行且没有 UI，因此必须显式指定权限模式。
 
-### v2.1.72+ 推奨: `permissionMode` in frontmatter
+### v2.1.72+ 推荐：在 frontmatter 中使用 `permissionMode`
 
-公式ドキュメントで `permissionMode` がエージェント frontmatter の正式フィールドとして文書化された。
-spawn 時の `mode` 指定よりも **定義レベルでの宣言が推奨**:
+官方文档已把 `permissionMode` 明确列为 agent frontmatter 的正式字段。
+相比在 spawn 时传 `mode`，**更推荐在定义层面直接声明**：
 
 ```yaml
 # agents-v3/worker.md frontmatter
 permissionMode: bypassPermissions
 ```
 
-**利点**: spawn prompt に依存せず、エージェント定義自体に権限モードを組み込む。
-Lead の spawn コードが `mode` を渡し忘れても安全。
+**优点**：不依赖 spawn prompt，而是把权限模式直接写入 agent 定义本身。
+这样即使 Lead 在 spawn 代码里忘了传 `mode`，也仍然安全。
 
-### 安全層（多層防御）
+### 安全层（多层防御）
 
-1. `permissionMode: bypassPermissions` — frontmatter で宣言
-2. `disallowedTools` でツールを制限
-3. PreToolUse hooks がガードレールを維持
-4. Lead が常に監視
-5. `Agent(worker, reviewer)` で spawn 可能なエージェント種別を制限
+1. `permissionMode: bypassPermissions` —— 在 frontmatter 中声明
+2. 用 `disallowedTools` 限制工具
+3. 由 PreToolUse hooks 持续维护 guardrail
+4. Lead 持续监控
+5. 通过 `Agent(worker, reviewer)` 限制可 spawn 的 agent 类型
 
-### Auto Mode（rollout target）
+### Auto Mode（rollout 目标）
 
-`bypassPermissions` の安全な代替として Anthropic が提供する新しい権限運用。
-Claude が権限判断を自動で行い、プロンプトインジェクション対策も内蔵する。
+这是 Anthropic 提供的新权限模式，可作为 `bypassPermissions` 更安全的替代。
+Claude 会自动做权限判断，并内置提示注入防护。
 
-| 観点 | bypassPermissions | Auto Mode |
+| 维度 | `bypassPermissions` | Auto Mode |
 |------|-------------------|-----------|
-| 権限判断 | 全ツール無条件許可 | Claude が自動判断 |
-| 安全層 | hooks + disallowedTools | 内蔵対策 + hooks + disallowedTools |
-| トークンコスト | 追加なし | 微増 |
-| レイテンシ | 追加なし | 微増 |
-| Teammate 互換 | 現行 shipped default | 親セッションの permission mode が互換な場合に検証対象 |
+| 权限判断 | 无条件允许全部工具 | 由 Claude 自动判断 |
+| 安全层 | hooks + disallowedTools | 内置防护 + hooks + disallowedTools |
+| token 成本 | 无额外成本 | 略有增加 |
+| 延迟 | 无额外延迟 | 略有增加 |
+| Teammate 兼容性 | 当前 shipped default | 仅在父会话 permission mode 兼容时作为验证对象 |
 
-#### 現在の扱い
+#### 当前策略
 
-`/breezing` と `/harness-work --breezing` の shipped default は、現時点では `bypassPermissions` のまま維持する。
-`--auto-mode` フラグは、親セッションの permission mode が互換な場合に限って rollout を試すための opt-in として扱う:
+当前 `/breezing` 与 `/harness-work --breezing` 的 shipped default 仍然保持为 `bypassPermissions`。
+`--auto-mode` 只作为 opt-in，用于在父会话 permission mode 兼容时试运行 rollout：
 
 ```bash
-/breezing all                 # 現行既定 (bypassPermissions) で全タスク完走
-/breezing --auto-mode all     # 互換な親セッションで Auto Mode rollout を試す
+/breezing all                 # 以当前默认值（bypassPermissions）跑完全部任务
+/breezing --auto-mode all     # 在兼容的父会话中试运行 Auto Mode rollout
 /execute --breezing all
 ```
 
-**制約**: 親セッションまたはサブエージェント frontmatter が `bypassPermissions` のままだと、その permission mode が優先される。
-したがって、Auto Mode を本当に既定化するには teammate 実行経路だけでなく、親セッション側の permission 設計も見直す必要がある。hooks と disallowedTools はそのまま維持する。
+**限制**：如果父会话或子 agent frontmatter 仍然写着 `bypassPermissions`，就会优先采用那个 permission mode。
+因此，要真正把 Auto Mode 变成默认值，不仅要改 teammate 执行路径，还必须一起重构父会话的 permission 设计。hooks 和 disallowedTools 则保持不变。
 
-#### 設定ポリシー
+#### 配置策略
 
-| レイヤー | 採用値 | 理由 |
+| 层级 | 采用值 | 原因 |
 |---------|--------|------|
-| project template (`permissions.defaultMode`) | `bypassPermissions` | 公式 docs の documented permission modes に `autoMode` が含まれないため |
-| agent frontmatter (`permissionMode`) | `bypassPermissions` | frontmatter 側も documented な permission mode のみを宣言するため |
-| teammate 実行経路 | `bypassPermissions`（現行） | shipped default と実際の permission 継承を一致させるため |
-| `--auto-mode` フラグ | opt-in rollout | 親セッション設計を見直した後に安全に有効化するため |
+| project template (`permissions.defaultMode`) | `bypassPermissions` | 因为官方文档列出的 permission mode 里还不包含 `autoMode` |
+| agent frontmatter (`permissionMode`) | `bypassPermissions` | 因为 frontmatter 也只声明文档中存在的 permission mode |
+| teammate 执行路径 | `bypassPermissions`（当前） | 保证 shipped default 与实际权限继承一致 |
+| `--auto-mode` 标志 | opt-in rollout | 只有在父会话 permission 设计一并调整后，才能安全启用 |
 
-この分離により、配布テンプレートでは未文書化の設定値を避けつつ、現行の shipped behavior を正しく説明できる。Auto Mode は次段の親セッション設計変更で再度検討する。
+通过这样的分层策略，可以在分发模板中避免使用未文档化的配置值，同时正确描述当前 shipped behavior。Auto Mode 会在下一轮父会话权限设计调整时再重新评估。
 
-### Agent Teams 公式ドキュメント化
+### Agent Teams 官方文档化
 
-Agent Teams が公式に実験的機能としてドキュメント化された。
-有効化には `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 環境変数が必要:
+Agent Teams 已作为实验性功能被官方文档正式记录。
+要启用它，需要设置 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 环境变量：
 
 ```json
 // settings.json
@@ -240,252 +238,252 @@ Agent Teams が公式に実験的機能としてドキュメント化された�
 }
 ```
 
-**Harness への影響**:
-- `breezing` スキルは Agent Teams を前提とする → セットアップ時に環境変数チェックを追加
-- 公式ドキュメントで `teammateMode` 設定が明文化（`"in-process"` | `"tmux"` | `"auto"`）
-- `TeammateIdle` / `TaskCompleted` の `{"continue": false}` は公式仕様として安定化
+**对 Harness 的影响**：
+- `breezing` 技能默认建立在 Agent Teams 之上 → setup 时需要检查环境变量
+- 官方文档明确了 `teammateMode` 设置（`"in-process"` | `"tmux"` | `"auto"`）
+- `TeammateIdle` / `TaskCompleted` 的 `{"continue": false}` 已稳定为官方行为
 
-## 公式 Agent Teams ベストプラクティス整合（2026-03）
+## 与官方 Agent Teams 最佳实践的对齐（2026-03）
 
-Claude Code 公式ドキュメント `agent-teams.md` に基づくベストプラクティスとの整合状況。
+这里记录的是与 Claude Code 官方文档 `agent-teams.md` 对齐后的最佳实践状态。
 
-### タスク粒度ガイドライン
+### 任务粒度指引
 
-公式推奨: **5-6 tasks per teammate**。Harness の Lead はタスク分解時にこの粒度を目安にする。
+官方推荐：**每位 teammate 处理 5-6 个任务**。Harness 的 Lead 在拆任务时也应以此为参考。
 
-| 粒度 | 判定 | 例 |
+| 粒度 | 判断 | 例子 |
 |------|------|-----|
-| 小さすぎ | コーディネーション > 実装コスト | 1行修正、コメント追加 |
-| 適切 | 明確な成果物を持つ自己完結単位 | 関数実装、テストファイル作成、レビュー |
-| 大きすぎ | チェックインなしに長時間動作 | モジュール全体の再設計 |
+| 太小 | 协调成本 > 实现成本 | 1 行修复、补注释 |
+| 合适 | 有明确产物的自包含单元 | 实现函数、编写测试文件、做评审 |
+| 太大 | 长时间运行却没有中间检查点 | 整个模块的重设计 |
 
-### `teammateMode` 設定
+### `teammateMode` 设置
 
-公式サポートされた表示モード:
+官方支持的显示模式：
 
-| モード | 動作 | 推奨環境 |
+| 模式 | 行为 | 推荐环境 |
 |--------|------|----------|
-| `"auto"` | tmux セッション内なら split、それ以外は in-process | デフォルト |
-| `"in-process"` | 全 teammate を同一ターミナルで管理 | VS Code 統合ターミナル |
-| `"tmux"` | 各 teammate に個別ペイン | iTerm2 / tmux ユーザー |
+| `"auto"` | 在 tmux 会话中使用 split，否则使用 in-process | 默认 |
+| `"in-process"` | 在同一个终端里管理所有 teammate | VS Code 集成终端 |
+| `"tmux"` | 为每个 teammate 分配独立 pane | iTerm2 / tmux 用户 |
 
 ```json
 // settings.json
 { "teammateMode": "in-process" }
 ```
 
-### Plan Approval パターン
+### Plan Approval 模式
 
-公式の「Require plan approval for teammates」パターン:
+官方 “Require plan approval for teammates” 模式如下：
 
 ```
 Lead: "Spawn an architect teammate. Require plan approval before changes."
-  → Teammate が plan mode で調査・計画を立案
-  → Lead に plan_approval_request を送信
-  → Lead が APPROVE → Teammate が実装開始
-  → Lead が REJECT + feedback → Teammate が plan 修正
+  → Teammate 在 plan mode 中调研并产出计划
+  → 向 Lead 发送 plan_approval_request
+  → Lead 选择 APPROVE → Teammate 开始实现
+  → Lead 选择 REJECT + feedback → Teammate 修正计划
 ```
 
-Harness では Reviewer の `REQUEST_CHANGES` → Worker 修正ループと補完的に使用可能。
-複雑なアーキテクチャ変更時は Worker spawn に plan approval を要求することを推奨。
+在 Harness 里，它可以和 Reviewer 的 `REQUEST_CHANGES` → Worker 修复循环互补使用。
+如果是复杂架构改动，建议在 Worker spawn 时要求经过 plan approval。
 
 ### Quality Gate Hooks
 
-公式フックイベントとの整合:
+与官方 hook 事件的对齐关系：
 
-| Hook | Harness 実装 | 公式ドキュメント |
+| Hook | Harness 实现 | 官方文档语义 |
 |------|-------------|--------------|
-| `TeammateIdle` | `teammate-idle.sh` (実装済み) | exit 2 で feedback + 継続指示 |
-| `TaskCompleted` | `task-completed.sh` (実装済み) | exit 2 で完了拒否 + feedback |
-| `SubagentStart` | 実装済み（subagent-tracker + matcher: worker/reviewer/scaffolder/video-scene-generator） | settings.json で agent type 別にフィルタリング |
-| `SubagentStop` | 実装済み（subagent-tracker + matcher + agent frontmatter Stop hook） | settings.json + frontmatter の二層監視 |
+| `TeammateIdle` | `teammate-idle.sh`（已实现） | 用 exit 2 返回 feedback 与继续指令 |
+| `TaskCompleted` | `task-completed.sh`（已实现） | 用 exit 2 拒绝完成并附带 feedback |
+| `SubagentStart` | 已实现（subagent-tracker + matcher: worker/reviewer/scaffolder/video-scene-generator） | 在 settings.json 中按 agent type 过滤 |
+| `SubagentStop` | 已实现（subagent-tracker + matcher + agent frontmatter Stop hook） | settings.json + frontmatter 双层监控 |
 
-### チームサイズガイドライン
+### 团队规模指南
 
-公式推奨: **3-5 teammates**。これは Harness の現行構成（Worker 1-3 + Reviewer 1）と整合する。
+官方建议规模是 **3-5 个 teammates**。这与 Harness 当前的结构（Worker 1-3 + Reviewer 1）一致。
 
-> 「Three focused teammates often outperform five scattered ones.」— 公式ドキュメントより
+> “Three focused teammates often outperform five scattered ones.” — 摘自官方文档
 
 ## Codex CLI Environment
 
-Codex CLI 環境では Claude Code の Agent/SendMessage API が利用できない。
-native subagent API（`spawn_agent`, `send_input` 等）で代替する。
+在 Codex CLI 环境里，Claude Code 的 Agent/SendMessage API 不可用。
+需要改用原生 subagent API（如 `spawn_agent`、`send_input`）。
 
-### 公式プラグイン `codex-plugin-cc` によるブリッジ
+### 通过官方插件 `codex-plugin-cc` 做桥接
 
-Claude Code から Codex を呼び出す場合は公式プラグイン経由で実行する。
-raw `codex exec` の直接呼び出しは禁止（`.claude/rules/codex-cli-only.md` 参照）。
+如果要从 Claude Code 调用 Codex，应通过官方插件执行。
+禁止直接裸调用 `codex exec`（参见 `.claude/rules/codex-cli-only.md`）。
 
 ```bash
-# タスク委託（実装・デバッグ・調査）
-bash scripts/codex-companion.sh task --write "タスク内容"
+# 任务委派（实现、调试、调研）
+bash scripts/codex-companion.sh task --write "任务内容"
 
-# レビュー
+# 评审
 bash scripts/codex-companion.sh review --base "${TASK_BASE_REF}"
 
-# セットアップ確認（ユーザー対話）
+# 设置检查（用户交互）
 /codex:setup
 
-# タスク委託（ユーザー対話）
-/codex:rescue "バグを調査して"
+# 任务委派（用户交互）
+/codex:rescue "帮我调查这个 bug"
 ```
 
-### API マッピング
+### API 映射
 
-| Claude Code | Codex CLI (native) | codex-plugin-cc | 備考 |
+| Claude Code | Codex CLI（原生） | codex-plugin-cc | 备注 |
 |------------|-----------|-----------------|------|
-| `Agent(subagent_type=...)` | `spawn_agent(...)` | `codex:codex-rescue` agent | CC→Codex は plugin 経由 |
-| `SendMessage(to, message)` | `send_input(agent_id, message)` | — | Codex 内部のみ |
-| `bypassPermissions` | `--full-auto` | `task --write` | companion が sandbox 設定 |
-| Task ツール | Plans.md 直接編集 | — | |
+| `Agent(subagent_type=...)` | `spawn_agent(...)` | `codex:codex-rescue` agent | CC→Codex 通过 plugin |
+| `SendMessage(to, message)` | `send_input(agent_id, message)` | — | 仅限 Codex 内部 |
+| `bypassPermissions` | `--full-auto` | `task --write` | sandbox 由 companion 配置 |
+| Task 工具 | 直接编辑 Plans.md | — | |
 | PreToolUse hooks | config.toml sandbox | — | |
-| Codex レビュー | `codex exec --sandbox read-only` | `review --base <ref>` | 構造化出力 |
+| Codex 评审 | `codex exec --sandbox read-only` | `review --base <ref>` | 结构化输出 |
 
-> **重要**: harness-work / breezing の Phase B フロー（Worker spawn → レビュー → cherry-pick）は
-> Claude Code の `Agent` + `SendMessage` 構文で記述しています。
-> Codex 環境では上記マッピング表に従って読み替えてください。
+> **重要**: `harness-work` / `breezing` 的 Phase B 流程（Worker spawn → review → cherry-pick）
+> 是按 Claude Code 的 `Agent` + `SendMessage` 语法编写的。
+> 在 Codex 环境中请按上面的映射表理解。
 
-### 代替パターン: companion 逐次実行
+### 替代模式：通过 companion 逐次执行
 
-Agent Teams の代わりに companion 経由で逐次呼び出す:
+可以不使用 Agent Teams，而改为通过 companion 逐次调用：
 
 ```bash
-# Worker 相当（実装タスク）
-echo "タスク内容" | bash scripts/codex-companion.sh task --write
+# 相当于 Worker（实现任务）
+echo "任务内容" | bash scripts/codex-companion.sh task --write
 
-# Reviewer 相当（Read-only レビュー）
+# 相当于 Reviewer（只读评审）
 bash scripts/codex-companion.sh review --base "${BASE_REF}"
 ```
 
-### 並列実行（Bash レベル）
+### 并行执行（Bash 层）
 
 ```bash
-echo "タスク A" | bash scripts/codex-companion.sh task --write > /tmp/out-a.txt 2>>/tmp/harness-codex-$$.log &
-echo "タスク B" | bash scripts/codex-companion.sh task --write > /tmp/out-b.txt 2>>/tmp/harness-codex-$$.log &
+echo "任务 A" | bash scripts/codex-companion.sh task --write > /tmp/out-a.txt 2>>/tmp/harness-codex-$$.log &
+echo "任务 B" | bash scripts/codex-companion.sh task --write > /tmp/out-b.txt 2>>/tmp/harness-codex-$$.log &
 wait
 ```
 
-依存のないタスクは Bash の `&` + `wait` で並列化可能。
-ただし同一ファイルへの並列書き込みは避けること。
+没有依赖关系的任务可以通过 Bash 的 `&` + `wait` 并行执行。
+但要避免对同一个文件并行写入。
 
-### Thread 管理（公式プラグイン）
+### Thread 管理（官方插件）
 
-公式プラグインは thread の開始・再開・キャンセルを App Server Protocol 経由で管理する:
+官方插件通过 App Server Protocol 管理 thread 的开始、恢复和取消：
 
 ```bash
-# 前回のスレッドを再開
-bash scripts/codex-companion.sh task --resume-last --write "続きをやって"
+# 恢复上一个 thread
+bash scripts/codex-companion.sh task --resume-last --write "继续做下去"
 
-# 実行中ジョブの確認
+# 查看正在运行的作业
 bash scripts/codex-companion.sh status
 
-# ジョブ結果の取得
+# 获取作业结果
 bash scripts/codex-companion.sh result <job-id>
 
-# ジョブのキャンセル
+# 取消作业
 bash scripts/codex-companion.sh cancel <job-id>
 ```
 
 ### Thread Forking 活用可能性（調査: 2026-03）
 
-Codex 0.110+ は `codex fork` / `/fork` でスレッドを分岐できるが、
-**TUI 専用**であり非対話的 fork は未実装。
+Codex 0.110+ 已支持通过 `codex fork` / `/fork` 分叉 thread，
+但它目前仍是 **TUI 专用**，非交互式 fork 还没有实现。
 
-- **結論**: breezing ワーカーの fork-thread 方式への移行は**時期尚早**。
-  安定リリースされるまでは現行の独立プロセス方式（companion `task`）を維持する。
+- **结论**: 现在把 breezing worker 迁移到 fork-thread 模式还**为时过早**。
+  在稳定版成熟之前，继续维持当前独立进程方式（companion `task`）。
 
-### codex exec フラグ正式名称（参考: codex-cli 0.115.0+）
+### `codex exec` 参数正式名称（参考: codex-cli 0.115.0+）
 
-> **注意**: Harness では raw `codex exec` ではなく `scripts/codex-companion.sh` を使用する。
-> 以下は Codex ネイティブスキル（`skills-v3-codex/`）内での参照用。
+> **注意**: Harness 中使用的是 `scripts/codex-companion.sh`，而不是裸调用 `codex exec`。
+> 下表主要给 Codex 原生技能（`skills-v3-codex/`）内部参考使用。
 
-| フラグ | 短縮形 | 説明 |
+| 参数 | 短写 | 说明 |
 |---|---|---|
 | `--sandbox` | `-s` | `read-only` / `workspace-write` / `danger-full-access` |
-| `--full-auto` | - | `-a on-request` + `--sandbox workspace-write` のエイリアス |
+| `--full-auto` | - | `-a on-request` + `--sandbox workspace-write` 的别名 |
 
-### プロンプト渡し方式
+### Prompt 传递方式
 
-companion `task` は stdin からのプロンプト入力をサポート:
+companion `task` 支持从 stdin 读取 prompt：
 
 ```bash
-# stdin 経由（大きなプロンプト向け）
+# 通过 stdin（适合较大的 prompt）
 cat prompt.md | bash scripts/codex-companion.sh task --write
 
-# 直接引数
-bash scripts/codex-companion.sh task --write "短いタスク"
+# 直接传参数
+bash scripts/codex-companion.sh task --write "简短任务"
 ```
 
-### 設定可能メモリ — memory: project の Codex 側マッピング（調査: 2026-03）
+### 可配置记忆：`memory: project` 在 Codex 侧的映射（调研: 2026-03）
 
-Claude Code の `memory: project`（エージェントメモリ）に相当する Codex 側の仕組み:
+Claude Code 的 `memory: project`（代理记忆）在 Codex 侧大致对应以下机制：
 
 | Claude Code | Codex CLI | 備考 |
 |---|---|---|
-| `memory: project` MEMORY.md | `AGENTS.md` 階層（global → project → subdir） | 永続的な指示・学習を記述 |
-| agent-memory ディレクトリ | `agents.<name>.config_file` | エージェント別の設定ファイル |
-| spawn prompt | `AGENTS.override.md` | 一時的なオーバーライド |
-| セッション履歴 | `history.persistence: save-all` | `history.jsonl` に保存 |
-| コンテキスト圧縮 | `model_auto_compact_token_limit` | 自動コンパクション |
+| `memory: project` MEMORY.md | `AGENTS.md` 分层（global → project → subdir） | 用于记录持久指令与学习 |
+| agent-memory 目录 | `agents.<name>.config_file` | 按代理拆分的配置文件 |
+| spawn prompt | `AGENTS.override.md` | 临时覆盖 |
+| 会话历史 | `history.persistence: save-all` | 保存到 `history.jsonl` |
+| 上下文压缩 | `model_auto_compact_token_limit` | 自动 compact |
 
-**config.toml のメモリ関連キー** (0.110.0+):
+**config.toml 中与记忆相关的键**（0.110.0+）：
 
 ```toml
-# メモリ・履歴
+# 记忆与历史
 history.persistence = "save-all"   # "save-all" | "none"
-# history.max_bytes = 1048576      # 履歴ファイル上限（省略時: 無制限）
+# history.max_bytes = 1048576      # 历史文件上限（省略时: 不限）
 
-# メモリ設定 (0.110.0 リネーム: phase_1_model → extract_model, phase_2_model → consolidation_model)
+# 记忆设置（0.110.0 重命名：phase_1_model → extract_model, phase_2_model → consolidation_model）
 [memories]
-# extract_model = "gpt-5-mini"              # スレッド要約モデル（旧 phase_1_model）
-# consolidation_model = "gpt-5"             # メモリ統合モデル（旧 phase_2_model）
-# max_raw_memories_for_consolidation = 256  # 統合対象の最大メモリ数（旧 max_raw_memories_for_global）
-no_memories_if_mcp_or_web_search = false    # MCP/Web検索使用時にメモリ汚染マーク（0.110.0 新機能）
+# extract_model = "gpt-5-mini"              # thread 摘要模型（旧 phase_1_model）
+# consolidation_model = "gpt-5"             # 记忆整合模型（旧 phase_2_model）
+# max_raw_memories_for_consolidation = 256  # 参与整合的最大原始记忆数（旧 max_raw_memories_for_global）
+no_memories_if_mcp_or_web_search = false    # 使用 MCP/Web 搜索时标记为污染记忆（0.110.0 新功能）
 
-# プロジェクトドキュメント
-project_doc_max_bytes = 32768      # AGENTS.md の読み込み上限（デフォルト: 32KiB）
+# 项目文档
+project_doc_max_bytes = 32768      # AGENTS.md 的读取上限（默认: 32KiB）
 # project_doc_fallback_filenames = ["TEAM_GUIDE.md", ".agents.md"]
 
-# エージェント
+# 代理
 # agents.worker.config_file = ".codex/agents/worker.toml"
 # agents.worker.description = "Implementation agent"
 # agents.max_depth = 1
 # agents.max_threads = 3
 ```
 
-> **0.110.0 Polluted Memories**: `no_memories_if_mcp_or_web_search = true` にすると、
-> Web 検索や MCP ツール呼び出しを含むスレッドが `memory_mode = "polluted"` としてマークされ、
-> そのスレッドからメモリが生成されなくなる。Harness ワーカーは MCP を限定的に使用するため
-> `false`（デフォルト）を推奨。
+> **0.110.0 Polluted Memories**: 如果把 `no_memories_if_mcp_or_web_search = true`，
+> 只要 thread 中包含 Web 搜索或 MCP 工具调用，就会被标记为 `memory_mode = "polluted"`，
+> 并且不会从该 thread 生成记忆。由于 Harness worker 只会有限使用 MCP，
+> 这里更推荐保持 `false`（默认值）。
 
-> **0.110.0 Workspace-scoped Memory Writes**: `workspace-write` sandbox で
-> `~/.codex/memories/` が自動的に writable roots に含まれるようになった。
-> `codex exec -s workspace-write` でメモリメンテナンスが追加承認なしで動作する。
+> **0.110.0 Workspace-scoped Memory Writes**: 在 `workspace-write` sandbox 下，
+> `~/.codex/memories/` 会自动加入 writable roots。
+> 因此可以直接用 `codex exec -s workspace-write` 做记忆维护，而不需要额外审批。
 
-**Harness での活用方針**:
-- `.codex/AGENTS.md` にプロジェクト固有の学習・規約を集約
-- `codex-learnings.md` の内容を定期的に AGENTS.md に昇格（SSOT 維持）
-- `agents.<name>.config_file` でワーカー・レビュアーの個別設定を分離（将来対応）
+**Harness 中的使用方针**：
+- 把项目特有的学习结果和规范聚合到 `.codex/AGENTS.md`
+- 定期把 `codex-learnings.md` 的内容晋升进 AGENTS.md，维持 SSOT
+- 未来可通过 `agents.<name>.config_file` 拆分 worker / reviewer 的独立配置
 
-## Sandboxing 統合（段階導入）
+## Sandboxing 集成（分阶段引入）
 
-Claude Code の `/sandbox` 機能は OS レベルのファイルシステム/ネットワーク隔離を提供する。
-現行の `bypassPermissions` + hooks 多層防御に **追加の安全レイヤー** として導入する。
+Claude Code 的 `/sandbox` 能提供操作系统级的文件系统 / 网络隔离。
+它会作为当前 `bypassPermissions` + hooks 多层防御之外的**附加安全层**被引入。
 
-### 現行 vs Sandboxing
+### 现状 vs Sandboxing
 
-| 観点 | bypassPermissions + hooks | Sandbox auto-allow |
+| 维度 | bypassPermissions + hooks | Sandbox auto-allow |
 |------|--------------------------|-------------------|
-| 粒度 | ツール単位（hooks で判定） | ファイルパス/ドメイン単位（OS 強制） |
-| 実装レイヤー | Claude Code 権限システム | macOS Seatbelt / Linux bubblewrap |
-| プロンプトインジェクション | hooks で部分防御 | OS レベルで完全防御 |
-| Worker の自由度 | 全 Bash 許可（hooks でガード） | 定義済みパス/ドメインのみ |
-| トークンコスト | なし | なし |
+| 粒度 | 工具级（通过 hooks 判定） | 文件路径 / 域名级（OS 强制） |
+| 实现层 | Claude Code 权限系统 | macOS Seatbelt / Linux bubblewrap |
+| Prompt 注入防护 | hooks 提供部分防御 | OS 级完整防御 |
+| Worker 自由度 | 全 Bash 允许（由 hooks 兜底） | 仅限预定义路径 / 域名 |
+| Token 成本 | 无 | 无 |
 
-### Worker への適用方針
+### 对 Worker 的应用方针
 
 ```json
-// settings.json — Worker セッション向け Sandbox 設定例
+// settings.json — 面向 Worker 会话的 Sandbox 配置示例
 {
   "sandbox": {
     "enabled": true,
@@ -500,71 +498,71 @@ Claude Code の `/sandbox` 機能は OS レベルのファイルシステム/ネ
 }
 ```
 
-- `allowWrite: ["/"]` は settings.json のディレクトリ相対パス（プロジェクトルート）
-- `~/.claude` は Agent Memory の書き込みに必要
-- `//tmp` はビルド出力・一時ファイル用
+- `allowWrite: ["/"]` 表示相对于 settings.json 所在目录的项目根路径
+- `~/.claude` 是写入 Agent Memory 所必需的
+- `//tmp` 用于构建输出和临时文件
 
-### 段階導入スケジュール
+### 分阶段引入计划
 
-| フェーズ | 状態 | Worker 権限 | Sandbox |
+| 阶段 | 状态 | Worker 权限 | Sandbox |
 |---------|------|-----------|---------|
-| **Phase 0（現行）** | 運用中 | `bypassPermissions` + hooks | 未適用 |
-| **Phase 1（検証）** | 次回リリースで検証開始 | `bypassPermissions` + hooks + sandbox | Worker の Bash に適用 |
-| **Phase 2（移行）** | TBD | sandbox auto-allow のみ | 全 Bash に適用 |
+| **Phase 0（现状）** | 正在使用中 | `bypassPermissions` + hooks | 未启用 |
+| **Phase 1（验证）** | 下一个 release 开始验证 | `bypassPermissions` + hooks + sandbox | 先应用到 Worker 的 Bash |
+| **Phase 2（迁移）** | TBD | 仅保留 sandbox auto-allow | 应用到所有 Bash |
 
-Phase 1 検証項目:
-1. Worker の `npm test` / `npm run build` が sandbox 内で正常動作するか
-2. `codex exec` が sandbox 内で正常動作するか
-3. Agent Memory（`.claude/agent-memory/`）への書き込みがブロックされないか
-4. hooks の PreToolUse/PostToolUse が sandbox と併用可能か
+Phase 1 的验证项：
+1. Worker 的 `npm test` / `npm run build` 能否在 sandbox 内正常运行
+2. `codex exec` 能否在 sandbox 内正常运行
+3. 向 Agent Memory（`.claude/agent-memory/`）写入时是否会被阻断
+4. hooks 的 PreToolUse/PostToolUse 是否能和 sandbox 共存
 
-### `opusplan` による Lead モデル最適化
+### 用 `opusplan` 优化 Lead 模型选择
 
-`opusplan` エイリアスは Lead セッションに最適:
-- **Plan フェーズ**: Opus でタスク分解・アーキテクチャ判断（高品質推論）
-- **Execute フェーズ**: Sonnet で Worker コーディネーション（コスト効率）
+`opusplan` 别名很适合 Lead 会话：
+- **Plan 阶段**: 用 Opus 做任务拆分和架构判断（高质量推理）
+- **Execute 阶段**: 用 Sonnet 做 Worker 协调（更高性价比）
 
 ```bash
-# breezing セッションで opusplan を使用
+# 在 breezing 会话中使用 opusplan
 claude --model opusplan
 /breezing all
 ```
 
-### `CLAUDE_CODE_SUBAGENT_MODEL` による Worker モデル制御
+### 通过 `CLAUDE_CODE_SUBAGENT_MODEL` 控制 Worker 模型
 
-環境変数 `CLAUDE_CODE_SUBAGENT_MODEL` で全サブエージェントのモデルを一括指定:
+可以用环境变量 `CLAUDE_CODE_SUBAGENT_MODEL` 统一指定所有子代理的模型：
 
 ```bash
-# CI 環境でコスト削減（Worker/Reviewer を haiku で実行）
+# 在 CI 环境中降低成本（让 Worker/Reviewer 使用 haiku）
 export CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5-20251001
 ```
 
-> エージェント定義の `model` フィールドとの優先順位は未検証。Phase 2 で検証予定。
+> 与代理定义中 `model` 字段的优先级关系还未验证，计划在 Phase 2 中确认。
 
-## v2.1.68/v2.1.72 Effort レベル変更の影響
+## v2.1.68 / v2.1.72 Effort 级别变更的影响
 
-### 変更点
-- Opus 4.6 が **medium effort** デフォルトに変更（v2.1.68）
-- `ultrathink` キーワードで high effort を有効化（1ターン限定）
-- Opus 4 / 4.1 が first-party API から削除（Opus 4.6 に自動移行）
-- **v2.1.72**: `max` レベル廃止。3段階 `low(○)/medium(◐)/high(●)` に簡素化。`/effort auto` でリセット
+### 变更点
+- Opus 4.6 改为默认 **medium effort**（v2.1.68）
+- 可通过 `ultrathink` 关键字启用 high effort（仅单轮生效）
+- Opus 4 / 4.1 已从 first-party API 移除（自动迁移到 Opus 4.6）
+- **v2.1.72**: `max` 级别废止，简化为 `low(○)/medium(◐)/high(●)` 三档，可用 `/effort auto` 重置
 
-### チームへの影響
-- Worker（`model: sonnet`）: Sonnet は effort レベルの影響を受けない。変更なし
-- Reviewer（`model: sonnet`）: 同上。変更なし
-- Lead（Opus 使用時）: medium effort がデフォルト。複雑なタスク調整時は ultrathink を使用
-- Codex Worker: effort 制御は Claude Code 固有。Codex CLI では適用外
+### 对团队的影响
+- Worker（`model: sonnet`）: Sonnet 不受 effort 级别影响，无变化
+- Reviewer（`model: sonnet`）: 同上，无变化
+- Lead（使用 Opus 时）: 默认是 medium effort，复杂任务协调时可启用 ultrathink
+- Codex Worker: effort 控制是 Claude Code 特有机制，在 Codex CLI 中不适用
 
-### Effort 注入パターン
-Lead が Worker/Reviewer を spawn する際、タスクの複雑度スコアに基づいて spawn prompt の冒頭に `ultrathink` を追加する。詳細は `skills-v3/harness-work/SKILL.md` の「Effort レベル制御」セクションを参照。
+### Effort 注入模式
+Lead 在 spawn Worker/Reviewer 时，可以根据任务复杂度分数，在 prompt 开头注入 `ultrathink`。详见 `skills-v3/harness-work/SKILL.md` 中的“Effort 级别控制”章节。
 
-### v2.1.72 Agent tool `model` パラメータ復活
-Agent tool の per-invocation `model` パラメータが復活した。エージェント定義の `model` とは別に、spawn 時に一時的なモデル指定が可能。
-- **現状**: Worker/Reviewer とも `model: sonnet` 固定で運用
-- **Phase 2 検討**: タスク特性に応じた動的モデル選択（軽量→haiku, 高品質→opus）
+### v2.1.72 恢复 Agent tool 的 `model` 参数
+Agent tool 的按次调用 `model` 参数已经恢复。除了代理定义中的 `model` 外，现在也可以在 spawn 时临时指定模型。
+- **现状**: Worker/Reviewer 仍固定使用 `model: sonnet`
+- **Phase 2 讨论项**: 根据任务特性动态选模型（轻量任务→haiku，高质量任务→opus）
 
-### v2.1.72 `/clear` バックグラウンドエージェント保持
-`/clear` がフォアグラウンドタスクのみ停止するようになった。breezing チーム実行中に Lead が `/clear` してもバックグラウンド Worker は存続する。
+### v2.1.72 `/clear` 保留后台代理
+`/clear` 现在只会停止前台任务。即使 Lead 在 breezing 团队运行中执行 `/clear`，后台 Worker 仍会继续存在。
 
-### v2.1.72 並列ツール呼び出し修正
-Read/WebFetch/Glob の失敗が sibling 呼び出しをキャンセルしなくなった。Worker の並列ファイル読み込みの信頼性が向上。
+### v2.1.72 并行工具调用修复
+Read/WebFetch/Glob 的失败不再取消 sibling 调用，Worker 并行读取文件的可靠性因此提高。

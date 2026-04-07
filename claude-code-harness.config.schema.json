@@ -170,20 +170,20 @@
     },
     "i18n": {
       "type": "object",
-      "description": "Internationalization settings / 国際化設定",
+      "description": "Internationalization settings / 国际化设置",
       "properties": {
         "language": {
           "type": "string",
-          "enum": ["ja", "en"],
-          "default": "ja",
-          "description": "Display language for commands and messages (ja: 日本語, en: English)"
+          "enum": ["zh", "ja", "en"],
+          "default": "zh",
+          "description": "Display language for commands and messages (zh: Simplified Chinese, ja: legacy Japanese compatibility mode, en: English)"
         }
       },
       "default": {}
     },
     "constitution": {
       "type": "object",
-      "description": "Constitution file settings / 開発原則設定",
+      "description": "Constitution file settings / 开发原则设置",
       "properties": {
         "path": {
           "type": "string",
@@ -195,7 +195,7 @@
     },
     "orchestration": {
       "type": "object",
-      "description": "Deterministic orchestration settings / 決定論的オーケストレーション設定",
+      "description": "Deterministic orchestration settings / 决定论式编排设置",
       "properties": {
         "state_machine_version": {
           "type": "string",
@@ -268,5 +268,3 @@
   },
   "additionalProperties": false
 }
-
-

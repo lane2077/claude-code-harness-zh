@@ -1,18 +1,18 @@
 #!/bin/bash
 # run.sh
-# Breezing v2 ベンチマーク実行スクリプト
+# Breezing v2 基准测试执行脚本
 #
 # Usage: ./run.sh --task <1-10|all> --iterations <N> --mode <vanilla|breezing|both>
 
 set -euo pipefail
 
-# macOS 互換: timeout コマンドのポータブルラッパー
+# macOS 兼容：timeout 命令的便携封装
 if command -v timeout &>/dev/null; then
   TIMEOUT_CMD="timeout"
 elif command -v gtimeout &>/dev/null; then
   TIMEOUT_CMD="gtimeout"
 else
-  # macOS fallback: background + kill で実装
+  # macOS fallback：通过 background + kill 实现
   portable_timeout() {
     local duration="$1"
     shift
@@ -34,7 +34,7 @@ PLUGIN_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 RESULTS_DIR="$SCRIPT_DIR/results"
 TASKS_DIR="$SCRIPT_DIR/tasks"
 
-# デフォルト値
+# 默认值
 TASK_NUM="all"
 ITERATIONS=2
 MODE="both"
@@ -88,14 +88,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# タスクリスト構築
+# 构建任务列表
 if [[ "$TASK_NUM" == "all" ]]; then
   TASKS=(01 02 03 04 05 06 07 08 09 10)
 else
   TASKS=($(printf "%02d" "$TASK_NUM"))
 fi
 
-# 実行順をランダム化するための関数
+# 用于随机化执行顺序的函数
 generate_execution_order() {
   local seed="$1"
   local -a order=()
@@ -103,7 +103,7 @@ generate_execution_order() {
   for task in "${TASKS[@]}"; do
     for iter in $(seq 1 "$ITERATIONS"); do
       if [[ "$MODE" == "both" ]]; then
-        # seed に基づいて順序を決定
+        # 基于 seed 决定顺序
         local hash_input="${seed}_${task}_${iter}"
         local hash_val
         hash_val=$(echo -n "$hash_input" | md5sum | cut -c1-8)
@@ -123,7 +123,7 @@ generate_execution_order() {
   printf '%s\n' "${order[@]}"
 }
 
-# 実行順を生成
+# 生成执行顺序
 mapfile -t EXEC_ORDER < <(generate_execution_order "$SEED")
 
 # Dry run
@@ -145,10 +145,10 @@ if [[ "$DRY_RUN" == true ]]; then
   exit 0
 fi
 
-# 結果ディレクトリ作成
+# 创建结果目录
 mkdir -p "$RESULTS_DIR"
 
-# タスクプロンプトを読み込む関数
+# 读取任务 prompt 的函数
 get_task_prompt() {
   local task_num="$1"
   local task_dir="$TASKS_DIR/task-${task_num}"
@@ -159,11 +159,11 @@ get_task_prompt() {
     return 1
   fi
 
-  # YAML からプロンプトを抽出 (簡易パース)
+  # 从 YAML 中提取 prompt（简易解析）
   grep '^prompt:' "$yaml_file" | sed 's/^prompt: *//' | sed 's/^"//' | sed 's/"$//'
 }
 
-# セットアップファイルをコピーする関数
+# 用于复制 setup 文件的函数
 setup_work_dir() {
   local task_num="$1"
   local work_dir="$2"
@@ -171,7 +171,7 @@ setup_work_dir() {
 
   mkdir -p "$work_dir"
 
-  # setup/ の内容をコピー
+  # 复制 setup/ 目录内容
   if [[ -d "$task_dir/setup" ]]; then
     cp -r "$task_dir/setup/"* "$work_dir/"
   fi
@@ -194,10 +194,10 @@ run_single() {
   echo "=== Running: Task $task_num | Iter $iter | $condition ==="
   echo "  Work dir: $work_dir"
 
-  # セットアップ
+  # 执行 setup
   setup_work_dir "$task_num" "$work_dir"
 
-  # タスクプロンプト
+  # 读取任务 prompt
   local task_prompt
   task_prompt=$(get_task_prompt "$task_num")
 
@@ -205,7 +205,7 @@ run_single() {
   local start_time
   start_time=$(date +%s)
 
-  # Claude CLI で実行
+  # 通过 Claude CLI 执行
   local exit_code=0
   if [[ "$condition" == "vanilla" ]]; then
     run_vanilla "$work_dir" "$task_prompt" "$result_id" || exit_code=$?
@@ -220,7 +220,7 @@ run_single() {
 
   echo "  Duration: ${duration}s"
 
-  # グレーディング
+  # 评分
   echo "  Grading..."
   local grade_output
   grade_output=$(python3 "$SCRIPT_DIR/grader.py" \
@@ -255,7 +255,7 @@ ENDJSON
   echo "  Score: $score"
   echo "  Result: $result_dir/result.json"
 
-  # 作業ディレクトリクリーンアップ
+  # 清理工作目录
   rm -rf "$work_dir"
 }
 
@@ -273,7 +273,7 @@ Write clean TypeScript code with proper error handling.
 Create tests for your implementation.
 Make sure all existing tests still pass."
 
-  # Claude CLI で実行 (非対話, パーミッション全スキップ, セッション保存なし)
+  # 通过 Claude CLI 执行（非交互、跳过全部权限、无会话保存）
   ( cd "$work_dir" && \
     $TIMEOUT_CMD $((MAX_TURNS * 30)) claude \
       --model "$MODEL" \
@@ -317,7 +317,7 @@ ${task_prompt}
 6. If Reviewer finds CRITICAL issues, message Implementer to fix them
 7. After review cycle, clean up the team"
 
-  # Breezing は Team 使用のため予算を増やす
+  # Breezing 因为使用 Team，所以提高预算
   ( cd "$work_dir" && \
     $TIMEOUT_CMD $((MAX_TURNS * 60)) claude \
       --model "$MODEL" \
@@ -331,7 +331,7 @@ ${task_prompt}
     >"$RESULTS_DIR/${result_id}.stdout" || true
 }
 
-# メイン実行ループ
+# 主执行循环
 echo "=== Breezing v2 Benchmark ==="
 echo "Tasks: ${TASKS[*]}"
 echo "Iterations: $ITERATIONS"

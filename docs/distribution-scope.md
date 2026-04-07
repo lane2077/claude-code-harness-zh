@@ -1,40 +1,40 @@
 # Distribution Scope
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-この文書は `claude-code-harness` の「repo には存在するが、常に同じ形で配布されるとは限らないもの」を明文化するための scope table です。
-`Plans.md`、README、配布スクリプト、検証スクリプトで迷ったら、この表を正本として扱います。
+这份文档用于明确 `claude-code-harness` 中“仓库里存在，但不一定总是以同样方式分发”的内容范围。
+如果在 `Plans.md`、README、分发脚本或验证脚本之间出现理解冲突，以这张表为准。
 
 ## Scope Table
 
 | Path | Status | Why it exists | Enforcement signal |
 |------|--------|---------------|--------------------|
-| `core/` | Distribution-included | TypeScript guardrail engine の本体 | `core npm test`, README architecture |
-| `skills-v3/` | Distribution-included | 現行の 5 verb skills | README, mirror sync checks |
-| `agents-v3/` | Distribution-included | 現行の worker / reviewer / scaffolder | README, validate-plugin-v3 |
-| `hooks/` | Distribution-included | 実行時 guardrail と lifecycle hook | `hooks/hooks.json`, validate-plugin |
-| `scripts/hook-handlers/memory-bridge.sh`, `scripts/hook-handlers/memory-*.sh` | Distribution-included | harness-mem 連携用の bridge と wrapper。hook は安定した bridge を参照し、wrapper は互換とテストに使う | `validate-plugin`, `test-memory-hook-wiring.sh` |
-| `templates/` | Distribution-included | project init と rules 配布の正本 | `check-consistency.sh` |
-| `commands/` | Compatibility-retained | 旧 slash command 資産。互換確認と mirror/build のため保持 | `tests/validate-plugin.sh`, `scripts/build-opencode.js` |
-| `skills/` | Compatibility-retained | 旧 skill 群。移行済みだが既存導線の互換用に保持 | README architecture, codex mirror tests |
-| `agents/` | Compatibility-retained | 旧 agent 群。移行済み導線の互換用に保持 | README architecture |
-| `codex/`, `opencode/` | Distribution-included | 代替クライアント向け mirror / setup 導線 | `tests/test-codex-package.sh`, `opencode-compat.yml` |
-| `mcp-server/` | Development-only and distribution-excluded | オプション機能。repo では開発・調査用に残すが配布 payload には含めない | `.gitignore`, CHANGELOG history |
-| `harness-ui/`, `harness-ui-archive/` | Development-only and distribution-excluded | optional UI 実験・旧実装の保管 | `.gitignore`, CHANGELOG history |
-| `docs/research/`, `docs/private/` | Private reference | 比較メモ、調査記録、公開前の下書き | repo reference only |
+| `core/` | Distribution-included | TypeScript guardrail engine 本体 | `core npm test`, README architecture |
+| `skills-v3/` | Distribution-included | 当前 5 个 verb skills | README, mirror sync checks |
+| `agents-v3/` | Distribution-included | 当前的 worker / reviewer / scaffolder | README, validate-plugin-v3 |
+| `hooks/` | Distribution-included | 运行时 guardrail 与 lifecycle hook | `hooks/hooks.json`, validate-plugin |
+| `scripts/hook-handlers/memory-bridge.sh`, `scripts/hook-handlers/memory-*.sh` | Distribution-included | harness-mem 使用的 bridge 与 wrapper。hook 依赖稳定 bridge，wrapper 负责兼容与测试 | `validate-plugin`, `test-memory-hook-wiring.sh` |
+| `templates/` | Distribution-included | project init 与规则分发的正本 | `check-consistency.sh` |
+| `commands/` | Compatibility-retained | 历史 slash command 资产。为兼容检查和 mirror/build 保留 | `tests/validate-plugin.sh`, `scripts/build-opencode.js` |
+| `skills/` | Compatibility-retained | 旧 skills 集合。虽然已迁移，但仍保留给旧路径兼容使用 | README architecture, codex mirror tests |
+| `agents/` | Compatibility-retained | 旧 agents 集合。为迁移后的旧路径兼容保留 | README architecture |
+| `codex/`, `opencode/` | Distribution-included | 面向替代客户端的 mirror / setup 路径 | `tests/test-codex-package.sh`, `opencode-compat.yml` |
+| `mcp-server/` | Development-only and distribution-excluded | 可选功能。在 repo 中保留用于开发和调研，但不进入分发 payload | `.gitignore`, CHANGELOG history |
+| `harness-ui/`, `harness-ui-archive/` | Development-only and distribution-excluded | 可选 UI 实验与旧实现归档 | `.gitignore`, CHANGELOG history |
+| `docs/research/`, `docs/private/` | Private reference | 对比备忘、调研记录、公开前草稿 | repo reference only |
 
 ## Current Decisions
 
-- `commands/` は削除済み扱いにしない。現在は **Compatibility-retained**。
-- `mcp-server/` は削除済み扱いにしない。現在は **Development-only and distribution-excluded**。
-- `scripts/hook-handlers/memory-bridge.sh` と `memory-*.sh` は local bridge でも **Distribution-included**。hook が参照するため、repo に tracked されている必要がある。
-- README や `Plans.md` で「削除」と書く場合は、実際に tree から消えたときだけ使う。
-- 「配布外」「互換維持」「開発専用」はこの文書のラベルに合わせて使い分ける。
+- `commands/` 不应被写成“已删除”，它当前的正确状态是 **Compatibility-retained**。
+- `mcp-server/` 不应被写成“已删除”，它当前的正确状态是 **Development-only and distribution-excluded**。
+- `scripts/hook-handlers/memory-bridge.sh` 与 `memory-*.sh` 即使是 local bridge，也属于 **Distribution-included**。因为 hook 会直接引用它们，所以必须被 repo 跟踪。
+- 只有当目录真的从 tree 中消失时，README 或 `Plans.md` 才能写“已删除”。
+- “不参与分发”“兼容保留”“仅开发使用”这些说法，要严格对齐本文中的标签。
 
 ## Update Rule
 
-次のいずれかが起きたら、この表も同じ PR / commit で更新すること。
+出现以下任一情况时，这张表也必须在同一个 PR / commit 中同步更新。
 
-1. README の architecture / install / compatibility 説明を変更したとき
-2. `.gitignore` や build script の除外規則を変更したとき
-3. `commands/` や `mcp-server/` など、存在理由が誤解されやすいディレクトリの扱いを変えたとき
+1. 修改了 README 中 architecture / install / compatibility 的说明
+2. 修改了 `.gitignore` 或 build script 的排除规则
+3. 调整了 `commands/`、`mcp-server/` 等容易引起误解目录的定位

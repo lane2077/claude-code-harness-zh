@@ -1,49 +1,49 @@
 # Sandbox Test
 
-> `/work --full` 動作確認用のテストディレクトリ
+> 用于验证 `/work --full` 是否正常工作的测试目录
 
 ## 目的
 
-このディレクトリは Claude harness v2.9.0 で追加された `/work --full` コマンドと `task-worker` エージェントの動作確認のために作成されました。
+这个目录用于验证 Claude harness v2.9.0 中新增的 `/work --full` 命令和 `task-worker` agent 是否正常工作。
 
-## ファイル構成
+## 文件结构
 
-| ファイル | 説明 |
+| 文件 | 说明 |
 |---------|------|
-| `greeting.ts` | テスト用ユーティリティ関数 |
-| `greeting.test.ts` | ユニットテスト（Vitest） |
-| `README.md` | このファイル |
+| `greeting.ts` | 测试用工具函数 |
+| `greeting.test.ts` | 单元测试（Vitest） |
+| `README.md` | 本文件 |
 
-## テスト実行
+## 运行测试
 
 ```bash
-# Vitest がインストールされている場合
+# 如果已安装 Vitest
 npx vitest run scripts/sandbox-test/
 
-# または
+# 或者
 bun test scripts/sandbox-test/
 ```
 
-## /work --full テスト結果
+## /work --full 测试结果
 
-このディレクトリは以下のコマンドで生成されました：
+这个目录是通过以下命令生成的：
 
 ```bash
 /work --full --parallel 3
 ```
 
-### 期待した動作
+### 预期行为
 
-1. **Phase 1**: 3つの task-worker が並列起動
-   - task-worker #1: `greeting.ts` 作成
-   - task-worker #2: `greeting.test.ts` 作成
-   - task-worker #3: `README.md` 作成
+1. **Phase 1**: 并行启动 3 个 task-worker
+   - task-worker #1: 创建 `greeting.ts`
+   - task-worker #2: 创建 `greeting.test.ts`
+   - task-worker #3: 创建 `README.md`
 
-2. **Phase 2**: Codex 8並列クロスレビュー（オプション）
+2. **Phase 2**: 进行 Codex 8 路并行交叉评审（可选）
 
-3. **Phase 3**: コンフリクト解消 → コミット
+3. **Phase 3**: 解决冲突 → 提交
 
-## 関連ドキュメント
+## 相关文档
 
-- [/work --full ドキュメント](../../docs/PARALLEL_FULL_CYCLE.md)
-- [task-worker エージェント](../../agents/task-worker.md)
+- [/work --full 文档](../../docs/PARALLEL_FULL_CYCLE.md)
+- [task-worker agent](../../agents/task-worker.md)

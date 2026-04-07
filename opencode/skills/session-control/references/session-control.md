@@ -6,31 +6,31 @@ allowed-tools: ["Read", "Bash", "Write", "Edit"]
 
 # Session Control
 
-## 入力
+## 输入
 
-workflow 変数:
+workflow 变量：
 - `resume_session_id` (string)
 - `resume_latest` (boolean)
 - `fork_session_id` (string)
 - `fork_reason` (string)
 
-## 実行
+## 执行
 
-### 1) 引数の決定
+### 1) 决定参数
 - resume:
   - `resume_latest == true` → `--resume latest`
-  - それ以外で `resume_session_id` があれば `--resume <id>`
+  - 否则如果存在 `resume_session_id`，就用 `--resume <id>`
 - fork:
-  - `fork_session_id` があれば `--fork <id>`、なければ `--fork current`
-  - `fork_reason` があれば `--reason "<text>"`
+  - 如果存在 `fork_session_id`，就用 `--fork <id>`；否则用 `--fork current`
+  - 如果存在 `fork_reason`，就追加 `--reason "<text>"`
 
-### 2) スクリプト実行
+### 2) 执行脚本
 ```bash
 ./scripts/session-control.sh --resume <id|latest>
 ./scripts/session-control.sh --fork <id|current> --reason "<text>"
 ```
 
-## 期待される結果
-- `.claude/state/session.json` が更新される
-- `.claude/state/session.events.jsonl` に `session.resume` または `session.fork` が追記される
-- エラー時は stderr に理由が出力される
+## 预期结果
+- `.claude/state/session.json` 会被更新
+- `.claude/state/session.events.jsonl` 会追加 `session.resume` 或 `session.fork`
+- 出错时会在 stderr 输出原因

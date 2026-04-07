@@ -1,38 +1,38 @@
 # AI Snapshot Workflow
 
-agent-browser の `snapshot` コマンドを活用した AI エージェント向けワークフロー。
+这是一个面向 AI 代理的工作流，核心是利用 `agent-browser` 的 `snapshot` 命令。
 
 ---
 
 ## 概要
 
-`snapshot` コマンドは、ページのアクセシビリティツリーを取得し、各要素に参照 ID（`@e1`, `@e2` など）を付与します。これにより：
+`snapshot` 命令会读取页面的可访问性树，并给每个元素附加引用 ID（如 `@e1`、`@e2`）。这样一来：
 
-1. **CSS セレクタ不要**: 動的な ID やクラス名に依存しない
-2. **コンテキスト把握**: 要素の役割（button, input, link）が明確
-3. **決定的操作**: `@e1` などの参照で確実に操作可能
+1. **不需要 CSS 选择器**: 不依赖动态 ID 或 class
+2. **更容易理解上下文**: 元素角色（button、input、link）会更明确
+3. **操作更确定**: 能直接通过 `@e1` 这类引用来操作
 
 ---
 
-## 基本ワークフロー
+## 基本工作流
 
-### Step 1: ページを開く
+### Step 1: 打开页面
 
 ```bash
 agent-browser open https://example.com
 ```
 
-### Step 2: スナップショット取得
+### Step 2: 获取快照
 
 ```bash
 agent-browser snapshot -i -c
 ```
 
-**オプション説明**:
-- `-i, --interactive`: インタラクティブな要素（ボタン、リンク、入力フィールド等）のみ表示
-- `-c, --compact`: 空の構造要素を除去してコンパクトに
+**参数说明**:
+- `-i, --interactive`: 只显示可交互元素（按钮、链接、输入框等）
+- `-c, --compact`: 去掉空的结构元素，让输出更紧凑
 
-**出力例**:
+**输出示例**:
 ```
 ✓ Example Domain
   https://example.com/
@@ -44,253 +44,253 @@ agent-browser snapshot -i -c
 - button "Search" [ref=e5]
 ```
 
-### Step 3: 要素参照で操作
+### Step 3: 通过元素引用操作
 
 ```bash
-# リンクをクリック
+# 点击链接
 agent-browser click @e1
 
-# 検索フォームに入力
+# 向搜索表单输入
 agent-browser fill @e4 "search query"
 
-# 検索ボタンをクリック
+# 点击搜索按钮
 agent-browser click @e5
 ```
 
-### Step 4: 結果を確認
+### Step 4: 确认结果
 
 ```bash
-# 新しい状態をスナップショット
+# 对新状态重新做快照
 agent-browser snapshot -i -c
 ```
 
 ---
 
-## Snapshot オプション詳細
+## Snapshot 参数细节
 
 ### `-i, --interactive`
 
-インタラクティブな要素のみを表示。操作対象を絞り込む際に有効。
+只显示可交互元素。适合在需要缩小操作范围时使用。
 
 ```bash
-# インタラクティブ要素のみ
+# 仅显示交互元素
 agent-browser snapshot -i
 
-# 全要素（テキストノード含む）
+# 显示全部元素（包括文本节点）
 agent-browser snapshot
 ```
 
 ### `-c, --compact`
 
-空の構造要素（div, span など内容のないもの）を除去。
+去除空的结构元素（例如没有内容的 div、span）。
 
 ```bash
-# コンパクト出力
+# 紧凑输出
 agent-browser snapshot -c
 
-# 構造も含めて表示
+# 包含完整结构显示
 agent-browser snapshot
 ```
 
 ### `-d, --depth <n>`
 
-ツリーの深さを制限。大きなページで概要を把握する際に有効。
+限制树的深度。适合在大页面里快速掌握概要。
 
 ```bash
-# 深さ3まで
+# 最深到第 3 层
 agent-browser snapshot -d 3
 ```
 
 ### `-s, --selector <sel>`
 
-特定のセレクタにスコープを絞る。
+把范围限制在指定 selector 内。
 
 ```bash
-# フォーム内のみ
+# 仅看表单内部
 agent-browser snapshot -s "form.login"
 
-# ナビゲーション内のみ
+# 仅看导航区域
 agent-browser snapshot -s "nav"
 ```
 
-### 組み合わせ
+### 参数组合
 
 ```bash
-# 推奨: インタラクティブ + コンパクト
+# 推荐：interactive + compact
 agent-browser snapshot -i -c
 
-# フォーム内のインタラクティブ要素のみ
+# 只显示表单内的交互元素
 agent-browser snapshot -i -c -s "form"
 
-# 浅いツリーで概要把握
+# 用浅层树快速看概要
 agent-browser snapshot -i -d 2
 ```
 
 ---
 
-## ユースケース別ワークフロー
+## 按场景分类的工作流
 
-### ログインフロー
+### 登录流程
 
 ```bash
-# 1. ログインページを開く
+# 1. 打开登录页
 agent-browser open https://example.com/login
 
-# 2. スナップショット取得
+# 2. 获取快照
 agent-browser snapshot -i -c
-# 出力:
+# 输出:
 # - input "Email" [ref=e1]
 # - input "Password" [ref=e2]
 # - button "Login" [ref=e3]
 # - link "Forgot password?" [ref=e4]
 
-# 3. ログイン情報を入力
+# 3. 输入登录信息
 agent-browser fill @e1 "user@example.com"
 agent-browser fill @e2 "password123"
 
-# 4. ログインボタンをクリック
+# 4. 点击登录按钮
 agent-browser click @e3
 
-# 5. 結果を確認
+# 5. 确认结果
 agent-browser snapshot -i -c
 agent-browser get url
 ```
 
-### フォーム送信
+### 提交表单
 
 ```bash
-# 1. フォームページを開く
+# 1. 打开表单页面
 agent-browser open https://example.com/contact
 
-# 2. フォーム内のスナップショット
+# 2. 获取表单区域快照
 agent-browser snapshot -i -c -s "form"
-# 出力:
+# 输出:
 # - input "Name" [ref=e1]
 # - input "Email" [ref=e2]
 # - textarea "Message" [ref=e3]
 # - button "Send" [ref=e4]
 
-# 3. フォームに入力
+# 3. 向表单输入内容
 agent-browser fill @e1 "John Doe"
 agent-browser fill @e2 "john@example.com"
 agent-browser fill @e3 "Hello, this is a test message."
 
-# 4. 送信
+# 4. 提交
 agent-browser click @e4
 
-# 5. 確認
+# 5. 确认
 agent-browser snapshot -i -c
 ```
 
-### ナビゲーション探索
+### 导航探索
 
 ```bash
-# 1. トップページを開く
+# 1. 打开首页
 agent-browser open https://example.com
 
-# 2. ナビゲーションを確認
+# 2. 检查导航
 agent-browser snapshot -i -c -s "nav"
-# 出力:
+# 输出:
 # - link "Home" [ref=e1]
 # - link "Products" [ref=e2]
 # - link "About" [ref=e3]
 # - link "Contact" [ref=e4]
 
-# 3. Products ページへ
+# 3. 进入 Products 页面
 agent-browser click @e2
 
-# 4. 新しいページの構造を確認
+# 4. 查看新页面结构
 agent-browser snapshot -i -c
 ```
 
-### 動的コンテンツの操作
+### 处理动态内容
 
 ```bash
-# 1. ページを開く
+# 1. 打开页面
 agent-browser open https://example.com/dashboard
 
-# 2. 初期スナップショット
+# 2. 获取初始快照
 agent-browser snapshot -i -c
 
-# 3. ドロップダウンを開く
+# 3. 打开下拉菜单
 agent-browser click @e5
 
-# 4. 待機（動的コンテンツのロード）
+# 4. 等待（让动态内容加载）
 agent-browser wait 500
 
-# 5. 新しいスナップショット（ドロップダウンメニューが表示される）
+# 5. 重新获取快照（此时下拉菜单已经显示）
 agent-browser snapshot -i -c
-# 新しい要素が出現:
+# 出现了新的元素:
 # - menuitem "Option 1" [ref=e10]
 # - menuitem "Option 2" [ref=e11]
 # - menuitem "Option 3" [ref=e12]
 
-# 6. オプションを選択
+# 6. 选择某个选项
 agent-browser click @e11
 ```
 
 ---
 
-## トラブルシューティング
+## 故障排查
 
-### 要素が見つからない
+### 找不到元素
 
 ```bash
-# フルスナップショット（すべての要素）
+# 获取完整快照（全部元素）
 agent-browser snapshot
 
-# 特定セレクタで絞り込み
+# 用特定 selector 缩小范围
 agent-browser snapshot -s "#target-element"
 
-# 待機してから再試行
+# 等待后重试
 agent-browser wait 2000
 agent-browser snapshot -i -c
 ```
 
-### 動的ページ
+### 动态页面
 
 ```bash
-# JavaScript 実行後にスナップショット
+# 执行 JavaScript 后重新做快照
 agent-browser eval "document.querySelector('#load-more').click()"
 agent-browser wait 1000
 agent-browser snapshot -i -c
 ```
 
-### iframe 内の要素
+### iframe 内的元素
 
 ```bash
-# メインフレームのスナップショット
+# 先获取主框架快照
 agent-browser snapshot -i -c
 
-# iframe 内は直接アクセスできないため、
-# eval で iframe 内の操作を行う
+# 因为不能直接访问 iframe 内部，
+# 所以用 eval 在 iframe 内执行操作
 agent-browser eval "document.querySelector('iframe').contentDocument.querySelector('button').click()"
 ```
 
 ---
 
-## ベストプラクティス
+## 最佳实践
 
-### 1. 常にスナップショットから開始
+### 1. 总是先做快照
 
-操作前に必ずスナップショットを取得し、現在の状態を把握する。
+操作之前一定要先做快照，先掌握当前状态。
 
-### 2. インタラクティブ + コンパクトをデフォルトに
+### 2. 默认使用 interactive + compact
 
 ```bash
 agent-browser snapshot -i -c
 ```
 
-### 3. 操作後は状態を確認
+### 3. 操作后要确认状态
 
 ```bash
 agent-browser click @e1
-agent-browser snapshot -i -c  # 結果を確認
+agent-browser snapshot -i -c  # 确认结果
 ```
 
-### 4. 適切な待機を入れる
+### 4. 加入合适的等待
 
-動的コンテンツがある場合は待機を入れる：
+如果有动态内容，就要加入等待：
 
 ```bash
 agent-browser click @e1
@@ -298,13 +298,13 @@ agent-browser wait 500
 agent-browser snapshot -i -c
 ```
 
-### 5. セッションを活用
+### 5. 利用会话
 
-認証状態を維持するためにセッションを使用：
+为了保持登录态，建议用会话：
 
 ```bash
 agent-browser --session myapp open https://example.com/login
-# ... ログイン操作 ...
-# 以降、同じセッションで操作を継続
+# ... 执行登录操作 ...
+# 之后继续在同一个会话里操作
 agent-browser --session myapp open https://example.com/dashboard
 ```

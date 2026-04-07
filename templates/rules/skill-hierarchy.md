@@ -3,18 +3,18 @@ _harness_template: rules/skill-hierarchy.md
 _harness_version: 2.6.1
 ---
 
-# Skill の階層構造ガイドライン
+# Skill 层级结构指南
 
 ## 概要
 
-claude-code-harness のスキルは **親スキル（カテゴリ）** と **子スキル（具体的な機能）** の2層構造になっています。
+`claude-code-harness` 的技能采用 **父技能（分类）** 与 **子技能（具体功能）** 两层结构。
 
 ```
 skills/
-├── impl/                      # 親スキル（SKILL.md）
-│   ├── SKILL.md              # カテゴリ概要・ルーティング
-│   └── work-impl-feature/    # 子スキル
-│       └── doc.md            # 具体的な手順
+├── impl/                      # 父技能（SKILL.md）
+│   ├── SKILL.md              # 分类概览与路由说明
+│   └── work-impl-feature/    # 子技能
+│       └── doc.md            # 具体步骤
 ├── harness-review/
 │   ├── SKILL.md
 │   ├── code-review/
@@ -24,48 +24,48 @@ skills/
 ...
 ```
 
-## 必須ルール
+## 必须遵守的规则
 
-### 1. 親スキルを読んだら、子スキルも読む
+### 1. 读完父技能后，必须继续读对应子技能
 
-Skill ツールで親スキルを起動した後、**ユーザーの意図に該当する子スキル（doc.md）も必ず Read すること**。
+用 Skill 工具启动父技能后，**必须继续 Read 与用户意图匹配的子技能（doc.md）**。
 
 ```
-✅ 正しい流れ:
-1. Skill ツールで "impl" を起動 → SKILL.md の内容を取得
-2. ユーザーの意図を判断（例: 機能実装）
-3. Read ツールで work-impl-feature/doc.md を読む
-4. doc.md の手順に従って作業
+✅ 正确流程:
+1. 用 Skill 工具启动 `impl` → 读取 SKILL.md
+2. 判断用户意图（例如：实现功能）
+3. 用 Read 工具读取 `work-impl-feature/doc.md`
+4. 按 doc.md 中的步骤执行
 
-❌ 間違い:
-1. Skill ツールで "impl" を起動
-2. SKILL.md だけ読んで作業開始（子スキルを無視）
+❌ 错误流程:
+1. 只启动 `impl`
+2. 只读 SKILL.md 就开始工作（忽略子技能）
 ```
 
-### 2. 子スキルの選び方
+### 2. 如何选择子技能
 
-| ユーザーの意図 | 起動するスキル | 読むべき子スキル |
-|---------------|---------------|-----------------|
-| 「機能を実装して」 | impl | work-impl-feature/doc.md |
-| 「コードレビューして」 | harness-review | code-review/doc.md |
-| 「セキュリティチェック」 | harness-review | security-review/doc.md |
-| 「ビルドして」 | verify | build-verify/doc.md |
+| 用户意图 | 启动的技能 | 应读取的子技能 |
+|---------|------------|----------------|
+| “帮我实现功能” | impl | work-impl-feature/doc.md |
+| “帮我做代码评审” | harness-review | code-review/doc.md |
+| “做安全检查” | harness-review | security-review/doc.md |
+| “帮我构建 / 验证” | verify | build-verify/doc.md |
 
-### 3. 複数の子スキルが該当する場合
+### 3. 如果有多个子技能都适用
 
-ユーザーに確認するか、最も関連性の高いものを1つ選んで開始。
+要么向用户确认，要么先选最相关的一个开始。
 
 ---
 
-## なぜ重要か？
+## 为什么重要？
 
-- 親 SKILL.md は「概要とルーティング」のみ
-- 子 doc.md に「具体的な手順・チェックリスト・パターン集」がある
-- 子スキルを読まないと、不完全な作業になる
+- 父 SKILL.md 只负责“概览与路由”
+- 具体步骤、检查清单和模式集合都写在子 `doc.md` 里
+- 如果不读子技能，最终工作很容易变得不完整
 
 ---
 
-## PostToolUse Hook との連携
+## 与 PostToolUse Hook 的联动
 
-Skill ツール使用後に自動でリマインダーが表示されます。
-表示された子スキル一覧から、該当するものを Read してください。
+使用 Skill 工具后会自动弹出提醒。
+请从提醒中列出的子技能里，继续 Read 对应的那一项。

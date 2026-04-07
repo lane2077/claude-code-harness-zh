@@ -1,12 +1,12 @@
 # Claude harness Architecture
 
-## 1. 概要
+## 1. 概览
 
-`claude-code-harness`は、Claude Codeの能力を最大限に引き出すための、モジュール化された自律的な開発フレームワークです。中心的な設計思想は、**Plan → Work → Review**という体系的な開発サイクルを、**Skills**、**Rules**、**Hooks**という3つの主要な拡張機能でサポートすることです。
+`claude-code-harness` 是一个模块化、可自主运行的开发框架，目标是尽可能放大 Claude Code 的能力。它的核心设计思想，是用 **Skills**、**Rules**、**Hooks** 三类扩展机制来支撑 **Plan → Work → Review** 这条结构化开发循环。
 
-## 2. 3層アーキテクチャ
+## 2. 三层架构
 
-このプラグインは、再利用性と保守性を高めるために、以下の3層アーキテクチャを採用しています。
+为了提升可复用性和可维护性，这个插件采用了以下三层架构。
 
 ```mermaid
 graph TD
@@ -24,49 +24,49 @@ graph TD
     B -- uses --> C;
 ```
 
-- **Skill Layer**: `SKILL.md`ファイルとして定義される、自己完結した知識ユニットです。特定のタスク（例：セキュリティレビュー、コード実装）を実行するための具体的な手順と知識が含まれています。
-- **Workflow Layer**: `*.yaml`ファイルとして定義され、特定の開発フェーズ（例：`/work`）を実行するための**Skills**のオーケストレーションを行います。ステップの順序、条件分岐、エラーハンドリングなどを管理します。
-- **Profile Layer**: プラグイン全体の動作を定義します。どのワークフローをどのコマンドに割り当てるか、どのSkillカテゴリを許可するかなどを指定します。
+- **Skill Layer**：以 `SKILL.md` 文件定义的自包含知识单元。里面包含执行特定任务（如安全评审、代码实现）所需的具体步骤与知识。
+- **Workflow Layer**：以 `*.yaml` 文件定义，用于编排多个 **Skills** 来执行特定开发阶段（例如 `/work`）。负责步骤顺序、条件分支、错误处理等逻辑。
+- **Profile Layer**：定义插件整体行为，例如某个命令绑定哪个 workflow、允许使用哪些 Skill 类别等。
 
-## 3. ディレクトリ構造
+## 3. 目录结构
 
 ```
 claude-code-harness/
-├── .claude-plugin/         # プラグインメタデータ
+├── .claude-plugin/         # 插件元数据
 │   ├── plugin.json
 │   └── hooks.json
-├── skills/                 # Skill定義 (SKILL.md + references/)
-│   ├── impl/               # 実装スキル
-│   ├── harness-review/     # レビュースキル
-│   ├── verify/             # 検証スキル
-│   ├── planning/           # プランニングスキル
-│   ├── setup/              # セットアップスキル
-│   ├── ci/                 # CI/CD関連スキル
-│   └── ...                 # その他30+スキル
-├── agents/                 # サブエージェント定義 (Markdown)
-├── hooks/                  # Hooks定義 (hooks.json)
-├── scripts/                # 自動化用シェルスクリプト
-├── docs/                   # ドキュメント
-└── templates/              # 各種テンプレート
+├── skills/                 # Skill 定义（SKILL.md + references/）
+│   ├── impl/               # 实现技能
+│   ├── harness-review/     # 评审技能
+│   ├── verify/             # 验证技能
+│   ├── planning/           # 规划技能
+│   ├── setup/              # 初始化技能
+│   ├── ci/                 # CI/CD 相关技能
+│   └── ...                 # 其余 30+ 技能
+├── agents/                 # 子代理定义（Markdown）
+├── hooks/                  # Hooks 定义（hooks.json）
+├── scripts/                # 自动化 shell 脚本
+├── docs/                   # 文档
+└── templates/              # 各类模板
 ```
 
-## 4. 主要コンポーネント
+## 4. 主要组件
 
 ### 4.1. Skills
 
-各スキルは、`description`（いつ使うべきか）と`allowed-tools`（使用許可ツール）を明記することで、Claudeによる自律的な発見と安全な実行をサポートします。
+每个技能都通过明确的 `description`（何时使用）和 `allowed-tools`（允许使用哪些工具）来帮助 Claude 进行自主发现与安全执行。
 
 ### 4.2. Rules
 
-`claude-code-harness.config.schema.json` で厳密に定義された設定ファイルにより、安全性（`dry-run`モード）やパス制限（`protected`パス）を強制します。
+通过 `claude-code-harness.config.schema.json` 中严格定义的配置文件，系统可以强制执行安全模式（如 `dry-run`）和路径限制（如 `protected` 路径）。
 
 ### 4.3. Hooks
 
-`hooks.json`で定義され、開発プロセスの重要なポイントで自動的にスクリプトを実行します。
-- **SessionStart**: セッション開始時の環境チェック
-- **PostToolUse**: ファイル編集後の自動テストや変更追跡
-- **Stop**: セッション終了時のサマリー生成
+在 `hooks.json` 中定义，并在开发流程中的关键节点自动执行脚本。
+- **SessionStart**：会话开始时执行环境检查
+- **PostToolUse**：文件编辑后自动触发测试或变更追踪
+- **Stop**：会话结束时生成摘要
 
-### 4.4. 並列処理
+### 4.4. 并行处理
 
-`/harness-review`コマンドでは、`code-reviewer`サブエージェントを複数同時に起動し、セキュリティ、パフォーマンス、品質のレビューを並列実行することで、フィードバック時間を大幅に短縮します。
+在 `/harness-review` 命令中，可以同时拉起多个 `code-reviewer` 子代理，对安全、性能和质量进行并行评审，从而显著缩短反馈时间。

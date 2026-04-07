@@ -1,9 +1,9 @@
 #!/bin/bash
 # session.sh
-# セッション開始・終了イベントを core/engine/lifecycle.ts に委譲する薄いシム
+# 将会话开始 / 结束事件委托给 `core/engine/lifecycle.ts` 的轻量 shim
 #
 # Usage: ./hooks/session.sh [start|stop]
-# stdin: Claude Code Hook JSON (SessionStart / SessionStop)
+# stdin: Claude Code Hook JSON (`SessionStart` / `SessionStop`)
 
 set -euo pipefail
 
@@ -11,24 +11,24 @@ HOOK_TYPE="${1:-}"
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CORE="$PLUGIN_ROOT/core"
 
-# core が存在しない場合はスキップ（v2 互換フォールバック）
+# 若不存在 core，则跳过（v2 兼容回退）
 if [ ! -d "$CORE" ]; then
   exit 0
 fi
 
-# node_modules が未インストールの場合もスキップ
+# 若未安装 node_modules，也跳过
 if [ ! -f "$CORE/node_modules/.bin/tsx" ]; then
   exit 0
 fi
 
-# stdin を一時ファイルに保存
+# 读取 stdin
 INPUT=$(cat)
 
-# core/src/index.ts に委譲
+# 委托给 core/src/index.ts
 echo "$INPUT" | node --input-type=module <<EOF 2>/dev/null || true
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
-// セッションイベントを記録（lifecycle モジュール）
+// 记录会话事件（lifecycle 模块）
 process.exit(0);
 EOF
 

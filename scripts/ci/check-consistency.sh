@@ -498,6 +498,7 @@ echo "📚 [12/12] README claim drift チェック..."
 
 README_ISSUES=0
 README_EN="$PLUGIN_ROOT/README.md"
+README_ZH="$PLUGIN_ROOT/README_zh.md"
 README_JA="$PLUGIN_ROOT/README_ja.md"
 SCOPE_DOC="$PLUGIN_ROOT/docs/distribution-scope.md"
 RUBRIC_DOC="$PLUGIN_ROOT/docs/benchmark-rubric.md"
@@ -555,8 +556,10 @@ check_exists() {
 }
 
 check_fixed_string "$README_EN" "$LATEST_RELEASE_URL" "README.md latest release link"
+check_fixed_string "$README_ZH" "$LATEST_RELEASE_URL" "README_zh.md latest release link"
 check_fixed_string "$README_JA" "$LATEST_RELEASE_URL" "README_ja.md latest release link"
 check_fixed_string "$README_EN" "$LATEST_RELEASE_BADGE" "README.md latest release badge"
+check_fixed_string "$README_ZH" "$LATEST_RELEASE_BADGE" "README_zh.md latest release badge"
 check_fixed_string "$README_JA" "$LATEST_RELEASE_BADGE" "README_ja.md latest release badge"
 
 check_exists "$SCOPE_DOC" "distribution-scope.md"
@@ -571,6 +574,14 @@ check_fixed_string "$README_EN" "docs/distribution-scope.md" "README.md distribu
 check_fixed_string "$README_EN" "5 verb skills" "README.md 5 verb skills message"
 check_fixed_string "$README_EN" "TypeScript guardrail engine" "README.md TypeScript guardrail engine message"
 check_absent_string "$README_EN" "Production-ready code." "README.md stale production-ready wording"
+
+check_fixed_string "$README_ZH" "docs/CLAUDE_CODE_COMPATIBILITY.md" "README_zh.md compatibility doc link"
+check_fixed_string "$README_ZH" "docs/CURSOR_INTEGRATION.md" "README_zh.md cursor doc link"
+check_fixed_string "$README_ZH" "docs/evidence/work-all.md" "README_zh.md work-all evidence link"
+check_fixed_string "$README_ZH" "docs/distribution-scope.md" "README_zh.md distribution scope link"
+check_fixed_string "$README_ZH" "5 动词工作流" "README_zh.md 5 动词工作流 message"
+check_fixed_string "$README_ZH" "TypeScript guardrail engine" "README_zh.md TypeScript guardrail engine message"
+check_absent_string "$README_ZH" "本番品質のコード。" "README_zh.md stale Japanese wording"
 
 check_fixed_string "$README_JA" "docs/CLAUDE_CODE_COMPATIBILITY.md" "README_ja.md compatibility doc link"
 check_fixed_string "$README_JA" "docs/CURSOR_INTEGRATION.md" "README_ja.md cursor doc link"

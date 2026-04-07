@@ -1,15 +1,15 @@
 #!/bin/bash
 # test-project-detection.sh
-# /harness-init のプロジェクト判定ロジック（3値判定）の検証スクリプト
+# /harness-init 项目判定逻辑（3 值判定）验证脚本
 #
 # Usage: ./tests/test-project-detection.sh
 #
-# テストケース:
-# 1. 空ディレクトリ → "new"
-# 2. 既存コードあり（10+ ファイル + src/） → "existing"
-# 3. テンプレのみ（package.json あり、コード 0） → "ambiguous" (template_only)
-# 4. README.md のみ → "ambiguous" (readme_only)
-# 5. コードファイル 3〜9 → "ambiguous" (few_files)
+# 测试用例：
+# 1. 空目录 → "new"
+# 2. 存在已有代码（10+ 文件 + src/）→ "existing"
+# 3. 只有模板（有 package.json，代码 0）→ "ambiguous" (template_only)
+# 4. 只有 README.md → "ambiguous" (readme_only)
+# 5. 代码文件 3～9 个 → "ambiguous" (few_files)
 
 set -euo pipefail
 
@@ -17,13 +17,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 TEST_DIR=$(mktemp -d)
 
-# カラー出力
+# 彩色输出
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 NC='\033[0m' # No Color
 
-# カウンター
+# 计数器
 PASSED=0
 FAILED=0
 
@@ -39,49 +39,49 @@ log_pass() {
 
 log_fail() {
   echo -e "${RED}❌ FAIL${NC}: $1"
-  echo "  期待: $2"
-  echo "  実際: $3"
+  echo "  期望: $2"
+  echo "  实际: $3"
   FAILED=$((FAILED + 1))
 }
 
 # ================================
-# 判定ロジックのシミュレーション
+# 判定逻辑模拟
 # ================================
 
 detect_project_type() {
   local dir="$1"
   cd "$dir"
 
-  # コードファイル数のカウント（node_modules, .venv, dist 除外）
+  # 统计代码文件数量（排除 node_modules、.venv、dist）
   local code_count
   code_count=$(find . -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" -o -name "*.py" -o -name "*.rs" -o -name "*.go" \) \
     ! -path "*/node_modules/*" ! -path "*/.venv/*" ! -path "*/dist/*" ! -path "*/.next/*" ! -path "*/__pycache__/*" 2>/dev/null | wc -l | tr -d ' ')
 
-  # 全ファイル数（隠しファイル除く）
+  # 全部文件数量（不含隐藏文件）
   local total_files
   total_files=$(find . -type f ! -name ".*" ! -path "*/.*" 2>/dev/null | wc -l | tr -d ' ')
 
-  # 隠しファイル/ディレクトリのみかチェック
+  # 检查是否只有隐藏文件 / 目录
   local visible_files
   visible_files=$(ls 2>/dev/null | wc -l | tr -d ' ')
 
-  # ソースディレクトリの存在確認
+  # 检查源码目录是否存在
   local has_src_dir=false
   [ -d "src" ] || [ -d "app" ] || [ -d "lib" ] && has_src_dir=true
 
-  # パッケージマネージャファイルの存在確認
+  # 检查包管理器文件是否存在
   local has_package_file=false
   [ -f "package.json" ] || [ -f "requirements.txt" ] || [ -f "pyproject.toml" ] || [ -f "Cargo.toml" ] || [ -f "go.mod" ] && has_package_file=true
 
-  # 判定ロジック
+  # 判定逻辑
 
-  # Step 1: 空ディレクトリチェック
+  # Step 1: 检查是否为空目录
   if [ "$visible_files" -eq 0 ]; then
     echo "new"
     return
   fi
 
-  # .gitignore/.git のみチェック
+  # 检查是否只有 .gitignore/.git
   local only_git=true
   for f in $(ls -A 2>/dev/null); do
     if [ "$f" != ".git" ] && [ "$f" != ".gitignore" ]; then
@@ -94,7 +94,7 @@ detect_project_type() {
     return
   fi
 
-  # Step 2: 実質的なコード存在チェック
+  # Step 2: 检查是否存在实质代码
   if [ "$code_count" -ge 10 ] && [ "$has_src_dir" = true ]; then
     echo "existing"
     return
@@ -105,7 +105,7 @@ detect_project_type() {
     return
   fi
 
-  # Step 3: 曖昧ケースの分類
+  # Step 3: 分类模糊场景
   if [ "$has_package_file" = true ] && [ "$code_count" -eq 0 ]; then
     echo "ambiguous:template_only"
     return
@@ -116,7 +116,7 @@ detect_project_type() {
     return
   fi
 
-  # README.md/LICENSE のみ
+  # 只有 README.md / LICENSE
   local readme_only=true
   for f in $(ls 2>/dev/null); do
     if [ "$f" != "README.md" ] && [ "$f" != "LICENSE" ] && [ "$f" != "LICENSE.md" ]; then
@@ -129,43 +129,43 @@ detect_project_type() {
     return
   fi
 
-  # 設定ファイルのみ
+  # 只有配置文件
   echo "ambiguous:scaffold_only"
 }
 
 # ================================
-# テストケース
+# 测试用例
 # ================================
 
 echo "================================"
-echo "プロジェクト判定ロジック テスト"
+echo "项目判定逻辑测试"
 echo "================================"
 echo ""
 
-# テスト 1: 空ディレクトリ
-echo "--- Test 1: 空ディレクトリ ---"
+# 测试 1：空目录
+echo "--- Test 1: 空目录 ---"
 TEST1_DIR="$TEST_DIR/test1_empty"
 mkdir -p "$TEST1_DIR"
 RESULT=$(detect_project_type "$TEST1_DIR")
 if [ "$RESULT" = "new" ]; then
-  log_pass "空ディレクトリ → new"
+  log_pass "空目录 → new"
 else
-  log_fail "空ディレクトリ" "new" "$RESULT"
+  log_fail "空目录" "new" "$RESULT"
 fi
 
-# テスト 2: .git のみ
-echo "--- Test 2: .git のみ ---"
+# 测试 2：只有 .git
+echo "--- Test 2: 只有 .git ---"
 TEST2_DIR="$TEST_DIR/test2_git_only"
 mkdir -p "$TEST2_DIR/.git"
 RESULT=$(detect_project_type "$TEST2_DIR")
 if [ "$RESULT" = "new" ]; then
-  log_pass ".git のみ → new"
+  log_pass "只有 .git → new"
 else
-  log_fail ".git のみ" "new" "$RESULT"
+  log_fail "只有 .git" "new" "$RESULT"
 fi
 
-# テスト 3: 既存プロジェクト（10+ ファイル + src/）
-echo "--- Test 3: 既存プロジェクト（10+ ファイル + src/）---"
+# 测试 3：已有项目（10+ 文件 + src/）
+echo "--- Test 3: 已有项目（10+ 文件 + src/）---"
 TEST3_DIR="$TEST_DIR/test3_existing"
 mkdir -p "$TEST3_DIR/src"
 for i in $(seq 1 15); do
@@ -174,38 +174,38 @@ done
 touch "$TEST3_DIR/package.json"
 RESULT=$(detect_project_type "$TEST3_DIR")
 if [ "$RESULT" = "existing" ]; then
-  log_pass "10+ ファイル + src/ → existing"
+  log_pass "10+ 文件 + src/ → existing"
 else
-  log_fail "10+ ファイル + src/" "existing" "$RESULT"
+  log_fail "10+ 文件 + src/" "existing" "$RESULT"
 fi
 
-# テスト 4: テンプレのみ（package.json あり、コード 0）
-echo "--- Test 4: テンプレのみ ---"
+# 测试 4：只有模板（有 package.json，代码 0）
+echo "--- Test 4: 只有模板 ---"
 TEST4_DIR="$TEST_DIR/test4_template"
 mkdir -p "$TEST4_DIR"
 echo '{"name": "test"}' > "$TEST4_DIR/package.json"
 touch "$TEST4_DIR/README.md"
 RESULT=$(detect_project_type "$TEST4_DIR")
 if [ "$RESULT" = "ambiguous:template_only" ]; then
-  log_pass "package.json + コード 0 → ambiguous:template_only"
+  log_pass "package.json + 代码 0 → ambiguous:template_only"
 else
-  log_fail "package.json + コード 0" "ambiguous:template_only" "$RESULT"
+  log_fail "package.json + 代码 0" "ambiguous:template_only" "$RESULT"
 fi
 
-# テスト 5: README.md のみ
-echo "--- Test 5: README.md のみ ---"
+# 测试 5：只有 README.md
+echo "--- Test 5: 只有 README.md ---"
 TEST5_DIR="$TEST_DIR/test5_readme"
 mkdir -p "$TEST5_DIR"
 touch "$TEST5_DIR/README.md"
 RESULT=$(detect_project_type "$TEST5_DIR")
 if [ "$RESULT" = "ambiguous:readme_only" ]; then
-  log_pass "README.md のみ → ambiguous:readme_only"
+  log_pass "只有 README.md → ambiguous:readme_only"
 else
-  log_fail "README.md のみ" "ambiguous:readme_only" "$RESULT"
+  log_fail "只有 README.md" "ambiguous:readme_only" "$RESULT"
 fi
 
-# テスト 6: コードファイル 5 個（少量）
-echo "--- Test 6: コードファイル 5 個 ---"
+# 测试 6：5 个代码文件（较少）
+echo "--- Test 6: 5 个代码文件 ---"
 TEST6_DIR="$TEST_DIR/test6_few_files"
 mkdir -p "$TEST6_DIR"
 for i in $(seq 1 5); do
@@ -213,13 +213,13 @@ for i in $(seq 1 5); do
 done
 RESULT=$(detect_project_type "$TEST6_DIR")
 if [[ "$RESULT" == ambiguous:few_files ]]; then
-  log_pass "コード 5 ファイル → ambiguous:few_files"
+  log_pass "5 个代码文件 → ambiguous:few_files"
 else
-  log_fail "コード 5 ファイル" "ambiguous:few_files" "$RESULT"
+  log_fail "5 个代码文件" "ambiguous:few_files" "$RESULT"
 fi
 
-# テスト 7: package.json + コード 3 以上 → existing
-echo "--- Test 7: package.json + コード 3 → existing ---"
+# 测试 7：package.json + 代码 3 个以上 → existing
+echo "--- Test 7: package.json + 代码 3 个 → existing ---"
 TEST7_DIR="$TEST_DIR/test7_package_code"
 mkdir -p "$TEST7_DIR"
 echo '{"name": "test"}' > "$TEST7_DIR/package.json"
@@ -228,26 +228,26 @@ for i in $(seq 1 4); do
 done
 RESULT=$(detect_project_type "$TEST7_DIR")
 if [ "$RESULT" = "existing" ]; then
-  log_pass "package.json + コード 4 → existing"
+  log_pass "package.json + 代码 4 个 → existing"
 else
-  log_fail "package.json + コード 4" "existing" "$RESULT"
+  log_fail "package.json + 代码 4 个" "existing" "$RESULT"
 fi
 
 # ================================
-# 結果サマリー
+# 结果汇总
 # ================================
 
 echo ""
 echo "================================"
-echo "テスト結果サマリー"
+echo "测试结果汇总"
 echo "================================"
 echo -e "合格: ${GREEN}${PASSED}${NC}"
-echo -e "失敗: ${RED}${FAILED}${NC}"
+echo -e "失败: ${RED}${FAILED}${NC}"
 
 if [ "$FAILED" -gt 0 ]; then
   exit 1
 else
   echo ""
-  echo -e "${GREEN}すべてのテストが合格しました！${NC}"
+  echo -e "${GREEN}所有测试均已通过！${NC}"
   exit 0
 fi

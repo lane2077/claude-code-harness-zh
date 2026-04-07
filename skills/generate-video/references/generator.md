@@ -659,8 +659,8 @@ export const VideoComposition: React.FC<{
 
 ### 著作権フリー BGM 入手先
 
-- [DOVA-SYNDROME](https://dova-s.jp/) - 日本語、無料
-- [甘茶の音楽工房](https://amachamusic.chagasi.com/) - 日本語、無料
+- [DOVA-SYNDROME](https://dova-s.jp/) - 日文站点，免费
+- [甘茶の音楽工房](https://amachamusic.chagasi.com/) - 日文站点，免费
 - [Pixabay Music](https://pixabay.com/music/) - 英語、無料
 
 ---

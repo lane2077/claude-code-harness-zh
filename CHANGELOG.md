@@ -8,196 +8,183 @@ Change history for claude-code-harness.
 
 ## [3.17.0] - 2026-04-04
 
-### テーマ: Feature Table 整合性回復 + upstream 統合 + Claude/Codex parity 強化
+### 主题：Feature Table 对齐修复 + upstream 集成 + Claude/Codex parity 强化
 
-**Feature Table の「書いてあるが動かない」を全て解消し、CC 2.1.87-2.1.90 の新機能を取り込み、Claude/Codex 両文脈で Harness の信頼性と活用度を引き上げたリリース。**
+**这一版把 Feature Table 里“写了但实际上不能用”的部分全部补平，同时吸收了 CC 2.1.87-2.1.90 的新能力，进一步提高了 Harness 在 Claude/Codex 两种上下文中的可靠性和可用度。**
 
 ---
 
-### harness-review に --dual フラグを追加
+### 为 harness-review 增加 `--dual` 标志
 
-**Claude Reviewer と Codex Reviewer を並行実行し、異なるモデル視点でレビュー品質を向上させる `--dual` フラグを追加した。**
+**新增 `--dual` 标志，可并行运行 Claude Reviewer 与 Codex Reviewer，通过不同模型视角提升评审质量。**
 
-#### 1. --dual フラグによる dual review
+#### 1. 通过 `--dual` 执行双评审
 
-**今まで**: `/harness-review` は Claude の Reviewer エージェントのみで実行しており、
-単一モデルの視点に限られていた。Codex のセカンドオピニオンが欲しい場合は手動で
-`scripts/codex-companion.sh review` を別途実行する必要があった。
+**之前**：`/harness-review` 只会调用 Claude 的 Reviewer agent，评审视角被限制在单一模型内。若想获得 Codex 的第二意见，就必须手动额外运行 `scripts/codex-companion.sh review`。
 
-**今後**: `harness-review --dual` を実行すると、Claude Reviewer と Codex Reviewer が並行して動き、
-両方の verdict を自動マージした結果が返る。どちらかが REQUEST_CHANGES を出せば全体が REQUEST_CHANGES になる。
-Codex が利用不可の環境では Claude 単独実行に自動フォールバックするため、
-Codex のセットアップがないプロジェクトでも安全に使える。
+**现在**：执行 `harness-review --dual` 时，Claude Reviewer 与 Codex Reviewer 会并行工作，系统会自动合并二者 verdict。只要其中任一方给出 `REQUEST_CHANGES`，整体结果就会变成 `REQUEST_CHANGES`。如果所在环境无法使用 Codex，则会自动回退到只运行 Claude，因此即使项目里没有 Codex 配置，也能安全使用。
 
 ```bash
-# Claude + Codex 並行レビュー
+# Claude + Codex 并行评审
 harness-review --dual
 
-# 既存の single-model フローは変わらない
+# 原有 single-model 流程不变
 harness-review
 harness-review code
 ```
 
-出力の `dual_review` フィールドで各モデルの判定と、判定が分かれた場合の理由を確認できる。
+可以通过输出中的 `dual_review` 字段查看各模型的判定，以及当判定不一致时的原因。
 
 ---
 
-### Claude Code 2.1.87-2.1.90 / Codex 0.118 統合
+### Claude Code 2.1.87-2.1.90 / Codex 0.118 集成
 
-（auto mode 拒否追跡と Breezing 安全弁の追加。CC 側のフック修正を活かしてガードレール信頼性を向上）
+（补上 auto mode 拒绝追踪与 Breezing 安全阀，并借助 CC 侧 hook 修复提升 guardrail 可靠性）
 
-#### 1. PermissionDenied hook による auto mode 拒否追跡
+#### 1. 通过 `PermissionDenied` hook 追踪 auto mode 拒绝
 
-**CC のアプデ**: auto mode classifier がコマンドを拒否した際に `PermissionDenied` フックが発火するようになった（v2.1.89）。
-`{retry: true}` を返すとモデルにリトライ可能であることを伝えられる。
+**CC 更新**：从 v2.1.89 开始，当 auto mode classifier 拒绝某个命令时，会触发 `PermissionDenied` hook。返回 `{retry: true}` 时，还能告诉模型该操作允许重试。
 
-**Harness での活用**: `permission-denied-handler.sh` を新規実装し、拒否イベントを `permission-denied.jsonl` に telemetry 記録。
-Breezing Worker が拒否された場合は Lead に `systemMessage` で通知し、代替アプローチの検討を促す。
-`agent_id` / `agent_type` を活用して「どのエージェントが何を拒否されたか」を追跡できる。
+**Harness 中的利用方式**：新增 `permission-denied-handler.sh`，把拒绝事件记录到 `permission-denied.jsonl` 中作为 telemetry。若 Breezing Worker 被拒绝，Lead 会通过 `systemMessage` 收到通知，并据此考虑替代方案。借助 `agent_id` / `agent_type`，还能追踪“哪个 agent 因为什么被拒绝”。
 
-#### 2. defer permission decision のドキュメント整備
+#### 2. 补齐 defer permission decision 的文档
 
-**CC のアプデ**: PreToolUse フックから `"defer"` を返すとヘッドレスセッションが一時停止し、
-`claude -p --resume` で再開時にフックが再評価される（v2.1.89）。
+**CC 更新**：从 v2.1.89 开始，PreToolUse hook 返回 `"defer"` 时，无头会话会临时暂停，并在 `claude -p --resume` 恢复时重新评估该 hook。
 
-**Harness での活用**: hooks-editing.md に defer decision の設計指針を追記。
-Breezing Worker が判断困難な操作に遭遇した際の安全弁として文書化。
-具体的な defer ルール（本番 DB 書込、destructive git 等）は運用パターン蓄積後に設計予定。
+**Harness 中的利用方式**：在 `hooks-editing.md` 中补充了 defer decision 的设计指引，并把它文档化为 Breezing Worker 遇到高风险、难判断操作时的安全阀。更具体的 defer 规则（例如写生产 DB、执行破坏性 git 操作等）计划在积累更多实际模式后再设计。
 
-#### 3. PreToolUse exit 2 修正による guardrail 信頼性向上
+#### 3. 借助 PreToolUse exit 2 修复提升 guardrail 可靠性
 
-**CC のアプデ**: PreToolUse フックが JSON stdout + exit code 2 でブロックを返す際の動作が修正された（v2.1.90）。
-以前はこのパターンでブロックが正しく機能しないバグがあった。
+**CC 更新**：v2.1.90 修复了 PreToolUse hook 在以 JSON stdout + exit code 2 方式返回阻止结果时的行为。此前这个模式存在“明明要阻止却没有真正阻止”的 bug。
 
-**Harness での活用**: `pre-tool.sh` は deny 時にこのパターンを使用しており、v2.1.90 以降でガードレールの deny がより確実に動作する。
-追加の実装変更は不要（CC 自動継承＋既存コードがそのまま恩恵を受ける）。
+**Harness 中的利用方式**：`pre-tool.sh` 在 deny 时正是使用这一模式，因此从 v2.1.90 开始，guardrail 的 deny 会更加可靠。这里不需要额外改代码，属于 CC 自动继承修复。
 
-#### 4. CC 自動継承の主要修正
+#### 4. CC 自动继承到的主要修复
 
-- `--resume` prompt-cache miss 修正（v2.1.90）: セッション resume 高速化
-- autocompact thrash loop 修正（v2.1.89）: 3 回連続で停止→actionable error
-- Nested CLAUDE.md 再注入修正（v2.1.89）: コンテキスト効率向上
-- SSE/transcript パフォーマンス（v2.1.90）: O(n²)→O(n) 高速化
-- PostToolUse format-on-save 修正（v2.1.90）: フック後の Edit/Write 失敗解消
-- Cowork Dispatch 修正（v2.1.87）: チーム通信安定化
+- 修复 `--resume` prompt-cache miss（v2.1.90）：加快会话恢复
+- 修复 autocompact thrash loop（v2.1.89）：连续 3 次失败后停止，并给出可操作错误
+- 修复 Nested CLAUDE.md 重复注入（v2.1.89）：提升上下文效率
+- 提升 SSE/transcript 性能（v2.1.90）：从 O(n²) 优化到 O(n)
+- 修复 PostToolUse format-on-save（v2.1.90）：解决 hook 后 Edit / Write 失败
+- 修复 Cowork Dispatch（v2.1.87）：提升团队通信稳定性
 
 ---
 
-### Feature Table 整合性回復 + 未活用機能の実装
+### 修复 Feature Table 对齐问题 + 落地未启用功能
 
-#### 5. Feature Table の誇張修正（7 件）
+#### 5. 修正 Feature Table 里的夸大表述（7 项）
 
-Feature Table で「実装済み」と誤読される記載を実態に合わせて修正。HTTP hooks→テンプレートのみ、OTel→独自 JSONL、Analytics Dashboard→計画中、LSP→CC native、Auto Mode→RP Phase 1、Slack→将来対応、Desktop Scheduled Tasks→CC native。
+把 Feature Table 中那些容易让人误以为“已经实现”的内容改成了符合实际状态的表述。包括：HTTP hooks → 仅提供模板、OTel → 仍是自定义 JSONL、Analytics Dashboard → 还在规划中、LSP → 属于 CC native、Auto Mode → 仅到 RP Phase 1、Slack → 未来支持、Desktop Scheduled Tasks → 属于 CC native。
 
 #### 6. PostCompact WIP 復元
 
-**今まで**: コンテキスト圧縮の前に「WIP タスクがあります」と警告するが、圧縮後に復元しない。警告だけで助けない状態。
+**之前**：在上下文压缩前只会提示“存在 WIP 任务”，但压缩后不会恢复这些信息，等于只是提醒一下，却没有真正帮上忙。
 
-**今後**: PostCompact が PreCompact で保存した WIP 情報を `systemMessage` として復元し、圧縮後もタスク状態を保持する。
+**现在**：PostCompact 会把 PreCompact 保存的 WIP 信息以 `systemMessage` 形式恢复出来，让任务状态在压缩之后仍然得以保留。
 
 #### 7. Webhook 通知（TaskCompleted HTTP hook）
 
-**今まで**: Feature Table に「HTTP hooks 実装済み」と書いてあるが、hooks.json に `type: "http"` が 0 件。
+**之前**：Feature Table 写着“HTTP hooks 已实现”，但 `hooks.json` 里实际一个 `type: "http"` 都没有。
 
-**今後**: `HARNESS_WEBHOOK_URL` を設定するとタスク完了時に Slack / Discord / 任意 URL に通知が飛ぶ。未設定ならサイレントスキップ（opt-in）。
+**现在**：只要设置 `HARNESS_WEBHOOK_URL`，任务完成时就能向 Slack / Discord / 任意 URL 发送通知；未设置时则静默跳过，保持 opt-in。
 
-#### 8. セキュリティレビュー（--security）
+#### 8. 安全评审（`--security`）
 
-**今まで**: `/security-review` が Feature Table に記載されているが独立機能がない。
+**之前**：Feature Table 中写了 `/security-review`，但实际上并没有独立功能入口。
 
-**今後**: `harness-review --security` で OWASP Top 10 + 認証/認可 + データ露出に特化したレビューが起動。security-specific な verdict 判定基準で通常より厳格にチェック。
+**现在**：通过 `harness-review --security` 可以启动专门针对 OWASP Top 10、认证 / 授权、数据暴露问题的评审，并使用更严格的安全专用 verdict 标准。
 
-#### 9. Codex Worker への effort 伝播
+#### 9. 将 effort 传递给 Codex Worker
 
-**今まで**: Claude 側では Lead がタスク複雑度を計算して ultrathink を自動注入するが、Codex Worker は常に medium effort。
+**之前**：在 Claude 侧，Lead 会根据任务复杂度自动注入 ultrathink，但 Codex Worker 一直固定停留在 medium effort。
 
-**今後**: `calculate-effort.sh` がファイル数・依存関係・キーワード・DoD 条件からスコアを計算し、Codex Worker に effort を伝播。複雑なタスクで自動的に高 effort が適用される。
+**现在**：`calculate-effort.sh` 会根据文件数量、依赖关系、关键词和 DoD 条件计算分数，并把 effort 传给 Codex Worker，让复杂任务自动采用更高的 effort。
 
 #### 10. OTel Span 送信
 
-**今まで**: `emit-agent-trace.js` は独自 JSONL 形式。Datadog や Grafana に直接送れない。
+**之前**：`emit-agent-trace.js` 使用的是自定义 JSONL 格式，无法直接发送到 Datadog 或 Grafana。
 
-**今後**: `OTEL_EXPORTER_OTLP_ENDPOINT` を設定すると OTel Span JSON 形式で HTTP POST 送信。未設定なら既存 JSONL にフォールバック。
+**现在**：若设置 `OTEL_EXPORTER_OTLP_ENDPOINT`，就会以 OTel Span JSON 格式通过 HTTP POST 发送；未设置时则回退到原有 JSONL。
 
-#### 11. harness-release スキル全面改訂
+#### 11. 全面重写 harness-release 技能
 
-デグレチェックリスト、NPM 非配布の明示、日本語 i18n 対応、mirror 同期フロー、SemVer 判定基準統合、`--dry-run` / `--complete` / `--announce` モード詳細化を含む全面リライト。
+这次做了整版重写，覆盖回归检查清单、明确“不通过 NPM 分发”、中日英 locale 说明、mirror 同步流程、SemVer 判定标准整合，以及 `--dry-run` / `--complete` / `--announce` 模式细化等内容。
 
 ## [3.16.0] - 2026-04-01
 
-### テーマ: Long-running harness hardening + team/release planning surfaces
+### 主题：Long-running harness hardening + team/release planning surfaces
 
-**長時間実行の review / handoff / browser 検証を本線へ寄せつつ、team mode の issue bridge と release preflight で「作る前・出す前」の不確実さを減らしたリリース。**
+**这一版把长时间运行场景下的 review / handoff / browser 验证进一步拉回主线，同时通过 team mode 的 issue bridge 和 release preflight，降低“开始做之前”和“准备发版之前”的不确定性。**
 
 ### Added
 
-- opt-in の team mode と `scripts/plans-issue-bridge.sh` を追加し、`Plans.md` を正本のまま tracking issue / sub-issue の dry-run payload を生成できるようにした
-- `scripts/release-preflight.sh` と release preflight docs / tests を追加し、`/harness-release --dry-run` でも vendor-neutral な公開前チェックを通せるようにした
-- `harness-plan create` の optional brief ルールと `scripts/generate-skill-manifest.sh` を追加し、UI/API brief と skill surface の machine-readable manifest を生成できるようにした
+- 新增 opt-in 的 team mode 和 `scripts/plans-issue-bridge.sh`，让 `Plans.md` 在保持正本地位的同时，也能生成 tracking issue / sub-issue 的 dry-run payload
+- 新增 `scripts/release-preflight.sh` 以及对应 docs / tests，让 `/harness-release --dry-run` 也能执行 vendor-neutral 的发布前检查
+- 为 `harness-plan create` 增加 optional brief 规则，并新增 `scripts/generate-skill-manifest.sh`，让 UI/API brief 与 skill surface 可以生成 machine-readable manifest
 
 ### Changed
 
-- `skills-v3` の planning / release skill を更新し、team mode, pre-release verification, brief/manifest の導線を既存ワークフローへ統合した
-- 公開 skill mirror を同期し、Claude / Codex / OpenCode の各配布面で同じ planning / release surface を使える状態にそろえた
+- 更新 `skills-v3` 中的 planning / release skill，把 team mode、pre-release verification、brief/manifest 入口整合进现有工作流
+- 同步公开 skill mirror，让 Claude / Codex / OpenCode 三个分发面都使用同一套 planning / release surface
 
 #### Before/After
 
 | Before | After |
 |--------|-------|
-| `Plans.md` のタスクをチームで共有したいときも、Issue 化のルールや payload を毎回その場で考える必要があった | opt-in の team mode で、`Plans.md` から tracking issue / sub-issue の dry-run payload を安定生成できるようになった |
-| `/harness-release --dry-run` は公開前に何を確認すべきかが人依存で、repo ごとの healthcheck や CI 状態も統一的に見づらかった | vendor-neutral な preflight script が working tree, CHANGELOG, env parity, healthcheck, CI, shipped surface residual をまとめて確認するようになった |
-| UI/API タスクの brief や skill surface 一覧を機械可読で出す導線がなく、比較・監査・自動 docs 生成の入力を毎回手で作っていた | `design brief` / `contract brief` のルールと `skill-manifest.v1` の生成導線を追加し、軽量な補助資料と manifest を再利用できるようになった |
+| 即使想把 `Plans.md` 中的任务共享给团队，也要每次临时思考 Issue 化规则和 payload 结构 | 现在可以通过 opt-in team mode，稳定地从 `Plans.md` 生成 tracking issue / sub-issue 的 dry-run payload |
+| `/harness-release --dry-run` 以前依赖个人经验来判断该检查什么，repo 间 healthcheck 和 CI 状态也难以统一查看 | 现在 vendor-neutral 的 preflight script 会统一检查 working tree、CHANGELOG、env parity、healthcheck、CI 和 shipped surface residual |
+| 过去没有把 UI/API 任务的 brief 或 skill surface 列表导出为机器可读格式的入口，比较、审计、自动文档生成都得手工准备输入 | 现在增加了 `design brief` / `contract brief` 规则和 `skill-manifest.v1` 生成入口，可以复用轻量补充资料和 manifest |
 
 ## [3.15.0] - 2026-03-28
 
-### テーマ: Claude 2.1.80-2.1.86 統合 + Codex/OpenCode mirror 整合
+### 主题：Claude 2.1.80-2.1.86 集成 + Codex/OpenCode mirror 对齐
 
-**Claude からは「軽さ」と「安全性」が一段上がり、Codex からは重いワークフローの初動品質と配布 mirror の整合性が安定。アップデート追従を、そのままではなく実運用の強さに変えたリリース。**
+**这一版一方面让 Claude 侧在“轻量”和“安全”上更进一步，另一方面也让 Codex 侧在重工作流启动质量和分发 mirror 一致性上更稳定。它不是简单追版本，而是把升级转化成了更强的实际可用性。**
 
 ---
 
-#### 1. Claude の reactive hooks で、前提の変化を見失いにくくした
+#### 1. 用 Claude 的 reactive hooks 减少“前提变化却没察觉”的情况
 
-**今まで**: `Plans.md` を更新したあとや、別 worktree に移ったあとでも、前の前提のまま作業を続けやすい状態でした。background task が作られても、その記録や再確認のきっかけは弱く、長い作業ほど文脈ずれが起きやすくなっていました。
+**之前**：即使在更新了 `Plans.md` 或切到另一个 worktree 之后，也很容易继续沿用旧前提做事。即便创建了 background task，记录和复查线索也偏弱，所以任务越长、越容易发生上下文漂移。
 
-**今後**: Claude Code の `TaskCreated` / `FileChanged` / `CwdChanged` hooks を Harness に取り込み、`runtime-reactive.sh` が task 作成、Plans 更新、ルール変更、worktree 切替を拾って補助文脈を返します。作業の途中で前提が変わっても、次の一手で気づきやすくなります。
+**现在**：Harness 接入了 Claude Code 的 `TaskCreated` / `FileChanged` / `CwdChanged` hooks，由 `runtime-reactive.sh` 捕捉任务创建、Plans 更新、规则变更和 worktree 切换，并返回辅助上下文。即使工作途中前提发生变化，也更容易在下一步及时察觉。
 
 ```json
 {"hook_event_name":"FileChanged","file_path":"Plans.md"}
-→ "Plans.md が更新されました。次の実装やレビュー前に最新のタスク状態を読み直してください。"
+→ "Plans.md 已更新。请在下一次实现或评审前重新读取最新任务状态。"
 ```
 
-#### 2. Claude 側の権限フローを、速さを落とさず安全寄りに調整した
+#### 2. 在不明显拖慢速度的前提下，把 Claude 侧权限流程调得更安全
 
-**今まで**: `PermissionRequest` は広めに hook が走りやすく、最終的には問題ない Bash でも毎回評価コストやノイズが乗りやすい状態でした。さらに sandbox 起動失敗時の継続や、subprocess への認証情報伝播は利用者が意識しないと見落としやすいポイントでした。
+**之前**：`PermissionRequest` 往往会触发得比较宽泛，即使是最终没有问题的 Bash，也会带来额外评估成本和提示噪音。另外，sandbox 启动失败后的继续执行，以及认证信息向 subprocess 传播，也是很容易被忽略的风险点。
 
-**今後**: Claude Code 2.1.85 の conditional `if` field を使い、`git status`、`git diff`、`pytest`、`npm run lint` など安全寄りの Bash だけに permission hook を限定しました。あわせて `Edit|Write|MultiEdit` をそろえ、`.claude-plugin/settings.json` へ `sandbox.failIfUnavailable: true` と `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` を追加し、軽さと安全性を両立しています。
+**现在**：利用 Claude Code 2.1.85 的 conditional `if` field，把 permission hook 限定在 `git status`、`git diff`、`pytest`、`npm run lint` 这类更偏安全的 Bash 上。同时统一了 `Edit|Write|MultiEdit`，并在 `.claude-plugin/settings.json` 中增加 `sandbox.failIfUnavailable: true` 和 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`，兼顾轻量与安全。
 
 ```text
 Bash(git status*) | Bash(pytest*) | Bash(npm run lint*)
 → permission hook 対象
 
-Bash(危険コマンド)
-→ 無条件に広く hook を起こさず、既存ガードレール側で扱う
+Bash(危险命令)
+→ 不再用过宽的 hook 无差别触发，而是交给现有 guardrail 处理
 ```
 
-#### 3. Codex / Claude の重いフローで、最初から深く考えやすくした
+#### 3. 让 Codex / Claude 的重工作流从一开始就更容易进入“深思考”状态
 
-**今まで**: `harness-work`、`harness-review`、`harness-release` のような重い作業でも、最初の 1 ターンで何を優先すべきかがぶれやすく、毎回の指示の書き方によって品質が揺れやすい面がありました。
+**之前**：像 `harness-work`、`harness-review`、`harness-release` 这类重任务，在第一轮里到底该优先什么经常容易漂，导致质量很受提示写法影响。
 
-**今後**: `skills-v3/`、Codex native mirror、OpenCode mirror に `effort` frontmatter を加え、`agents-v3/worker.md`、`reviewer.md`、`scaffolder.md` に `initialPrompt` を追加しました。これにより、レビューは verdict 基準から入り、実装は DoD と検証方針から入り、setup は既存資産を壊さない前提から始めやすくなります。
+**现在**：为 `skills-v3/`、Codex native mirror、OpenCode mirror 增加了 `effort` frontmatter，并在 `agents-v3/worker.md`、`reviewer.md`、`scaffolder.md` 里加入 `initialPrompt`。这样一来，评审更容易从 verdict 标准切入，实现更容易从 DoD 和验证策略切入，setup 也更容易从“不破坏现有资产”的前提切入。
 
 ```yaml
 effort: high
 initialPrompt: |
-  最初に対象タスク・DoD・変更候補ファイル・検証方針を短く整理し…
+  先简要整理目标任务、DoD、候选变更文件和验证策略……
 ```
 
-#### 4. ルール適用範囲と配布 mirror を、壊れにくく保ちやすくした
+#### 4. 让规则作用范围和分发 mirror 更不容易坏、更容易维护
 
-**今まで**: rules の `paths:` が 1 行文字列ベースで読みにくく、複数 glob の追加時に壊れやすい形でした。また Codex/OpenCode mirror は source とずれていても、修正時の判断基準が部分的に食い違い、CI が落ちたあとに原因を追い直す必要がありました。
+**之前**：rules 的 `paths:` 是单行字符串形式，可读性差，新增多个 glob 时也容易出错。另一方面，Codex/OpenCode mirror 即使和 source 有偏差，也常常导致修修补补时标准不一致，最后只能等 CI 红了再回头排查原因。
 
-**今後**: rules template と `scripts/localize-rules.sh` を YAML list 形式に移し、複数 glob を構造化して扱えるようにしました。さらに OpenCode build と Codex package チェックの公開スキル方針をそろえ、内部専用スキルを distribution mirror に混ぜない形で CI が green になるよう整えています。
+**现在**：把 rules template 和 `scripts/localize-rules.sh` 改成 YAML list 形式，使多个 glob 能用结构化方式维护。与此同时，也统一了 OpenCode build 与 Codex package 校验时对公开技能的策略，避免把内部专用技能混进 distribution mirror，从而让 CI 更稳定地保持绿色。
 
 ```yaml
 paths:
@@ -207,49 +194,49 @@ paths:
 
 ## [3.14.0] - 2026-03-25
 
-### テーマ: クロスランタイム品質強化 + Marketplace 修正
+### 主题：跨运行时质量强化 + Marketplace 修复
 
-**Claude Code と Codex の品質ガードレールを統一し、Marketplace インストール時のメモリフック欠損を修正。**
+**统一 Claude Code 与 Codex 的质量 guardrail，并修复 Marketplace 安装时内存 hook 缺失的问题。**
 
 ---
 
-#### 1. クロスランタイム品質ガードレール統一
+#### 1. 统一跨运行时质量 guardrail
 
-**今まで**: Claude Code 側のガードレール（`--no-verify` 検出、保護ブランチの `reset --hard` 警告等）が Codex 側には存在せず、ランタイムによって品質基準にばらつきがありました。
+**之前**：Claude Code 侧已有的 guardrail（例如检测 `--no-verify`、警告对保护分支执行 `reset --hard` 等），在 Codex 侧并不存在，导致不同运行时的质量标准并不一致。
 
-**今後**: `docs/hardening-parity.md` でポリシーマトリクスを定義し、Claude Code hooks と Codex CLI quality gate の両方で同じルールを適用。`validate-plugin.sh` / `validate-plugin-v3.sh` でクロスランタイムの検証を自動化。
+**现在**：在 `docs/hardening-parity.md` 中定义策略矩阵，并让 Claude Code hooks 与 Codex CLI quality gate 都使用同一套规则。`validate-plugin.sh` / `validate-plugin-v3.sh` 也补上了跨运行时自动验证。
 
-- Guardrails: `--no-verify` / `--no-gpg-sign`、保護ブランチ `git reset --hard`、`main`/`master` への直接 push 警告、保護ファイル編集警告
-- Codex parity: `codex exec` フローにランタイム契約を注入し、bypass フラグ・保護ファイル編集・シークレット混入をマージ前に検証
+- Guardrails: 覆盖 `--no-verify` / `--no-gpg-sign`、受保护分支上的 `git reset --hard`、直接向 `main`/`master` push 的警告，以及对受保护文件编辑的警告
+- Codex parity: 在 `codex exec` 流程里注入运行时契约，在合并前校验 bypass 标志、受保护文件编辑和敏感信息混入
 
-#### 2. Codex AGENTS.md ルール詳細追加
+#### 2. 为 Codex AGENTS.md 补充规则细节
 
-**今まで**: Codex 側の `AGENTS.md` に `.claude/rules/` の詳細が記載されておらず、CC アプデポリシーや v3 アーキテクチャへの参照が欠けていました。
+**之前**：Codex 侧的 `AGENTS.md` 没有写入 `.claude/rules/` 的详细内容，对 CC 更新策略和 v3 架构的引用也不完整。
 
-**今後**: `cc-update-policy.md`、`v3-architecture.md`、`versioning.md` の内容を Codex AGENTS.md に統合。Codex ユーザーもルール詳細を直接参照可能に。
+**现在**：把 `cc-update-policy.md`、`v3-architecture.md`、`versioning.md` 的内容整合进 Codex AGENTS.md，让 Codex 用户也能直接看到规则细节。
 
 ### Fixed
 
-- Marketplace インストール時に `scripts/hook-handlers/memory-*.sh` が欠損し、SessionStart / UserPromptSubmit / PostToolUse / Stop フックがエラーになる問題を修正
-- メモリライフサイクルフックを単一 `memory-bridge.sh` エントリポイントに統合し、個別ラッパーパスへの依存を解消
-- `sync-plugin-cache.sh` のソース検出で `CLAUDE_PLUGIN_ROOT` がプラグインルート自体を指す場合のパス解決を修正
-- メモリフック配線と Marketplace キャッシュ同期の回帰テストを追加
+- 修复了 Marketplace 安装时 `scripts/hook-handlers/memory-*.sh` 缺失，导致 SessionStart / UserPromptSubmit / PostToolUse / Stop hooks 报错的问题
+- 将内存生命周期 hooks 统一收敛到单一 `memory-bridge.sh` 入口，解除对各个包装脚本路径的依赖
+- 修复 `sync-plugin-cache.sh` 在 `CLAUDE_PLUGIN_ROOT` 直接指向插件根目录时的路径解析问题
+- 增加了内存 hook 接线和 Marketplace 缓存同步的回归测试
 
 ## [3.13.0] - 2026-03-25
 
-### テーマ: Codex ネイティブ対応 + レビュー品質強化 + メモリ永続化
+### 主题：Codex 原生支持 + 评审质量增强 + 记忆持久化
 
-**Codex CLI からも Harness のチーム実行（breezing）が使えるようになり、AI 残骸の自動検出でレビュー品質を向上。セッション間の記憶が harness-mem に永続化され、再開時に前回の文脈を自動復元。**
+**让 Harness 的团队执行（breezing）也能在 Codex CLI 中直接使用，并通过自动检测 AI 残留提升评审质量。同时把会话间记忆持久化到 harness-mem，使恢复会话时能自动找回上次上下文。**
 
 ---
 
-#### 1. Codex ネイティブ版スキル（skills-v3-codex/）
+#### 1. Codex 原生技能（`skills-v3-codex/`）
 
-**今まで**: Codex CLI で `/harness-work` や `/breezing` を使うと、Claude Code 固有の API（`Agent()`, `SendMessage()`）が擬似コードに含まれており、Codex の LLM が正しく解釈できませんでした。「Codex では読み替えてね」という注釈があるだけで、実行時にエラーになるリスクがありました。
+**之前**：在 Codex CLI 里使用 `/harness-work` 或 `/breezing` 时，提示里仍带着 Claude Code 专用 API（`Agent()`、`SendMessage()`）的伪代码，Codex 的 LLM 无法正确解释。所谓“在 Codex 里自行脑补转换”的方式，会让实际执行存在明显报错风险。
 
-**今後**: `skills-v3-codex/` に Codex ネイティブ版を新設。`spawn_agent` / `wait_agent` / `send_input` / `close_agent` の正しい API シグネチャで書き直し、`git worktree add` による Worker 分離、`codex exec -C/-o` による作業ディレクトリ指定と verdict 取得を実装。Codex 自身によるレビュー5ラウンドで APPROVE を取得済み。
+**现在**：新增 `skills-v3-codex/` 作为 Codex 原生版本。它使用正确的 `spawn_agent` / `wait_agent` / `send_input` / `close_agent` API 签名重写，并落地了 `git worktree add` 做 Worker 隔离、`codex exec -C/-o` 指定工作目录和获取 verdict。该方案已经通过 Codex 自己进行的 5 轮评审并拿到 APPROVE。
 
-ユーザースコープ（`~/.codex/skills/`）に展開することで、どのプロジェクトからでも利用可能です。
+部署到用户级目录（`~/.codex/skills/`）后，就可以在任意项目中直接使用。
 
 ```
 ~/.codex/skills/
@@ -259,287 +246,275 @@ paths:
 └── ...他5件     → skills-v3/        [shared]
 ```
 
-**Claude Code 版との主な差分**:
+**与 Claude Code 版的主要差异**：
 
-| 項目 | Claude Code | Codex ネイティブ |
+| 项目 | Claude Code | Codex 原生版 |
 |------|-------------|-----------------|
 | Worker spawn | `Agent(subagent_type="worker")` | `spawn_agent({message, fork_context})` |
-| 修正指示 | `SendMessage(to: agentId)` | `send_input({id, message})` |
-| Worktree 分離 | `isolation="worktree"` 自動 | `git worktree add` 手動 |
-| レビュー | Codex exec → Reviewer agent fallback | `codex exec -o <file>` のみ |
-| モード昇格 | タスク4件以上で自動 | `--breezing` 明示のみ |
+| 修复指令 | `SendMessage(to: agentId)` | `send_input({id, message})` |
+| Worktree 隔离 | `isolation="worktree"` 自动处理 | `git worktree add` 手动处理 |
+| 评审 | Codex exec → Reviewer agent 回退 | 仅 `codex exec -o <file>` |
+| 模式升级 | 任务数达到 4 个自动升级 | 只在显式指定 `--breezing` 时升级 |
 
-#### 2. AI Residuals レビューゲート（Phase 29.0）
+#### 2. AI Residuals 评审门（Phase 29.0）
 
-**今まで**: AI が生成した mockData, dummy, localhost, TODO などの残骸がレビューをすり抜け、「動くが出荷できない」状態のコードがマージされることがありました。
+**之前**：AI 生成的 mockData、dummy、localhost、TODO 之类残留有时会绕过评审，最后把“能跑但不能发布”的代码合进主线。
 
-**今後**: `harness-review` に 5つ目の観点「AI Residuals」を追加。`scripts/review-ai-residuals.sh` が差分を静的走査し、残骸を severity（minor/major）で分類します。テスト fixture も追加済み。
+**现在**：在 `harness-review` 中加入第 5 个评审视角“AI Residuals”。`scripts/review-ai-residuals.sh` 会对 diff 做静态扫描，并按严重级别（minor / major）分类这些残留；相关测试 fixture 也已经补上。
 
 ```bash
-# 検出対象の例
+# 检测目标示例
 mockData, dummyUser, localhost:3000, TODO:, FIXME,
 test.skip, describe.skip, hardcoded API keys
 ```
 
-#### 3. harness-mem セッション記憶の永続化（Phase 27.1.4-5）
+#### 3. harness-mem 会话记忆持久化（Phase 27.1.4-5）
 
-**今まで**: Claude のセッションを閉じると、そのセッションで学んだ文脈や決定事項が失われ、次のセッションでは一からやり直しでした。
+**之前**：一旦关闭 Claude 会话，该会话中学到的上下文和决策就会丢失，下一次只能从头再来。
 
-**今後**: Claude の SessionStart / UserPromptSubmit / Stop フックを harness-mem runtime に接続。セッション開始時に前回の記憶から「Continuity Briefing」を自動表示し、停止時に記憶を永続化します。
+**现在**：把 Claude 的 SessionStart / UserPromptSubmit / Stop hooks 接到了 harness-mem runtime。会话开始时会自动展示基于上次记忆生成的“Continuity Briefing”，会话结束时则把记忆持久化保存。
 
-- `scripts/lib/harness-mem-bridge.sh` で harness-mem API 呼び出しを抽象化
-- `session-init.sh` / `session-resume.sh` に continuity briefing 統合
-- memory lifecycle 回帰テスト（wiring, bridge, integration）を追加
+- 用 `scripts/lib/harness-mem-bridge.sh` 抽象 harness-mem API 调用
+- 在 `session-init.sh` / `session-resume.sh` 中整合 continuity briefing
+- 增加 memory lifecycle 回归测试（wiring、bridge、integration）
 
 ## [3.12.0] - 2026-03-21
 
-### テーマ: work/Breezing 一連フロー自動化
+### 主题：work / Breezing 全链路自动化
 
-**スキル発動からコミット・報告まで、人手を介さず一気通貫で完走する自動化フローを実現。Codex exec によるレビューループと閾値基準付き判定で、品質と収束性を両立。**
+**实现了从技能触发到提交与汇报都尽量不需要人工介入的一体化自动流程。借助 Codex exec 的评审循环与带阈值标准的 verdict 判定，兼顾了质量与收敛性。**
 
 ---
 
-#### 1. Plans.md 自動登録（Phase A）
+#### 1. Plans.md 自动登记（Phase A）
 
-**今まで**: Plans.md が存在しない場合、harness-work はエラーで停止していました。
-また、会話で伝えた要件が Plans.md に載っていなくても検出されず、手動で追記する必要がありました。
+**之前**：如果 `Plans.md` 不存在，harness-work 会直接报错停止。即使对话里已经讲清了需求，只要它没写进 `Plans.md`，系统也不会发现，必须靠手工补录。
 
-**今後**: Plans.md がなければ `harness-plan create --ci` を自動呼び出しして生成。
-会話からアクション動詞（「追加して」「修正して」等）を検出し、未記載タスクを v2 フォーマットで自動追記します。
+**现在**：如果 `Plans.md` 不存在，就会自动调用 `harness-plan create --ci` 生成。系统还会从对话中检测动作动词（如“新增”“修复”等），把尚未记录的任务按 v2 格式自动补进 Plans.md。
 
-#### 2. Codex exec レビューループ（Phase B）
+#### 2. Codex exec 评审循环（Phase B）
 
-**今まで**: Solo/Parallel モードにはレビューステージがなく、Worker のセルフレビューのみでした。
-Breezing モードでは Reviewer agent が独立レビューしましたが、修正ループは手動承認が必要でした。
+**之前**：Solo / Parallel 模式里没有真正的评审阶段，基本只有 Worker 的自检。Breezing 模式虽然有 Reviewer agent 独立评审，但修复循环仍然需要人工批准。
 
-**今後**: 全モード共通で実装完了後に自動レビューを実行します。
-Codex exec（優先）→ 内部 Reviewer agent（フォールバック）の 2 段構成。
-REQUEST_CHANGES 時は自動修正→再レビュー（最大 3 回）。
+**现在**：所有模式都会在实现完成后自动执行评审。结构上采用两段式：优先用 Codex exec，失败时回退到内部 Reviewer agent。遇到 `REQUEST_CHANGES` 时，会自动修复并重新评审，最多 3 轮。
 
-#### 3. レビュー閾値基準（Phase B 追加）
+#### 3. 评审阈值标准（Phase B 增补）
 
-**今まで**: 自由レビューのため、minor な改善提案でも REQUEST_CHANGES が返り、レビューループが収束しませんでした。
+**之前**：由于评审比较自由，哪怕只是 minor 级别的改进建议也可能返回 `REQUEST_CHANGES`，导致评审循环迟迟无法收敛。
 
-**今後**: レビュープロンプトに 4 段階の閾値基準（critical/major/minor/recommendation）を明示的に渡します。
-critical/major のみ REQUEST_CHANGES、minor/recommendation は APPROVE。
-スコープ外の指摘（外部ツールの制約等）も verdict に影響しない設計です。
+**现在**：会在评审 prompt 中显式传入 4 级阈值标准（critical / major / minor / recommendation）。只有 critical / major 才能触发 `REQUEST_CHANGES`，minor / recommendation 一律视为 `APPROVE`。作用域之外的意见（如外部工具限制）也不会影响 verdict。
 
-#### 4. リッチ完了報告（Phase C）
+#### 4. 增强版完成汇报（Phase C）
 
-**今まで**: タスク完了後の報告は簡素なテキスト（Progress: Task N/M 完了）のみでした。
+**之前**：任务完成后的汇报只有很简短的文本，例如 `Progress: Task N/M 完了`。
 
-**今後**: コミット後に視覚的サマリを自動出力します。
-「何をしたか」「何が変わるか（Before/After）」「変更ファイル」「残りの課題（Plans.md 連動）」をボックス形式で表示。
-Breezing モードでは全タスク完了後にまとめ報告。
+**现在**：提交后会自动输出一份视觉化摘要，用盒状结构展示“做了什么”“发生了什么变化（Before / After）”“变更文件”“剩余任务（联动 Plans.md）”。在 Breezing 模式中，还会在所有任务完成后给出统一汇总。
 
-#### 5. codex exec フラグ統一
+#### 5. 统一 codex exec 标志
 
-**今まで**: 全スキル・スクリプトが旧フラグ `-a never`（codex-cli 0.115.0 で廃止）を使用しており、codex exec が即エラー終了していました。
+**之前**：所有技能和脚本都还在使用旧标志 `-a never`（已在 codex-cli 0.115.0 废弃），导致 `codex exec` 一执行就直接报错退出。
 
-**今後**: 全箇所を `--full-auto` に統一。`$TIMEOUT` 展開も `${TIMEOUT:+$TIMEOUT N}` の安全パターンに修正。
-レビュー用 codex exec は `--sandbox read-only` で write 権限なし。
+**现在**：全部统一改为 `--full-auto`。同时把 `$TIMEOUT` 展开也修成 `${TIMEOUT:+$TIMEOUT N}` 的安全写法。用于评审的 `codex exec` 还会强制使用 `--sandbox read-only`，不给写权限。
 
-#### 6. platform copy 完全同期
+#### 6. platform copy 完全同步
 
-**今まで**: primary の `skills/` と platform copy（`codex/.codex/skills/`, `opencode/skills/`, `skills-v3/`）が手動同期のため乖離していました。
+**之前**：主 `skills/` 与 platform copy（`codex/.codex/skills/`、`opencode/skills/`、`skills-v3/`）依赖手工同步，因此很容易发生漂移。
 
-**今後**: 今回の変更で全 platform copy を primary と完全同期。
-`harness-review` の BASE_REF 対応、`breezing` の Review Policy も全 copy に反映済み。
+**现在**：本次改动已经让所有 platform copy 与主版本完全同步。`harness-review` 的 `BASE_REF` 支持、`breezing` 的 Review Policy 等也都同步到了所有副本里。
 
-#### 7. Breezing レビューループ実装（Phase F）
+#### 7. 实现 Breezing 评审循环（Phase F）
 
-**今まで**: Breezing モードでは Worker が main に直接コミットしてから Reviewer がレビューしていました。
-REQUEST_CHANGES が出ても既にコミット済みで、修正ループが構造的に成立しませんでした。
+**之前**：在 Breezing 模式中，Worker 会先直接往 `main` 提交，然后 Reviewer 再评审。这样一来，即使出现 `REQUEST_CHANGES`，代码也已经提交，修复循环从结构上就不成立。
 
-**今後**: Worker は worktree 内でコミットし、Lead がレビュー後に main へ cherry-pick する方式に変更。
-- Worker: `mode: breezing` で worktree 内 commit → Lead に `{commit, worktreePath}` を返す
-- Lead: Codex exec / Reviewer agent でレビュー → APPROVE なら `git cherry-pick`
-- REQUEST_CHANGES: Lead が SendMessage で Worker に修正指示 → Worker が amend → 再レビュー（最大 3 回）
-- Phase C: Lead が `git log` + Plans.md から Breezing まとめ報告を生成
+**现在**：改成 Worker 只在自己的 worktree 里提交，Lead 在评审通过后再把结果 cherry-pick 到 `main`。
+- Worker: 在 `mode: breezing` 下于 worktree 内提交 commit，并向 Lead 返回 `{commit, worktreePath}`
+- Lead: 使用 Codex exec / Reviewer agent 进行评审，若为 APPROVE 则执行 `git cherry-pick`
+- REQUEST_CHANGES: Lead 用 SendMessage 向 Worker 下发修复指令 → Worker 执行 amend → 再评审（最多 3 次）
+- Phase C: Lead 基于 `git log` + Plans.md 生成 Breezing 汇总报告
 
-Worker の出力 JSON に `worktreePath` / `summary` フィールドを追加。
-Plans.md 更新は Lead が一元管理（Worker は breezing 時に Plans.md を編集しない）。
+Worker 的输出 JSON 里新增了 `worktreePath` / `summary` 字段。
+Plans.md 的更新也统一由 Lead 管理（Worker 在 breezing 模式下不再直接编辑 Plans.md）。
 
 ## [3.11.0] - 2026-03-20
 
-### テーマ: Claude Code v2.1.77〜v2.1.79 統合 + 「書いただけ禁止」品質革命
+### 主题：Claude Code v2.1.77〜v2.1.79 集成 + “禁止只写不做”的质量升级
 
-**CC 最新版を統合し、セルフレビューで判明した「書いただけ問題」を構造的に解決。StopFailure ログ記録・通知の仕組みを追加し、Effort 動的注入・Sandbox 自動設定の設計方針を SKILL.md・エージェント定義に追加。**
+**整合 CC 最新版本，并从结构上解决在自评中暴露出的“只写进文档、却没有真正落地”的问题。同时补上 StopFailure 日志与通知机制，并把 Effort 动态注入、Sandbox 自动配置的设计原则写进 SKILL.md 和 agent 定义。**
 
 ---
 
-#### 1. Claude Code v2.1.77〜v2.1.79 統合
+#### 1. Claude Code v2.1.77〜v2.1.79 集成
 
-21 件の新機能・修正を Feature Table に追加し、Harness での活用方法を文書化。
+把 21 项新功能与修复补进 Feature Table，并写清它们在 Harness 中的使用方式。
 
-##### 1-1. `StopFailure` フックイベント対応
+##### 1-1. 支持 `StopFailure` hook 事件
 
-**CC のアプデ**: v2.1.78 で API エラー（レート制限 429、認証失敗 401 等）によるセッション停止失敗を捕捉する `StopFailure` イベントが追加された。
+**CC 更新**：v2.1.78 新增 `StopFailure` 事件，用于捕捉因 API 错误（如限流 429、认证失败 401 等）导致的会话停止失败。
 
-**Harness での活用**: `stop-failure.sh` ハンドラーを新設し、エラー情報をログに記録（`${CLAUDE_PLUGIN_DATA}` 設定時はプロジェクト別スコープ、未設定時は `.claude/state/stop-failures.jsonl`）。Breezing Worker のレート制限による停止失敗の事後分析に活用可能。
+**Harness 中的利用方式**：新增 `stop-failure.sh` handler，把错误信息写入日志（设置了 `${CLAUDE_PLUGIN_DATA}` 时使用项目级作用域，否则写入 `.claude/state/stop-failures.jsonl`）。可用于事后分析 Breezing Worker 因限流导致的停止失败。
 
-##### 1-2. PreToolUse `allow` / `deny` 優先順位の明文化
+##### 1-2. 明确 PreToolUse `allow` / `deny` 的优先级
 
-**CC のアプデ**: v2.1.77 で PreToolUse フックが `allow` を返しても settings.json の `deny` ルールが優先されるセキュリティ修正が入った。
+**CC 更新**：v2.1.77 引入了一项安全修复，即使 PreToolUse hook 返回 `allow`，`settings.json` 中的 `deny` 规则仍然优先生效。
 
-**Harness での活用**: hooks-editing.md にバージョン注記を追加し、guardrail 設計時の優先順位を明文化。`deny: ["mcp__*"]` パターンが推奨に。
+**Harness 中的利用方式**：在 `hooks-editing.md` 中补上版本注记，并明确了设计 guardrail 时的优先级原则，使 `deny: ["mcp__*"]` 这类模式成为推荐写法。
 
-##### 1-3. Feature Table v2.1.77〜v2.1.79 追加（21 項目）
+##### 1-3. 为 Feature Table 补充 v2.1.77〜v2.1.79（21 项）
 
-**CC のアプデ**: Output token 64k/128k 拡大、`allowRead` sandbox、Agent `resume` 廃止 → `SendMessage`、`/branch` リネーム、`${CLAUDE_PLUGIN_DATA}` 変数、Agent `effort` frontmatter 等。
+**CC 更新**：包括 Output token 扩展到 64k/128k、`allowRead` sandbox、废弃 Agent `resume` 并迁移到 `SendMessage`、`/branch` 重命名、`${CLAUDE_PLUGIN_DATA}` 变量、Agent `effort` frontmatter 等。
 
-**Harness での活用**: CLAUDE.md Feature Table と docs/CLAUDE-feature-table.md の両方に全項目を追加。各機能の Harness での活用方法・影響を詳細記載。
+**Harness 中的利用方式**：已将全部条目补进 `CLAUDE.md` 的 Feature Table 和 `docs/CLAUDE-feature-table.md`，并详细说明每项能力在 Harness 中的用法与影响。
 
 ### Changed
 
-- session-control スキルの description を `/fork` → `/branch` に更新（v2.1.77 リネーム対応）
-- hooks-editing.md のイベント型一覧に `StopFailure`, `ConfigChange` を追加
-- hooks-editing.md に v2.1.77+ PreToolUse 優先順位と v2.1.78+ StopFailure の注記を追加
-- core/src/types.ts の `SignalType` に `stop_failure` を追加
-- `.claude-plugin/settings.json` に `mcp__codex__*` の deny ルールを追加（v2.1.78 推奨パターン）
-- `codex-cli-only.md` に settings.json deny パターンの推奨セクションを追加
-- `stop-failure.sh`, `notification-handler.sh` のステート保存パスを `${CLAUDE_PLUGIN_DATA}` 対応（フォールバック付き）
-- Worker/Reviewer エージェント定義に `effort: medium` フィールドを追加（v2.1.78 公式対応）
-- `harness-setup/SKILL.md` に環境変数リファレンス（`CLAUDE_PLUGIN_DATA`, `ANTHROPIC_CUSTOM_MODEL_OPTION` 等）を追加
+- 将 session-control 技能的 description 从 `/fork` 更新为 `/branch`（对应 v2.1.77 重命名）
+- 在 hooks-editing.md 的事件类型列表中新增 `StopFailure`、`ConfigChange`
+- 在 hooks-editing.md 中补充 v2.1.77+ 的 PreToolUse 优先级说明，以及 v2.1.78+ 的 StopFailure 注记
+- 在 `core/src/types.ts` 的 `SignalType` 中新增 `stop_failure`
+- 在 `.claude-plugin/settings.json` 中新增 `mcp__codex__*` 的 deny 规则（v2.1.78 推荐模式）
+- 在 `codex-cli-only.md` 中增加 settings.json deny 模式的推荐章节
+- 让 `stop-failure.sh`、`notification-handler.sh` 的状态保存路径支持 `${CLAUDE_PLUGIN_DATA}`（并带回退）
+- 在 Worker / Reviewer agent 定义中增加 `effort: medium` 字段（对应 v2.1.78 官方支持）
+- 在 `harness-setup/SKILL.md` 中新增环境变量参考（如 `CLAUDE_PLUGIN_DATA`、`ANTHROPIC_CUSTOM_MODEL_OPTION`）
 
 ### Added
 
-#### Phase 28.0: 「書いただけ禁止」ガードレールスキル
+#### Phase 28.0: “禁止只写不做” guardrail 技能
 
-**今まで**: CC のアプデがあると Feature Table に転記するだけで「Harness の付加価値」にならないことがあった。3エージェント並列レビューで21項目中14項目が「書いただけ」と判明。
+**之前**：每次 CC 更新后，经常只是把内容抄到 Feature Table 里，却没有真正变成“Harness 的附加价值”。在一次 3 agent 并行评审中，21 个条目里有 14 个被判定为“只写了，没真正落地”。
 
-**今後**: `skills/cc-update-review/`（非配布・内部専用スキル）が CC アプデ統合時に全 Feature Table 項目を A/B/C に自動分類。カテゴリ B（書いただけ）が検出されると、実装案の提示を強制する。`.claude/rules/cc-update-policy.md` でルール化。
+**现在**：`skills/cc-update-review/`（非分发、仅内部使用技能）会在整合 CC 更新时，自动把全部 Feature Table 条目分为 A/B/C 三类。一旦检测到 B 类（只写不做），就会强制要求给出实施方案。这套规则已写入 `.claude/rules/cc-update-policy.md`。
 
-#### Phase 28.1: StopFailure 自動復旧の設計追加
+#### Phase 28.1: 增加 StopFailure 自动恢复设计
 
-**今まで**: Breezing で Worker がレート制限（429）で死ぬと、ログに記録されるだけ。Lead も人間も気づかず、Worker が静かに消えていた。
+**之前**：在 Breezing 中，如果 Worker 因 429 限流挂掉，通常只会留下一条日志。Lead 和人类都很可能没意识到，结果是 Worker 悄悄消失。
 
-**今後**: `breezing/SKILL.md` に StopFailure 自動復旧フローの設計を追加。429 → 指数バックオフ（30s/60s/120s）+ `SendMessage` で Worker 自動再開。401 → ユーザー通知。500 → Plans.md にブロッカー記録。`stop-failure.sh` が 429 検出時に `systemMessage` で Lead に通知する仕組みを実装済み。
+**现在**：在 `breezing/SKILL.md` 中加入了 StopFailure 自动恢复流程设计。429 → 指数退避（30s / 60s / 120s）+ 使用 `SendMessage` 自动恢复 Worker；401 → 通知用户；500 → 在 Plans.md 中记录 blocker。`stop-failure.sh` 也已经实现了在检测到 429 时，通过 `systemMessage` 通知 Lead。
 
-#### Phase 28.2: Effort 動的注入の設計追加
+#### Phase 28.2: 增加 Effort 动态注入设计
 
-**今まで**: Worker/Reviewer の `effort: medium` は固定値。harness-work のスコアリング（≥3 で ultrathink）と Agent frontmatter の `effort` フィールドが接続されていなかった。
+**之前**：Worker / Reviewer 的 `effort: medium` 是固定值，harness-work 的评分逻辑（≥3 自动触发 ultrathink）与 Agent frontmatter 里的 `effort` 字段并没有真正连起来。
 
-**今後**: `harness-work/SKILL.md` にスコアリング → effort 注入のフロー設計を追記。`agents-v3/worker.md` に動的 effort 受け取りと事後記録の手順を追加。Worker はタスク完了時に `effort_applied`, `effort_sufficient`, `turns_used` を agent memory に記録し、次回のスコアリング精度向上に活用する方針。
+**现在**：在 `harness-work/SKILL.md` 中补充了“评分 → 注入 effort”的流程设计；在 `agents-v3/worker.md` 中补充了接收动态 effort 与事后记录的步骤。Worker 会在任务结束时把 `effort_applied`、`effort_sufficient`、`turns_used` 记录进 agent memory，用来提升后续评分精度。
 
-#### Phase 28.3: ログ可視化 + Sandbox テンプレート追加
+#### Phase 28.3: 增加日志可视化 + Sandbox 模板
 
-**今まで**: `stop-failures.jsonl` にログが溜まるが見る手段がない。Reviewer の sandbox 設定がなく、`.env.example` すら読めない環境もあった。
+**之前**：`stop-failures.jsonl` 里虽然在持续积累日志，但几乎没有查看手段；Reviewer 也缺乏明确的 sandbox 配置，甚至存在连 `.env.example` 都无法读取的环境。
 
-**今後**: `scripts/show-failures.sh` でエラーコード別・時間帯別のサマリーを表示可能に（実装済み）。`.claude-plugin/settings.json` に `sandbox.allowRead` テンプレートを追加済み（`.env.example`, `docs/**` 等）。`harness-setup init` でプロジェクト種別に応じた sandbox 自動生成の手順を SKILL.md に追記。
+**现在**：已经实现 `scripts/show-failures.sh`，可按错误码和时间段输出汇总；同时也在 `.claude-plugin/settings.json` 中加入了 `sandbox.allowRead` 模板（例如 `.env.example`、`docs/**` 等）。此外，`harness-setup init` 也在 SKILL.md 中补上了按项目类型自动生成 sandbox 配置的步骤。
 
 ---
 
-- `scripts/hook-handlers/stop-failure.sh` — StopFailure フックハンドラー（429 時の systemMessage 通知付き）
-- `skills/cc-update-review/SKILL.md` — CC アプデ統合の品質ガードレールスキル（非配布）
-- `.claude/rules/cc-update-policy.md` — Feature Table 追加時の品質ポリシー
-- hooks.json (両ファイル) に `StopFailure` イベント定義
-- `tests/validate-plugin.sh` に `claude plugin validate` ステップ（v2.1.77+ 利用可能時のみ実行）
-- `.claude-plugin/settings.json` に `sandbox.allowRead` テンプレート
+- `scripts/hook-handlers/stop-failure.sh` — StopFailure hook handler（包含 429 时的 `systemMessage` 通知）
+- `skills/cc-update-review/SKILL.md` — 用于 CC 更新整合的质量 guardrail 技能（非分发）
+- `.claude/rules/cc-update-policy.md` — 为 Feature Table 新增条目设定质量策略
+- 在 hooks.json（两个文件）中补上 `StopFailure` 事件定义
+- 在 `tests/validate-plugin.sh` 中增加 `claude plugin validate` 步骤（仅在 v2.1.77+ 可用时执行）
+- 在 `.claude-plugin/settings.json` 中增加 `sandbox.allowRead` 模板
 
 ## [3.10.6] - 2026-03-19
 
-### テーマ: プラグイン利用者向け品質改善
+### 主题：面向插件用户的质量改进
 
-**`claude plugin install` 後に発生する致命的エラーと UX 問題を修正。Issue #64, #65 対応。**
+**修复 `claude plugin install` 之后会遇到的致命错误与 UX 问题，对应 Issue #64、#65。**
 
 ---
 
 ### Fixed
 
-#### 0-1. プラグインインストール後にフックが MODULE_NOT_FOUND で全滅する問題を修正（Issue #64）
+#### 0-1. 修复插件安装后 hooks 因 `MODULE_NOT_FOUND` 全部失效的问题（Issue #64）
 
-**今まで**: `core/dist/` が `.gitignore` で除外されていたため、`claude plugin install` した環境にコンパイル済み JavaScript が存在せず、全フック（PreToolUse / PostToolUse / PermissionRequest）が `MODULE_NOT_FOUND` で即座に失敗していた。ガードレールエンジン（R01-R09）が完全に無効化される致命的な問題。
+**之前**：由于 `core/dist/` 被 `.gitignore` 排除了，用户执行 `claude plugin install` 后的环境里根本没有编译好的 JavaScript，导致所有 hooks（PreToolUse / PostToolUse / PermissionRequest）都会因 `MODULE_NOT_FOUND` 立即失败。结果就是 guardrail engine（R01-R09）被彻底禁用，这是一个致命问题。
 
-**今後**: `.gitignore` から `/core/dist/` の除外を解除し、ビルド済み JS をリポジトリに含めるように変更。プラグインインストール後すぐにフックが動作する。
+**现在**：已取消 `.gitignore` 对 `/core/dist/` 的排除，并把构建产物 JS 一并提交进仓库。这样一来，插件安装完成后 hooks 就能立即正常工作。
 
-#### 0-2. PostToolUse HTTP hook がデフォルトでエラーを出す問題を修正（Issue #65）
+#### 0-2. 修复 PostToolUse HTTP hook 默认报错的问题（Issue #65）
 
-**今まで**: `hooks.json` に `localhost:9090` 宛のメトリクス HTTP hook がデフォルトで有効になっていた。メトリクスサーバーを立てていないユーザーは `Write`/`Edit`/`Bash`/`Task` のたびに connection refused エラーが発生し、最大5秒の遅延も生じていた。CHANGELOG では「テンプレート」と説明されていたが、実際にはアクティブだった。
+**之前**：`hooks.json` 默认启用了一个发往 `localhost:9090` 的 metrics HTTP hook。对于没有启动 metrics 服务器的用户来说，每次执行 `Write` / `Edit` / `Bash` / `Task` 都会看到 connection refused 错误，甚至还会额外引入最多 5 秒延迟。虽然 CHANGELOG 里把它写成“模板”，但实际上它是默认启用的。
 
-**今後**: HTTP hook エントリを `hooks.json` から削除し、`docs/examples/hooks-metrics-http.json` にテンプレートとして移動。デフォルト状態ではエラーが出ない。メトリクス連携を使いたいユーザーはテンプレートを参照して自分の hooks.json に追加する運用に変更。
+**现在**：已把 HTTP hook 条目从 `hooks.json` 中移除，并改放到 `docs/examples/hooks-metrics-http.json` 作为模板。默认状态下不会再报错；需要 metrics 联动的用户可以自行参考模板加入到自己的 `hooks.json`。
 
-#### 0-3. 壊れたシンボリックリンク `codex-review` を削除
+#### 0-3. 删除损坏的 `codex-review` 符号链接
 
-**今まで**: `skills-v3/extensions/codex-review` が `../../skills/codex-review` を指していたが、リンク先の `skills/codex-review/` ディレクトリが存在せず、broken symlink になっていた。
+**之前**：`skills-v3/extensions/codex-review` 指向 `../../skills/codex-review`，但目标目录 `skills/codex-review/` 并不存在，因此它实际上是一个 broken symlink。
 
-**今後**: 壊れたシンボリックリンクを削除。`codex-review` 機能が実装された段階で改めて追加する。
+**现在**：已删除这个损坏的符号链接。等 `codex-review` 功能真正实现后，再重新加回去。
 
-#### 0-4. `plugin.json` と `marketplace.json` のライセンス不整合を修正
+#### 0-4. 修复 `plugin.json` 与 `marketplace.json` 的许可证不一致问题
 
-**今まで**: `plugin.json` では `"license": "MIT"` だが、`marketplace.json` では `"license": "Proprietary"` と矛盾していた。
+**之前**：`plugin.json` 里写的是 `"license": "MIT"`，而 `marketplace.json` 却写成了 `"license": "Proprietary"`，两者相互矛盾。
 
-**今後**: `marketplace.json` のライセンスを `"MIT"` に統一。
+**现在**：已把 `marketplace.json` 的许可证统一为 `"MIT"`。
 
 ### Changed
 
-#### 1. エージェント `disallowedTools` を公式名称に統一
+#### 1. 将 agent 的 `disallowedTools` 统一为官方命名
 
-**今まで**: Worker / Reviewer / Scaffolder の `disallowedTools` に旧名称 `[Task]` を使用していた。CC v2.1.63 で Task ツールは Agent にリネーム済みで、`Task` はエイリアスとして動作するものの、公式ドキュメントは一貫して `Agent` を使用している。
+**之前**：Worker / Reviewer / Scaffolder 的 `disallowedTools` 里仍在使用旧名称 `[Task]`。虽然 CC v2.1.63 之后 Task 工具已经重命名为 Agent，`Task` 仍可作为别名工作，但官方文档已经全面统一使用 `Agent`。
 
-**今後**: 全エージェント定義の `disallowedTools` を `[Agent]` に更新。公式ドキュメントとの一貫性を確保し、将来のエイリアス廃止に備える。
+**现在**：已把所有 agent 定义中的 `disallowedTools` 更新为 `[Agent]`，从而与官方文档保持一致，也为未来可能移除别名做好准备。
 
 ### Added
 
-#### 2. Notification ハンドラーに `elicitation_dialog` 対応を追加
+#### 2. 为 Notification handler 增加 `elicitation_dialog` 支持
 
-**今まで**: CC v2.1.76 で追加された MCP Elicitation の通知タイプ `elicitation_dialog` が Notification ハンドラーで個別検出されていなかった。`Elicitation` フックで自動スキップは実装済みだが、Notification 側のログ検出が不足していた。
+**之前**：CC v2.1.76 新增的 MCP Elicitation 通知类型 `elicitation_dialog`，在 Notification handler 中并没有被单独识别。虽然 `Elicitation` hook 的自动跳过已经实现，但 Notification 侧的日志捕获还不完整。
 
-**今後**: `notification-handler.sh` に `elicitation_dialog` の検出を追加。Breezing のバックグラウンド Worker で MCP Elicitation が発生した場合、`permission_prompt` と同様にログ記録される。事後分析での Elicitation 発生状況の追跡が可能になった。
+**现在**：`notification-handler.sh` 已增加对 `elicitation_dialog` 的检测。这样一来，如果 Breezing 的后台 Worker 遇到 MCP Elicitation，就会像 `permission_prompt` 一样被记入日志，便于事后分析 Elicitation 的发生情况。
 
-#### 3. `harness-ops` Output Style をプラグインコンポーネントとして追加
+#### 3. 把 `harness-ops` Output Style 作为插件组件加入
 
-**今まで**: Feature Table で `harness-ops` 出力スタイルに言及していたが、実際のスタイルファイルが存在しなかった。また plugin.json に `outputStyles` フィールドが未設定で、プラグイン経由での配布ができなかった。
+**之前**：Feature Table 提到过 `harness-ops` 输出风格，但仓库里实际上并没有对应样式文件。同时 `plugin.json` 也没有配置 `outputStyles` 字段，因此根本无法随插件一起分发。
 
-**今後**: `output-styles/harness-ops.md` を作成し、Plan/Work/Review フェーズに応じた構造化出力スタイルを定義。plugin.json に `outputStyles: "./output-styles/"` を追加し、プラグインインストール時に自動配布される。ユーザーは `/config` → Output style から `Harness Ops` を選択可能。
+**现在**：新增 `output-styles/harness-ops.md`，定义了适用于 Plan / Work / Review 各阶段的结构化输出风格。同时在 `plugin.json` 中加入 `outputStyles: "./output-styles/"`，让它能随插件自动分发。用户可通过 `/config` → Output style 选择 `Harness Ops`。
 
 ## [3.10.5] - 2026-03-15
 
-### テーマ: set-locale.sh の skills-v3 対応
+### 主题：让 `set-locale.sh` 支持 `skills-v3`
 
-**`set-locale.sh` が `skills-v3/` ディレクトリを処理対象外としていた不具合を修正。**
+**修复 `set-locale.sh` 漏掉 `skills-v3/` 目录这一问题。**
 
 ---
 
 ### Fixed
 
-#### 1. `set-locale.sh` が `skills-v3/` を処理しない問題
+#### 1. 修复 `set-locale.sh` 不处理 `skills-v3/` 的问题
 
-**今まで**: `scripts/i18n/set-locale.sh ja` を実行しても、`skills-v3/` ディレクトリ内の SKILL.md は `description` フィールドが英語のまま残っていた。`skills/`、`codex/.codex/skills/`、`opencode/skills/` は処理されるが、v3 アーキテクチャで導入された `skills-v3/` が処理対象リストから漏れていた。
+**之前**：即使执行 `scripts/i18n/set-locale.sh ja`，`skills-v3/` 目录中的 `SKILL.md` 依然会把 `description` 保持在英文。`skills/`、`codex/.codex/skills/`、`opencode/skills/` 都会被处理，唯独 v3 架构下新增的 `skills-v3/` 被漏掉了。
 
-**今後**: `process_skill_dir` の呼び出しに `skills-v3/` を追加。4 ディレクトリすべてが一括で切り替わるようになった。
+**现在**：在 `process_skill_dir` 的调用中加入了 `skills-v3/`，这样 4 个目录都可以一次性一起切换。
 
 ### Changed
 
-- `.gitignore`: `.superset/`、`skills/x-announce/` を追跡対象外に追加
+- `.gitignore`：将 `.superset/`、`skills/x-announce/` 加入忽略列表
 
 ## [3.10.4] - 2026-03-15
 
-### テーマ: エージェント安全制限と Notification フック実装
+### 主题：agent 安全限制与 Notification hook 实装
 
-**エージェントの暴走を防止する `maxTurns` 安全弁を全サブエージェントに導入し、ドキュメントのみだった Notification フックの実装を完了。**
+**为所有子 agent 引入 `maxTurns` 安全阀，防止失控；同时也把原本只停留在文档中的 Notification hook 真正实现出来。**
 
 ---
 
 ### Added
 
-#### 1. エージェント暴走防止の `maxTurns` 安全制限
+#### 1. 通过 `maxTurns` 防止 agent 失控
 
-**今まで**: Worker / Reviewer / Scaffolder の 3 エージェントにターン上限が設定されていなかった。エージェントが無限ループや過剰な探索に陥った場合、コンテキスト窓を使い切るまで停止せず、トークンコストが制御不能になる恐れがあった。
+**之前**：Worker / Reviewer / Scaffolder 这 3 个 agent 都没有设置轮次上限。一旦进入无限循环或过度探索，就可能一直跑到上下文耗尽，导致 token 成本失控。
 
-**今後**: CC 公式ドキュメントで推奨されている `maxTurns` フィールドを全エージェントの frontmatter に追加。Worker: 100（複雑な実装タスク向け）、Reviewer: 50（Read-only 分析に特化）、Scaffolder: 75（中間的な複雑度）。上限到達時は Lead が途中結果を回収して判断できる。`bypassPermissions` と組み合わせることで、暴走時の安全弁として機能する。
+**现在**：已按照 CC 官方文档建议，为所有 agent 的 frontmatter 增加 `maxTurns`。其中 Worker 为 100（适合复杂实现任务）、Reviewer 为 50（只读分析）、Scaffolder 为 75（中等复杂度）。达到上限时，Lead 仍可回收中间结果继续判断；配合 `bypassPermissions` 时，这也能作为失控时的安全阀。
 
-#### 2. `Notification` フックハンドラの実装
+#### 2. 实现 `Notification` hook handler
 
-**今まで**: hooks-editing.md と Feature Table に `Notification` イベントが記載されていたが、hooks.json にハンドラが登録されていなかった。26 フックイベント中、唯一の「ドキュメントあり・実装なし」の乖離状態だった。
+**之前**：虽然 `hooks-editing.md` 和 Feature Table 都写了 `Notification` 事件，但 `hooks.json` 中根本没有注册 handler。在 26 个 hook 事件里，它是唯一一个“文档有、实现没有”的失配项。
 
-**今後**: `notification-handler.sh` を新規作成し、hooks.json の両ファイル（source + distribution）に登録。`permission_prompt` / `idle_prompt` / `auth_success` 等の通知イベントを `.claude/state/notification-events.jsonl` にログ記録。特に Breezing のバックグラウンド Worker で発生した permission_prompt の事後分析が可能に。
+**现在**：新增 `notification-handler.sh`，并把它注册到 hooks.json 的两个文件（source + distribution）中。它会把 `permission_prompt` / `idle_prompt` / `auth_success` 等通知事件写入 `.claude/state/notification-events.jsonl`。尤其是对 Breezing 后台 Worker 触发的 `permission_prompt`，现在终于可以做事后分析。
 
-#### 3. `/context` コマンドを Feature Table に追加
+#### 3. 将 `/context` 命令补进 Feature Table
 
-**今まで**: CC v2.1.74 で追加された `/context` コマンド（コンテキスト消費の可視化と最適化提案）が Feature Table に未記載だった。
+**之前**：CC v2.1.74 新增的 `/context` 命令（用于可视化上下文消耗并给出优化建议）并没有出现在 Feature Table 中。
 
-**今後**: CLAUDE.md の概要テーブルと docs/CLAUDE-feature-table.md の詳細セクションに追加。長時間 Breezing セッションでのコンパクション頻発の原因特定に有用。
+**现在**：它已经被补进 `CLAUDE.md` 的概要表和 `docs/CLAUDE-feature-table.md` 的详细章节，对于定位长时间 Breezing 会话中频繁 compaction 的原因很有帮助。
 
 ## [3.10.3] - 2026-03-14
 
@@ -583,180 +558,180 @@ Plans.md 更新は Lead が一元管理（Worker は breezing 時に Plans.md �
 
 #### 5. Claude Code 2.1.76 統合
 
-Claude Code 2.1.76 の新機能を Harness に統合。Feature Table のバージョン表記を `2.1.74+` → `2.1.76+` に更新。
+将 Claude Code 2.1.76 的新能力整合进 Harness，并把 Feature Table 的版本标记从 `2.1.74+` 更新到 `2.1.76+`。
 
-##### 5-1. MCP Elicitation への自動対応
+##### 5-1. 自动处理 MCP Elicitation
 
-**CC のアプデ**: MCP サーバー（GitHub, Slack 等の外部ツール接続）が、タスク実行中にユーザーへ「質問」できるようになった（Elicitation）。例えば「どのリポジトリに push しますか？」のようなフォーム入力を求められる。あわせて `Elicitation`（質問前）と `ElicitationResult`（回答後）の 2 つのフックイベントが追加された。
+**CC 更新**：MCP 服务器（如 GitHub、Slack 等外部工具连接）现在可以在任务执行过程中向用户“提问”（Elicitation）。例如让用户填写“你要 push 到哪个仓库？”之类的表单。同时还新增了两个 hook 事件：`Elicitation`（提问前）与 `ElicitationResult`（回答后）。
 
-**Harness での活用**: Breezing の Worker はバックグラウンド実行のため、MCP からの質問フォームに応答できない。放置すると Worker がフリーズする。そこで `elicitation-handler.sh` を新規作成し、Breezing セッション中は elicitation を自動スキップ、通常セッションではそのまま通過してユーザーが回答する仕組みを実装。`elicitation-result.sh` で結果をログ記録。
+**Harness 中的利用方式**：由于 Breezing 的 Worker 在后台执行，无法响应 MCP 弹出的提问表单；如果放着不管，Worker 就会卡死。为此新增了 `elicitation-handler.sh`，使 Breezing 会话中自动跳过 elicitation，而普通会话则照常放行给用户回答；`elicitation-result.sh` 负责记录结果日志。
 
-##### 5-2. PostCompact によるコンテキスト再注入
+##### 5-2. 利用 PostCompact 重新注入上下文
 
-**CC のアプデ**: コンテキスト圧縮（コンパクション）の**完了後**に発火する `PostCompact` フックが追加された。既存の `PreCompact`（圧縮前）と対になる。
+**CC 更新**：新增了会在上下文压缩（compaction）**完成之后**触发的 `PostCompact` hook，它与已有的 `PreCompact`（压缩前）成对出现。
 
-**Harness での活用**: 長時間セッションで圧縮が起きると「今どのタスクをやっているか」が薄まる問題があった。`post-compact.sh` を新規作成し、圧縮後に Plans.md の WIP/TODO タスク状態を自動で再注入。PreCompact（状態保存）→ PostCompact（状態復元）の対称構造で、作業文脈の継続性を確保。
+**Harness 中的利用方式**：长会话发生压缩后，“当前到底在做哪个任务”这件事很容易变模糊。为此新增了 `post-compact.sh`，在压缩后自动重新注入 Plans.md 中的 WIP / TODO 任务状态。通过 PreCompact（保存状态）→ PostCompact（恢复状态）的对称结构，保持工作上下文连续。
 
-##### 5-3. Worktree の高速化と安定化
+##### 5-3. 提升 Worktree 的速度与稳定性
 
-**CC のアプデ**: 3 つの改善が入った。(1) `worktree.sparsePaths` 設定で巨大リポジトリの worktree 作成時に必要ディレクトリだけをチェックアウト、(2) git refs 直接読取による `--worktree` 起動高速化、(3) 中断された並列実行で残った stale worktree の自動クリーンアップ。
+**CC 更新**：带来了 3 项改进。其一是用 `worktree.sparsePaths` 让大型仓库在创建 worktree 时只 checkout 必要目录；其二是通过直接读取 git refs 提升 `--worktree` 启动速度；其三是自动清理中断并行执行后遗留的 stale worktree。
 
-**Harness での活用**: Breezing で複数 Worker を同時起動する際の起動時間が短縮。stale worktree の手動削除も不要に。breezing/SKILL.md と harness-work/SKILL.md にそれぞれ活用ガイドを追記。
+**Harness 中的利用方式**：这会缩短 Breezing 同时拉起多个 Worker 时的启动耗时，也不再需要手动删除 stale worktree。对应的使用说明已经补充到 `breezing/SKILL.md` 和 `harness-work/SKILL.md` 中。
 
-##### 5-4. セッション命名と Effort 動的制御
+##### 5-4. 会话命名与 Effort 动态控制
 
-**CC のアプデ**: `-n`/`--name` フラグでセッションに表示名を設定可能に。`/effort` コマンドでセッション中に思考の深さ（low/medium/high）を切替可能に。
+**CC 更新**：现在可通过 `-n` / `--name` 给会话设置显示名称，也可以在会话中使用 `/effort` 命令切换思考深度（low / medium / high）。
 
-**Harness での活用**: Breezing セッションに `breezing-{timestamp}` 形式の名前を設定してセッション識別を容易に。harness-work の多要素スコアリング（タスク複雑度に応じた自動 effort 調整）と `/effort` 手動切替の併用が可能に。
+**Harness 中的利用方式**：为 Breezing 会话设置 `breezing-{timestamp}` 形式的名称，便于快速识别；同时也能把 harness-work 的多因素评分（按任务复杂度自动调整 effort）和手动 `/effort` 切换结合使用。
 
-##### 5-5. バックグラウンドエージェント部分結果保持
+##### 5-5. 保留后台 agent 的部分结果
 
-**CC のアプデ**: バックグラウンドエージェントが kill（タイムアウトや手動停止）された場合にも、途中の作業結果がコンテキストに残るようになった。以前は全損だった。
+**CC 更新**：后台 agent 即使被 kill（例如超时或手动停止），其中途产生的结果也会保留在上下文里；以前则是全部丢失。
 
-**Harness での活用**: Breezing の Worker が途中停止しても、Lead が途中成果を引き継いで別 Worker に再割り当て可能に。「やり直し」コストが削減。
+**Harness 中的利用方式**：即使 Breezing 的 Worker 中途停掉，Lead 也可以接手部分成果，再转交给其他 Worker 继续推进，从而减少“全部重做”的成本。
 
-##### 5-6. 自動コンパクション circuit breaker
+##### 5-6. 自动压缩 circuit breaker
 
-**CC のアプデ**: 自動コンパクションが 3 回連続失敗すると停止するサーキットブレーカーが導入。無限リトライによるトークン浪費を防止。
+**CC 更新**：自动压缩现在引入了 circuit breaker，连续失败 3 次后就会停止，以防止无限重试浪费 token。
 
-**Harness での活用**: Harness の「3 回ルール」（CI 失敗時の 3 回制限）と同じ設計思想。長時間 Breezing での予期せぬコスト増加を防止。
+**Harness 中的利用方式**：这与 Harness 里的“3 次规则”（例如 CI 失败最多试 3 次）保持同样设计思路，也能降低长时间 Breezing 会话中出现意外成本上升的风险。
 
-##### 5-7. `--plugin-dir` 破壊的変更
+##### 5-7. `--plugin-dir` 的破坏性变更
 
-**CC のアプデ**: `--plugin-dir` が 1 パスのみ受付に変更。複数ディレクトリは `--plugin-dir path1 --plugin-dir path2` と繰り返し指定する方式に。
+**CC 更新**：`--plugin-dir` 现在只接受单一路径。若要传多个目录，必须改成重复写法：`--plugin-dir path1 --plugin-dir path2`。
 
-**Harness への影響**: Harness プラグイン単体使用では影響なし。複数プラグイン同時使用時のみ構文変更が必要。
+**对 Harness 的影响**：单独使用 Harness 插件时没有影响；只有在同时使用多个插件时，才需要调整命令写法。
 
 ---
 
 ## [3.10.2] - 2026-03-12
 
-### テーマ: TaskCompleted finalize hardening + Claude Code 2.1.74 docs/README 整合
+### 主题：TaskCompleted finalize 加固 + Claude Code 2.1.74 docs/README 对齐
 
-**全タスク完了時点で `harness-mem` finalize を前倒しする安全化を実装し、Claude Code 2.1.74 に合わせた feature docs / README / 互換性スナップショットを release metadata まで同期。version bump 欠落で落ちていた validate-plugin も、正しい patch release として回収しました。**
+**在全部任务完成的那一刻就提前执行 `harness-mem` finalize，从而提高安全性；同时把适配 Claude Code 2.1.74 的 feature docs / README / 兼容性快照一路同步到 release metadata。此前因缺少 version bump 而失败的 `validate-plugin`，这次也作为正确的 patch release 一并修复。**
 
 ---
 
-#### 1. TaskCompleted ベースの finalize を安全化
+#### 1. 加固基于 TaskCompleted 的 finalize
 
-**今まで**: セッションの締め処理は Stop 時点に寄っており、「最後のタスクは終わったが Stop 前に落ちた」ケースで `harness-mem` 側の完了記録が取りこぼされる余地があった。
+**之前**：会话收尾主要依赖 Stop 阶段，因此在“最后一个任务已完成，但 Stop 之前进程就掉了”的情况下，`harness-mem` 侧就可能漏掉完成记录。
 
-**今後**: `task-completed.sh` が「完了数 >= 総タスク数」を検出した瞬間に `work_completed` で `/v1/sessions/finalize` を一度だけ実行。`session.json` からの `session_id` / `project_name` fallback、成功 marker による idempotency、`HARNESS_MEM_BASE_URL` によるテスト可能性、API 不達時の silent skip を追加。
+**现在**：`task-completed.sh` 一旦检测到“完成数 >= 总任务数”，就会立刻通过 `work_completed` 调用一次 `/v1/sessions/finalize`。同时补充了从 `session.json` 中回退获取 `session_id` / `project_name`、通过成功 marker 保证幂等、支持用 `HARNESS_MEM_BASE_URL` 做可测试化，以及在 API 不可达时静默跳过。
 
-#### 2. finalize 回帰テストを追加
+#### 2. 增加 finalize 回归测试
 
-**今まで**: fix proposal 系テストはあっても、「最後のタスクだけ finalize」「重複 finalize しない」「session_id 未解決時は skip」を直接検証する fixture がなかった。
+**之前**：虽然已经有 fix proposal 相关测试，但并没有专门的 fixture 去直接验证“只在最后一个任务时 finalize”“不会重复 finalize”“session_id 无法解析时要 skip”这几件事。
 
-**今後**: `tests/test-task-completed-finalize.sh` を追加し、TaskCompleted フックからの finalize 発火条件と安全条件を独立して検証。既存の `tests/test-fix-proposal-flow.sh` と合わせて、進捗制御と完了確定の両方を回帰確認できる。
+**现在**：新增 `tests/test-task-completed-finalize.sh`，独立验证 TaskCompleted hook 触发 finalize 的条件和安全边界。结合原有的 `tests/test-fix-proposal-flow.sh`，现在既能回归检查进度控制，也能回归检查完成确认。
 
-#### 3. Claude Code 2.1.74 docs / README / compatibility を同期
+#### 3. 同步 Claude Code 2.1.74 的 docs / README / compatibility
 
-**今まで**: `docs/CLAUDE-feature-table.md` は 2.1.74 機能を取り込み始めていた一方、README の機能サマリーは `2.1.71+`、互換性ドキュメントの latest verified snapshot は `2.1.69` / plugin `3.6.0` のままだった。
+**之前**：`docs/CLAUDE-feature-table.md` 已经开始吸收 2.1.74 的功能，但 README 的功能摘要仍停留在 `2.1.71+`，兼容性文档里的 latest verified snapshot 也还停留在 `2.1.69` / plugin `3.6.0`。
 
-**今後**: feature table を `2.1.74+` に統一し、README 英日と `docs/CLAUDE_CODE_COMPATIBILITY.md` を現行実測に合わせて更新。`modelOverrides`、`autoMemoryDirectory`、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`、full model ID 対応など、2.1.73〜2.1.74 の主要項目をサマリーに反映。
+**现在**：已将 feature table 统一更新到 `2.1.74+`，并按当前实测结果更新了 README 英文 / 日文版及 `docs/CLAUDE_CODE_COMPATIBILITY.md`。`modelOverrides`、`autoMemoryDirectory`、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`、full model ID 支持等 2.1.73〜2.1.74 的关键能力也都进了摘要。
 
-#### 4. Release metadata を 3.10.2 へ昇格
+#### 4. 将 Release metadata 提升到 3.10.2
 
-**今まで**: `4239d542` はコード変更を含むのに `VERSION` / `plugin.json` / README badge / CHANGELOG が `3.10.1` のままで、GitHub Actions `validate-plugin` が version bump missing で失敗していた。
+**之前**：提交 `4239d542` 明明包含代码修改，但 `VERSION` / `plugin.json` / README badge / CHANGELOG 仍停留在 `3.10.1`，导致 GitHub Actions 的 `validate-plugin` 因缺少 version bump 而失败。
 
-**今後**: `VERSION`、`.claude-plugin/plugin.json`、README 英日の version badge、CHANGELOG compare links を `3.10.2` に揃え、patch release として publish 可能な状態に修正。
+**现在**：已将 `VERSION`、`.claude-plugin/plugin.json`、README 英日文版的 version badge，以及 CHANGELOG compare links 统一更新到 `3.10.2`，使其恢复到可作为 patch release 发布的状态。
 
 ---
 ## [3.10.1] - 2026-03-12
 
-### テーマ: Claude Code 公式ドキュメント深層統合 — 12 機能追加 + Auto Mode rollout 整理 + SubagentStart/Stop matcher 強化
+### 主题：深入整合 Claude Code 官方文档 —— 新增 12 项功能 + Auto Mode rollout 梳理 + 强化 SubagentStart/Stop matcher
 
-**公式ドキュメント 60 ページの精査により発見した未追跡機能 12 項目を Feature Table に追加。Auto Mode は shipped default と rollout target を分けて整理し、SubagentStart/SubagentStop hooks には agent type 別 matcher を追加して Worker/Reviewer/Scaffolder/Video Generator の起動・停止を個別にトラッキング可能に。**
+**通过细读 60 多页官方文档，找出了 12 项此前未追踪的能力并补进 Feature Table。同时将 Auto Mode 拆分为 shipped default 与 rollout target 两层来表达，并为 SubagentStart / SubagentStop hooks 增加按 agent type 区分的 matcher，从而能分别追踪 Worker / Reviewer / Scaffolder / Video Generator 的启动与停止。**
 
 ---
 
-#### 1. SubagentStart/SubagentStop matcher 強化
+#### 1. 强化 SubagentStart/SubagentStop matcher
 
-**今まで**: `SubagentStart`/`SubagentStop` hooks は全エージェント一律で `subagent-tracker` を起動。team-composition.md では「SubagentStart: 未実装」と誤記載。
+**之前**：`SubagentStart` / `SubagentStop` hooks 对所有 agent 都一律启动 `subagent-tracker`。而 `team-composition.md` 中还错误写着“SubagentStart: 未实现”。
 
-**今後**: agent type 別の matcher（`worker`, `reviewer`, `scaffolder`, `video-scene-generator`）を追加。各エージェントの起動・停止を個別にトラッキングし、ロール別のメトリクス収集を可能に。team-composition.md の Quality Gate Hooks テーブルも実態に合わせて更新。
+**现在**：新增了按 agent type 区分的 matcher（`worker`、`reviewer`、`scaffolder`、`video-scene-generator`）。现在可以分别追踪不同 agent 的启动 / 停止，并按角色收集指标；`team-composition.md` 中的 Quality Gate Hooks 表也已按真实情况更新。
 
-#### 2. Feature Table に 12 機能追加
+#### 2. 为 Feature Table 新增 12 项功能
 
-**今まで**: Chrome Integration, LSP サーバー統合, Task Dependencies, `/btw`, Plugin CLI コマンド群等の公式ドキュメント記載機能が Feature Table に未登録。
+**之前**：像 Chrome Integration、LSP 服务器集成、Task Dependencies、`/btw`、Plugin CLI 命令组等写在官方文档里的能力，并没有进入 Feature Table。
 
-**今後**: 以下を Feature Table（概要テーブル + 機能詳細セクション）に追加:
+**现在**：已把以下能力补进 Feature Table（概要表 + 功能详细章节）：
 - Chrome Integration (`--chrome`, beta)
-- LSP サーバー統合 (`.lsp.json`)
+- LSP 服务器集成 (`.lsp.json`)
 - SubagentStart/SubagentStop matcher
 - Agent Teams: Task Dependencies
 - `--teammate-mode` CLI フラグ
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`
 - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`
 - `cleanupPeriodDays` 設定
-- `/btw` サイドクエスチョン
+- `/btw` 侧向问题
 - Plugin CLI コマンド群
-- Remote Control 強化
-- `skills` フィールド in agent frontmatter
+- Remote Control 增强
+- agent frontmatter 中的 `skills` 字段
 
-#### 3. CLAUDE.md Feature Table サマリー更新
+#### 3. 更新 CLAUDE.md 的 Feature Table 摘要
 
-**今まで**: CLAUDE.md の要約テーブルに Chrome Integration, LSP, matcher, Task Dependencies 等が含まれていなかった。
+**之前**：`CLAUDE.md` 的摘要表中并没有包含 Chrome Integration、LSP、matcher、Task Dependencies 等能力。
 
-**今後**: 最もインパクトの大きい 6 機能を CLAUDE.md の要約テーブルに追加。
+**现在**：已将其中影响最大的 6 项加入到 `CLAUDE.md` 的摘要表中。
 
-#### 4. Breezing の Auto Mode rollout を整理
+#### 4. 梳理 Breezing 中的 Auto Mode rollout
 
-**今まで**: Auto Mode の説明が実装より先行し、Breezing で既定化済みのように読める状態だった。
+**之前**：Auto Mode 的说明跑在实现前面，读起来像是 Breezing 已经把它当作默认行为了。
 
-**今後**: shipped default は `bypassPermissions` のまま維持し、`--auto-mode` は互換な親セッションでのみ試す opt-in rollout として文書化する。project template / frontmatter には公式 docs に載っている `bypassPermissions` を残す。
+**现在**：明确保留 `bypassPermissions` 作为 shipped default，把 `--auto-mode` 重新定义为“只在兼容父会话中可试用的 opt-in rollout”。项目模板与 frontmatter 中也继续保留官方文档中已有的 `bypassPermissions`。
 
 ---
 
 ## [3.10.0] - 2026-03-11
 
-### テーマ: Claude Code ドキュメント機能 10 項目の Harness 統合 + Status Line 実装
+### 主题：将 Claude Code 文档中的 10 项能力整合进 Harness + 实现 Status Line
 
-**Claude Code の公式ドキュメントに記載された新機能（Sandboxing, Model Configuration, Checkpointing, Code Review, Status Line 等）を Feature Table に統合し、Harness 専用ステータスラインスクリプトを新規追加。**
+**把 Claude Code 官方文档中的新能力（Sandboxing、Model Configuration、Checkpointing、Code Review、Status Line 等）整合进 Feature Table，并新增 Harness 专用状态栏脚本。**
 
 ---
 
-#### 1. Sandboxing (`/sandbox`) 統合
+#### 1. 整合 Sandboxing（`/sandbox`）
 
-**今まで**: Worker の Bash コマンドは `bypassPermissions` + hooks で制御していた。OS レベルのファイルシステム/ネットワーク隔離は Harness の運用ガイドに含まれていなかった。
+**之前**：Worker 的 Bash 命令主要依赖 `bypassPermissions` + hooks 控制，而操作系统级的文件系统 / 网络隔离并未进入 Harness 的使用指南。
 
-**今後**: Claude Code のネイティブ Sandboxing（macOS Seatbelt / Linux bubblewrap）を `bypassPermissions` の**補完レイヤー**として位置づけ。段階導入計画（Phase 0→1→2）を `team-composition.md` に追加。Worker の Bash に OS レベルの安全境界を段階的に導入する方針。
+**现在**：将 Claude Code 原生 Sandboxing（macOS Seatbelt / Linux bubblewrap）定位为 `bypassPermissions` 的**补充层**，并在 `team-composition.md` 中补上了 Phase 0→1→2 的逐步导入计划，为 Worker 的 Bash 逐步加上 OS 级安全边界。
 
-#### 2. Model Configuration 3 機能
+#### 2. 3 项 Model Configuration 能力
 
-**今まで**: Worker/Reviewer のモデルはエージェント定義の `model: sonnet` で固定。Lead も単一モデルで Plan と Execute を実行していた。
+**之前**：Worker / Reviewer 的模型都固定写死在 agent 定义里的 `model: sonnet`，Lead 也用单一模型同时承担 Plan 与 Execute。
 
-**今後**:
-- **`opusplan` エイリアス**: Lead セッションで Plan 時に Opus、Execute 時に Sonnet を自動切替
-- **`CLAUDE_CODE_SUBAGENT_MODEL`**: 全サブエージェントのモデルを環境変数で一括指定（CI でのコスト削減に有用）
-- **`availableModels`**: エンタープライズ環境でのモデルガバナンス
+**现在**：
+- **`opusplan` 别名**：Lead 会话中可在 Plan 时自动切到 Opus，Execute 时切回 Sonnet
+- **`CLAUDE_CODE_SUBAGENT_MODEL`**：可通过环境变量统一指定全部子 agent 的模型（对 CI 控制成本很有帮助）
+- **`availableModels`**：用于企业环境中的模型治理
 
-#### 3. Checkpointing (`/rewind`) 対応
+#### 3. 支持 Checkpointing（`/rewind`）
 
-**今まで**: セッション中にファイル編集が期待通りでなかった場合、手動で git revert するか、最初からやり直す必要があった。
+**之前**：会话中一旦文件编辑结果不理想，就只能手动 `git revert`，或者干脆从头再来。
 
-**今後**: `Esc+Esc` または `/rewind` でセッション内の任意のポイントに巻き戻し可能。「ここから要約」で冗長なデバッグセッションのコンテキスト窓を選択的に回収。`harness-work` のセルフレビューフェーズでの安全な探索に活用。
+**现在**：可通过 `Esc+Esc` 或 `/rewind` 回退到会话中的任意一点，并结合“从这里开始总结”选择性回收冗长调试会话占用的上下文窗口。这非常适合在 `harness-work` 的自评阶段做更安全的探索。
 
-#### 4. Code Review (managed service) 対応
+#### 4. 对接 Code Review（managed service）
 
-**今まで**: Harness の `harness-review` はローカルエージェントによるコードレビューのみ。
+**之前**：Harness 的 `harness-review` 只支持本地 agent 做代码评审。
 
-**今後**: Anthropic インフラ上のマルチエージェント PR レビュー（Teams/Enterprise 向け Research Preview）を Feature Table に追加。`REVIEW.md` によるレビュー固有ガイダンスの仕組みを文書化。ローカルレビュー（`harness-review`）と managed レビューは補完的な二重検査として位置づけ。
+**现在**：已把 Anthropic 基础设施上的多 agent PR review（面向 Teams / Enterprise 的 Research Preview）补进 Feature Table，并文档化了通过 `REVIEW.md` 提供专属评审指引的机制。`harness-review` 本地评审与 managed review 被定义为互补的双重检查机制。
 
-#### 5. Harness Status Line スクリプト新規追加
+#### 5. 新增 Harness Status Line 脚本
 
-**今まで**: Claude Code の `/statusline` 機能は存在していたが、Harness 固有のステータス表示がなかった。
+**之前**：Claude Code 虽然有 `/statusline` 功能，但没有 Harness 专属的状态展示脚本。
 
-**今後**: `scripts/statusline-harness.sh` を新規追加。以下を 2 行で常時表示:
-- Line 1: モデル名 + git ブランチ + staged/modified ファイル数 + エージェント名/ワークツリー名
-- Line 2: コンテキスト使用率バー（70% 黄、90% 赤）+ セッションコスト + 経過時間 + 出力スタイル名
+**现在**：新增 `scripts/statusline-harness.sh`，可持续显示两行状态信息：
+- Line 1：模型名 + git 分支 + staged / modified 文件数 + agent 名 / worktree 名
+- Line 2：上下文使用率条（70% 黄、90% 红）+ 会话成本 + 已耗时长 + 输出样式名
 
 ```bash
-# 設定方法
+# 设置方式
 /statusline use scripts/statusline-harness.sh
 ```
 
-#### 6. Feature Table 拡充（10 項目追加）
+#### 6. 扩充 Feature Table（新增 10 项）
 
 `docs/CLAUDE-feature-table.md` と `CLAUDE.md` サマリーに以下を追加:
 - Sandboxing (`/sandbox`)
@@ -774,63 +749,63 @@ Claude Code 2.1.76 の新機能を Harness に統合。Feature Table のバー�
 
 ## [3.9.0] - 2026-03-11
 
-### テーマ: Output Styles 統合 + Agent 定義強化 + Agent Teams 公式ベストプラクティス整合
+### 主题：Output Styles 整合 + Agent 定义强化 + Agent Teams 官方最佳实践对齐
 
-**Claude Code 公式ドキュメントの Output Styles / Agent Teams / エージェント frontmatter の最新仕様を Harness に反映し、運用体験を向上。**
+**把 Claude Code 官方文档里关于 Output Styles、Agent Teams、agent frontmatter 的最新规范反映到 Harness 中，进一步提升实际使用体验。**
 
-> **Release note**: 下書きとして積み上がっていた `v3.7.3` / `v3.8.0` 相当の変更は、この `v3.9.0` 正式リリースに統合した。
+> **Release note**：原本以草稿形态积累的 `v3.7.3` / `v3.8.0` 级别变更，已经合并到这次正式的 `v3.9.0` 发布中。
 
 ---
 
-#### 1. Harness Output Style 新規追加
+#### 1. 新增 Harness Output Style
 
-**今まで**: Plan/Work/Review の進捗報告や Quality Gate 結果のフォーマットが統一されておらず、各スキル・エージェントが独自の出力形式で報告していた。
+**之前**：Plan / Work / Review 的进度汇报和 Quality Gate 结果没有统一格式，各个技能和 agent 基本都在用各自的输出样式。
 
-**今後**: `.claude/output-styles/harness-ops.md` を新設。`/output-style harness-ops` で有効化すると、以下が構造化されて出力される:
-- 進捗報告（実施/現在地/次アクション形式）
-- Quality Gate 結果（Build/Test/Lint の表形式）
-- Review 判定（APPROVE/REQUEST_CHANGES の構造化フォーマット）
-- エスカレーション（3回ルール違反時の標準出力形式）
-- 判断ポイント（最大3選択肢、推奨先頭）
+**现在**：新增 `.claude/output-styles/harness-ops.md`。启用 `/output-style harness-ops` 后，以下内容会以结构化形式输出：
+- 进度汇报（已做 / 当前状态 / 下一步）
+- Quality Gate 结果（Build / Test / Lint 表格）
+- Review 判定（APPROVE / REQUEST_CHANGES 的结构化格式）
+- 升级处理（违反 3 次规则时的标准输出）
+- 决策点（最多 3 个选项，推荐项置顶）
 
 ```bash
 /output-style harness-ops
 ```
 
-#### 2. エージェント定義に `permissionMode` を明示追加
+#### 2. 在 agent 定义中显式加入 `permissionMode`
 
-**今まで**: Worker/Reviewer/Scaffolder の権限モードは spawn 時に `mode: "bypassPermissions"` として指定。エージェント定義自体には権限情報がなく、Lead の spawn コードに依存していた。
+**之前**：Worker / Reviewer / Scaffolder 的权限模式只是在 spawn 时通过 `mode: "bypassPermissions"` 指定。agent 定义本身没有权限信息，因此完全依赖 Lead 的 spawn 代码。
 
-**今後**: Claude Code 公式ドキュメントで `permissionMode` がエージェント frontmatter の正式フィールドとして文書化されたことを受け、3エージェント全ての frontmatter に `permissionMode: bypassPermissions` を追加。定義レベルでの宣言的権限管理を実現。
+**现在**：随着 Claude Code 官方文档正式把 `permissionMode` 记为 agent frontmatter 字段，3 个 agent 的 frontmatter 都新增了 `permissionMode: bypassPermissions`，从而实现定义层面的声明式权限管理。
 
 ```yaml
 # agents-v3/worker.md
 permissionMode: bypassPermissions  # 新規追加
 ```
 
-#### 3. Agent Teams 公式ベストプラクティス整合
+#### 3. 对齐 Agent Teams 官方最佳实践
 
-**今まで**: Harness のチーム運用は独自のパターンに基づいていた。Claude Code の Agent Teams は「実験的」というステータスのみで、公式ガイダンスが限定的だった。
+**之前**：Harness 的团队协作主要依赖自定义模式，而 Claude Code 的 Agent Teams 还停留在“实验性”阶段，官方指导非常有限。
 
-**今後**: `agent-teams.md` が独立した公式ドキュメントに昇格。`agents-v3/team-composition.md` に以下を反映:
-- **タスク粒度ガイドライン**: 5-6 tasks/teammate の公式推奨値
-- **`teammateMode` 設定**: `"auto"` / `"in-process"` / `"tmux"` の3モード
-- **Plan Approval パターン**: Worker に plan mode を要求する公式フロー
-- **Quality Gate Hooks**: `TeammateIdle`/`TaskCompleted` の exit 2 フィードバックパターン
-- **チームサイズ**: 3-5 teammates の公式推奨（Harness の Worker 1-3 + Reviewer 1 と整合確認）
+**现在**：`agent-teams.md` 已经升格为独立官方文档，`agents-v3/team-composition.md` 也同步反映了以下内容：
+- **任务粒度指南**：官方推荐每位 teammate 处理 5 到 6 个任务
+- **`teammateMode` 设置**：支持 `"auto"` / `"in-process"` / `"tmux"` 三种模式
+- **Plan Approval 模式**：要求 Worker 进入 plan mode 的官方流程
+- **Quality Gate Hooks**：`TeammateIdle` / `TaskCompleted` 的 exit 2 反馈模式
+- **团队规模**：官方推荐 3 到 5 位 teammates，也与 Harness 当前的 Worker 1-3 + Reviewer 1 配置大体一致
 
-#### 4. Feature Table 拡充（3項目追加）
+#### 4. 扩充 Feature Table（新增 3 项）
 
-`docs/CLAUDE-feature-table.md` に以下を追加:
-- Output Styles 統合
+已在 `docs/CLAUDE-feature-table.md` 中新增：
+- Output Styles 整合
 - `permissionMode` in agent frontmatter
-- Agent Teams 公式ベストプラクティス整合
+- Agent Teams 官方最佳实践对齐
 
-#### 5. Pre-merge 整合修正
+#### 5. 修复 pre-merge 对齐问题
 
-**今まで**: README のバージョンバッジ、compare link、Auto Mode の段階表記、`validate-plugin` の core dependency step、opencode mirror が一部不整合で、required checks を安定して通せない状態だった。
+**之前**：README 的版本 badge、compare link、Auto Mode 阶段表述、`validate-plugin` 的 core dependency 步骤和 opencode mirror 存在部分不一致，导致 required checks 很难稳定通过。
 
-**今後**: 版表記と compare link を同期し、Auto Mode は「staged rollout / RP 開始後に検証」へ表現を是正。`validate-plugin` は `core/package.json` をキャッシュキーにして `npm install` を使う構成へ修正し、opencode mirror も再生成前提で整える。
+**现在**：版本表述与 compare link 已同步，Auto Mode 的描述也修正为“staged rollout / RP 开始后验证”。`validate-plugin` 改为以 `core/package.json` 作为缓存键并使用 `npm install`，opencode mirror 也按可再生成原则重新整理。
 
 ---
 
@@ -885,42 +860,42 @@ permissionMode: bypassPermissions  # 新規追加
 
 ---
 
-### Included: Claude Code 公式ドキュメント整合
+### Included: 对齐 Claude Code 官方文档
 
-**Claude Code v2.1.71+ の公式ドキュメントに追加された新機能・フィールドを Harness のドキュメントに反映し、Auto Mode Phase 1 移行マーカーを更新。**
+**把 Claude Code v2.1.71+ 官方文档中新增加的功能与字段同步到 Harness 文档，并更新 Auto Mode Phase 1 的迁移标记。**
 
 ---
 
-#### 1. Feature Table 拡充（9 項目追加）
+#### 1. 扩充 Feature Table（新增 9 项）
 
-**今まで**: v2.1.71 リリース時点の機能のみ記載。公式ドキュメントで追加されたサブエージェントの新フィールドや Agent Teams の実験フラグが未反映。
+**之前**：只记录了 v2.1.71 发布时已有的能力。官方文档后续新增的子 agent 字段与 Agent Teams 实验开关没有反映进来。
 
-**今後**: 以下の機能を Feature Table に追加:
-- Subagent `background` フィールド
-- Subagent `local` メモリスコープ
-- Agent Teams 実験フラグ (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`)
-- `/agents` コマンド（対話的管理 UI）
+**现在**：已把以下能力补入 Feature Table：
+- Subagent `background` 字段
+- Subagent `local` memory scope
+- Agent Teams 实验开关（`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`）
+- `/agents` 命令（交互式管理 UI）
 - Desktop Scheduled Tasks
-- `CronCreate/CronList/CronDelete` ツール
-- `CLAUDE_CODE_DISABLE_CRON` 環境変数
-- `--agents` CLI フラグ
+- `CronCreate/CronList/CronDelete` 工具
+- `CLAUDE_CODE_DISABLE_CRON` 环境变量
+- `--agents` CLI 标志
 
-各機能の詳細セクションも `docs/CLAUDE-feature-table.md` に追記。
+这些功能的详细章节也已补进 `docs/CLAUDE-feature-table.md`。
 
-#### 2. Auto Mode Phase 1 開始予定表記へ更新
+#### 2. 更新 Auto Mode Phase 1 即将开始的表述
 
-**今まで**: 「Phase 0 (現在)」「Phase 1 (RP 開始)」と記載。RP 開始日 2026-03-12 以前の表記。
+**之前**：文档中写的是“Phase 0（当前）”“Phase 1（RP 开始）”，这是 2026-03-12 之前的旧说法。
 
-**今後**: 「Phase 0 (pre-RP)」「Phase 1 (RP 開始後)」に更新。影響ファイル:
+**现在**：已统一更新为“Phase 0（pre-RP）”“Phase 1（RP 开始后）”。涉及文件：
 - `docs/CLAUDE-feature-table.md`
 - `CLAUDE.md` Feature Table
 - `agents-v3/team-composition.md`
 
-#### 3. Agent Teams 公式ドキュメント対応
+#### 3. 对齐 Agent Teams 官方文档
 
-**今まで**: Harness の breezing が Agent Teams を使用しているが、公式の有効化手順が未記載。
+**之前**：虽然 Harness 的 breezing 已经在使用 Agent Teams，但文档里没有写明官方启用步骤。
 
-**今後**: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 環境変数の設定方法と `teammateMode` 設定を `agents-v3/team-composition.md` に追記。
+**现在**：已在 `agents-v3/team-composition.md` 中补充 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 环境变量的设置方式，以及 `teammateMode` 的相关配置说明。
 
 ---
 
@@ -937,9 +912,9 @@ permissionMode: bypassPermissions  # 新規追加
 
 ## [3.7.1] - 2026-03-09
 
-### テーマ: チーム実行の安全性向上
+### 主题：提升团队执行的安全性
 
-**Breezing（Agent Teams）の実行基盤を3つの観点から強化: エージェント型名の統一、Auto Mode への段階的移行準備、Worker の Worktree 隔離。**
+**从 3 个方面强化 Breezing（Agent Teams）的执行基础：统一 agent 类型名称、为 Auto Mode 的分阶段迁移做准备，以及为 Worker 提供 worktree 隔离。**
 
 ---
 
@@ -953,156 +928,156 @@ permissionMode: bypassPermissions  # 新規追加
 
 **今まで**: Breezing では Worker がバックグラウンド実行のため許可プロンプトを表示できず、`bypassPermissions`（全権限スキップ）を使っていました。動くけれど「全権限をスキップ」するため、意図しないファイル書き換えや危険なコマンドも素通りするリスクがありました。
 
-**今後**: Claude Code 2.1.71+ の Auto Mode に対応する `--auto-mode` フラグを追加。Auto Mode は許可リスト方式で「定義済みの安全な操作だけを自動承認」し、危険な操作（`rm -rf`、`git push --force` 等）はブロックします。3段階で移行します:
+**现在**：新增 `--auto-mode` 标志来支持 Claude Code 2.1.71+ 的 Auto Mode。Auto Mode 采用许可列表方式，只自动批准预定义的安全操作，并阻止 `rm -rf`、`git push --force` 等危险命令。迁移按 3 个阶段推进：
 
-- Phase 0（現在）: `--auto-mode` はオプトイン
-- Phase 1（検証後）: `--auto-mode` をデフォルトに
-- Phase 2（安定後）: `bypassPermissions` を廃止
+- Phase 0（当前）：`--auto-mode` 为 opt-in
+- Phase 1（验证后）：把 `--auto-mode` 设为默认
+- Phase 2（稳定后）：废弃 `bypassPermissions`
 
 ```bash
-/breezing --auto-mode              # Auto Mode で実行
+/breezing --auto-mode              # 用 Auto Mode 执行
 /harness-work --breezing --auto-mode
 ```
 
-#### 3. Worker の Worktree 隔離
+#### 3. Worker 的 Worktree 隔离
 
-**今まで**: 複数の Worker を並列実行したとき、同じファイルを2つの Worker が同時に編集すると競合が発生していました。Lead が「同じファイルを触るタスクは同じ Worker に割り当てる」ルールで回避していましたが、完璧ではありませんでした。
+**之前**：多个 Worker 并行运行时，如果两个 Worker 同时编辑同一个文件，就会出现冲突。Lead 虽然会通过“碰同一文件的任务分给同一个 Worker”来规避，但这并不可靠。
 
-**今後**: Worker エージェント定義に `isolation: worktree` を追加。各 Worker は自動的に git worktree（独立した作業ディレクトリ）で動作するため、同じファイルを編集しても物理的に別ディレクトリなので衝突しません。完了後に Lead がマージします。
+**现在**：在 Worker agent 定义中加入 `isolation: worktree`。每个 Worker 都会自动在独立的 git worktree 中运行，因此即使改的是同一个文件，物理上也位于不同目录，不会直接冲突；完成后再由 Lead 统一合并。
 
 ---
 
 ## [3.7.0] - 2026-03-08
 
-### テーマ: 状態中心アーキテクチャへの転換
+### 主题：转向以状态为中心的架构
 
-**まさお理論（マクロハーネス・ミクロハーネス・Project OS）を適用し、「会話が切れても作業が途切れない」仕組みを5つの機能で構築しました。**
+**应用“まさお理论”（宏观 Harness / 微观 Harness / Project OS），通过 5 项能力构建出“即使对话中断，工作也不会中断”的机制。**
 
 ---
 
-#### 1. 失敗タスクの自動再チケット化
+#### 1. 失败任务自动补票
 
-**今まで**: タスク実装後にテスト/CI が失敗すると、最大3回リトライして止まるだけでした。止まった後は「何が原因だったか」を自分で調べ、Plans.md に手動で修正タスクを追加し、再度 `/work` を実行する必要がありました。
+**之前**：任务实现后若测试 / CI 失败，系统最多只会重试 3 次然后停下。之后还要靠人手自己排查原因、手动把修复任务加进 Plans.md，并重新执行 `/work`。
 
-**今後**: 3回失敗で止まるとき、Harness が失敗原因を分類（`assertion_error`、`import_error` 等）し、修正タスク案を state に保存します。`approve fix <task_id>` で承認すると Plans.md に `.fix` タスクとして追加されます。
-
-```
-失敗原因分析:
-  カテゴリ: assertion_error
-  修正タスク案: 26.1.1.fix — getByStatus の戻り値を修正
-  DoD: npm test が全パスすること
-
-承認: approve fix 26.1.1
-却下: reject fix 26.1.1
-```
-
-将来的には、提案採用率80%以上で全自動化に昇格する計画です（D30）。
-
-#### 2. セッションスナップショット（`/harness-sync --snapshot`）
-
-**今まで**: セッションが切れた後の再開時、Plans.md を読み、git log を見て、自分で状況を把握する必要がありました。この「状況把握」に毎回時間がかかり、WIP タスクの進捗は Plans.md からは読み取れませんでした。
-
-**今後**: `/harness-sync --snapshot` で、その瞬間の進捗を JSON に保存できます。次の SessionStart または `/resume` で最新スナップショット要約と前回比が自動表示されます。
+**现在**：当第 3 次失败触发停止时，Harness 会自动对失败原因做分类（如 `assertion_error`、`import_error` 等），并把修复任务建议写入 state。执行 `approve fix <task_id>` 后，它就会作为 `.fix` 任务追加到 Plans.md 中。
 
 ```
-スナップショット差分:
+失败原因分析:
+  分类: assertion_error
+  修复任务建议: 26.1.1.fix — 修复 getByStatus 的返回值
+  DoD: `npm test` 全部通过
 
-| 指標       | 前回 (03/08 22:00) | 今回       | 変化     |
+批准: approve fix 26.1.1
+拒绝: reject fix 26.1.1
+```
+
+未来计划在建议采纳率超过 80% 时，将其升级为全自动化（D30）。
+
+#### 2. 会话快照（`/harness-sync --snapshot`）
+
+**之前**：会话中断后再次恢复时，需要人工去读 Plans.md、翻 git log，自己重新理解当前状态。这一步每次都很耗时，而且 WIP 任务的真实进度也很难仅从 Plans.md 中看出来。
+
+**现在**：通过 `/harness-sync --snapshot` 可以把当下进度保存为 JSON。下一次 SessionStart 或 `/resume` 时，系统会自动展示最新快照摘要以及与上一轮相比的变化。
+
+```
+快照差异:
+
+| 指标 | 上次 (03/08 22:00) | 本次 | 变化 |
 |-----------|-------------------|-----------|---------|
-| 完了タスク  | 8/16              | 13/16     | +5      |
-| WIP タスク  | 2                 | 0         | -2      |
-| TODO タスク | 6                 | 3         | -3      |
+| 已完成任务 | 8/16 | 13/16 | +5 |
+| WIP 任务 | 2 | 0 | -2 |
+| TODO 任务 | 6 | 3 | -3 |
 ```
 
-作業の「セーブポイント」のようなものです。
+它就像工作的“存档点”。
 
-#### 3. Artifact Hash（タスクとコミットの紐付け）
+#### 3. Artifact Hash（把任务与提交绑定）
 
-**今まで**: Plans.md のタスクが `cc:完了` になっても、どのコミットで完了したか追跡できませんでした。「このタスクで何を変えたか」を知るには git log を手作業でたどる必要がありました。
+**之前**：即使 Plans.md 中的任务变成了 `cc:完了`，也无法直接追踪到底是哪个 commit 完成了它。想知道“这个任务究竟改了什么”，只能手工去翻 git log。
 
-**今後**: タスク完了時に、直近のコミットハッシュ（7文字短縮形）が Status に自動付与されます。
+**现在**：任务完成时，会自动把最近一次提交的短 hash（7 位）附加到 Status 中。
 
 ```markdown
-| Task | 内容              | Status              |
+| Task | 内容 | Status |
 |------|-------------------|---------------------|
-| 26.1 | snapshot 機能追加  | cc:完了 [a1b2c3d]  |  ← 自動付与
+| 26.1 | 新增 snapshot 功能 | cc:完了 [a1b2c3d]  |  ← 自动附加
 ```
 
-`git show a1b2c3d` で、そのタスクの変更内容をいつでも確認できます。hash なしの `cc:完了` も引き続き有効（後方互換）。
+通过 `git show a1b2c3d`，就能随时查看这个任务对应的改动内容。没有 hash 的 `cc:完了` 仍然继续有效（向后兼容）。
 
-#### 4. Progress Feed（Breezing 中の進捗表示）
+#### 4. Progress Feed（Breezing 中的进度显示）
 
-**今まで**: `/breezing` で全タスクを並列実行するとき、完了するまでターミナルに進捗が表示されませんでした。10個以上のタスクがある場合、「今何個目が終わったか」がまったく見えず不安でした。
+**之前**：在 `/breezing` 并行执行全部任务时，直到所有任务结束之前，终端几乎看不到任何进度信息。任务一多，比如超过 10 个，就完全不知道现在到底完成到第几个了。
 
-**今後**: Worker がタスクを完了するたびに、Lead が1行のプログレスサマリーを出力します。
+**现在**：每当一个 Worker 完成任务时，Lead 都会输出一行简明的进度摘要。
 
 ```
-📊 Progress: Task 1/16 完了 — "harness-work に失敗再チケット化を追加"
-📊 Progress: Task 2/16 完了 — "harness-sync に --snapshot を追加"
-📊 Progress: Task 3/16 完了 — "breezing にプログレスフィードを追加"
+📊 Progress: Task 1/16 完成 — "为 harness-work 增加失败补票"
+📊 Progress: Task 2/16 完成 — "为 harness-sync 增加 --snapshot"
+📊 Progress: Task 3/16 完成 — "为 breezing 增加进度播报"
 ```
 
-TaskCompleted hook の `systemMessage` も連動して進捗情報を出力します。
+TaskCompleted hook 的 `systemMessage` 也会联动输出进度信息。
 
-#### 5. Plans.md の Purpose 行
+#### 5. Plans.md 中的 Purpose 行
 
-**今まで**: Phase ヘッダーには名前とタグだけ。「このフェーズの目的は何か」は本文を読まないと分かりませんでした。
+**之前**：Phase 标题里只有名称和标签；至于“这个阶段到底是为了解决什么问题”，必须深入正文才能知道。
 
-**今後**: Phase ヘッダーの直後に、任意で `Purpose:` 行を1行追加できます。書かなくてもOK（強制ではありません）。ユーザーがフェーズの目的を述べた場合にのみ自動記載されます。
+**现在**：可以在 Phase 标题之后可选地增加一行 `Purpose:`。这不是强制要求，只有当用户明确表达了阶段目标时，才会自动写入。
 
 ```markdown
-### Phase 26.0: 失敗→再チケット化フロー [P0]
+### Phase 26.0: 失败→自动补票流程 [P0]
 
-Purpose: 自己修正ループ失敗時に「止まるだけ」から「次の一手を提案」へ転換
+Purpose: 让自我修复循环在失败时不再只是停下，而是主动提出下一步建议
 ```
 
 ---
 
 ## [3.6.0] - 2026-03-08
 
-### 🎯 What's Changed for You
+### 🎯 这次对你的变化
 
-**Solo mode PM framework: structured self-questioning built into every skill. Impact×Risk planning, DoD/Depends columns, Value-axis reviews, and retrospectives — no new commands, just smarter existing ones.**
+**为 Solo 模式的 PM 框架加入结构化自问流程。Impact×Risk 规划、DoD / Depends 列、Value 维度评审与 retrospective 全部融入现有技能里，不新增命令，只让原本的流程更聪明。**
 
 | Before | After |
 |--------|-------|
-| Plans.md had 3 columns (Task, Content, Status) | Plans.md has 5 columns (+DoD, +Depends); v1 format dropped |
-| Priority was 1-axis (Required/Recommended/Optional) | 2-axis Impact×Risk matrix with automatic `[needs-spike]` for high-risk items |
-| Plan Review checked 4 axes (Clarity/Feasibility/Dependencies/Acceptance) | 5 axes (+Value: user problem fit, alternative analysis, Elephant detection) |
-| No retrospective capability | `sync` auto-runs retro when completed tasks exist (`--no-retro` to skip) |
-| Breezing Phase 0 was undefined | Structured 3-question pre-flight check (scope, dependencies, risk flags) |
-| Solo mode jumped straight to implementation | Step 1.5 background confirmation (purpose + impact scope inference) |
-| Task dependencies were implicit in Japanese text | Explicit `Depends` column enables dependency-graph-based task assignment |
+| Plans.md 只有 3 列（Task、Content、Status） | Plans.md 变成 5 列（新增 DoD、Depends）；v1 格式被移除 |
+| 优先级只有单轴（Required / Recommended / Optional） | 改为双轴 Impact×Risk，并会为高风险项自动补 `[needs-spike]` |
+| Plan Review 只检查 4 个维度（Clarity / Feasibility / Dependencies / Acceptance） | 扩展为 5 个维度（新增 Value：是否真正匹配用户问题、是否考虑替代方案、是否识别 Elephant） |
+| 没有 retrospective 能力 | 只要存在已完成任务，`sync` 就会自动执行 retro（可用 `--no-retro` 跳过） |
+| Breezing Phase 0 没有明确定义 | 改成结构化的 3 问预检（范围、依赖、风险标记） |
+| Solo 模式会直接跳进实现 | 增加 Step 1.5 背景确认（推断目标与影响范围） |
+| 任务依赖只隐含在日文描述里 | 显式加入 `Depends` 列，支持基于依赖图的任务分配 |
 
 ---
 
 ### Added
-- **Plans.md v2 format**: 5-column table with DoD (Definition of Done) and Depends columns
-- **DoD auto-inference**: `harness-plan create` generates testable completion criteria from task keywords
-- **Depends auto-inference**: Automatic dependency detection (DB→API→UI→Test ordering)
-- **`[needs-spike]` marker**: High Impact × High Risk tasks get auto-generated spike (tech validation) tasks
-- **Plan Review Value axis**: 5th review axis checking user problem fit, alternatives, and Elephant detection
-- **DoD/Depends quality checks**: Empty DoD warnings, untestable DoD suggestions, circular dependency detection
-- **Retrospective (default ON)**: `sync` auto-runs retro when `cc:完了` tasks ≥ 1; `--no-retro` to skip
-- **Breezing Phase 0 structured check**: 3-question pre-flight (scope confirmation, dependency validation, risk flags)
-- **Solo Step 1.5**: 30-second background confirmation inferring task purpose and impact scope
-- **Dependency-graph task assignment**: Breezing assigns Depends=`-` tasks first, chains dependents on completion
+- **Plans.md v2 格式**：5 列表格，加入 DoD（Definition of Done）与 Depends
+- **DoD 自动推断**：`harness-plan create` 会根据任务关键词生成可测试的完成标准
+- **Depends 自动推断**：自动识别依赖顺序（DB→API→UI→Test）
+- **`[needs-spike]` 标记**：高 Impact × 高 Risk 任务会自动生成 spike（技术验证）任务
+- **Plan Review 的 Value 维度**：新增第 5 个评审维度，检查是否匹配用户问题、是否考虑替代方案、是否识别 Elephant
+- **DoD / Depends 质量检查**：会对空 DoD、不可测试 DoD、循环依赖等情况给出提示
+- **Retrospective（默认开启）**：当 `cc:完了` 任务数 ≥ 1 时，`sync` 自动执行 retro；可用 `--no-retro` 跳过
+- **Breezing Phase 0 结构化检查**：加入 3 问预检（范围确认、依赖验证、风险标记）
+- **Solo Step 1.5**：加入 30 秒背景确认，用于推断任务目标与影响范围
+- **基于依赖图的任务分配**：Breezing 会先分配 Depends=`-` 的任务，并在其完成后串联后续依赖任务
 
 ### Changed
-- **harness-plan create Step 5**: Upgraded from 1-axis to Impact×Risk 2-axis priority matrix
-- **harness-plan SKILL.md**: Plans.md format specification updated to v2 with DoD/Depends guide
-- **harness-plan sync**: v1 (3-column) format support removed; Plans.md is always 5-column
-- **harness-review Plan Review**: Expanded from 4-axis to 5-axis evaluation
-- **harness-work Solo flow**: Added Step 1.5 between task identification and WIP marking
-- **breezing Flow Summary**: Phase 0 now has concrete check items instead of undefined discussion
+- **harness-plan create Step 5**：从单轴优先级升级为双轴 Impact×Risk 矩阵
+- **harness-plan SKILL.md**：Plans.md 的格式规范升级为 v2，并补充 DoD / Depends 指南
+- **harness-plan sync**：移除对 v1（3 列）格式的支持；Plans.md 统一要求为 5 列
+- **harness-review Plan Review**：从 4 维扩展为 5 维评估
+- **harness-work Solo 流程**：在任务识别与 WIP 标记之间新增 Step 1.5
+- **breezing Flow Summary**：Phase 0 不再是模糊讨论，而是具体检查项
 
 ---
 
 ## [3.5.0] - 2026-03-07
 
-### 🎯 What's Changed for You
+### 🎯 这次对你的变化
 
-**Claude Code v2.1.70–v2.1.71 features fully integrated: `/loop` scheduling for active monitoring, `PostToolUseFailure` auto-escalation, safe background agents, and Marketplace `@ref` installs.**
+**完整整合 Claude Code v2.1.70–v2.1.71 的能力：支持用 `/loop` 做主动监控、通过 `PostToolUseFailure` 自动升级问题、让后台 agent 更安全，以及支持 Marketplace `@ref` 安装。**
 
 | Before | After |
 |--------|-------|
@@ -1115,23 +1090,23 @@ Purpose: 自己修正ループ失敗時に「止まるだけ」から「次の�
 ---
 
 ### Added
-- **`PostToolUseFailure` hook handler**: 60秒ウィンドウの連続失敗カウンターと 3 回失敗時の自動エスカレーションを追加
-- **Feature Table v2.1.70–v2.1.71**: `docs/CLAUDE-feature-table.md` に 12 項目を追加
-- **Breezing `/loop` guide**: `TeammateIdle` と `/loop` の役割分担を説明する active monitoring ガイドを追加
-- **Breezing Background Agent guide**: v2.1.71 の出力パス修正を踏まえた `run_in_background` 運用ガイドを追加
-- **Marketplace `@ref` install guidance**: `owner/repo@vX.X.X` を推奨するセットアップ手順を追加
+- **`PostToolUseFailure` hook handler**：新增 60 秒窗口内的连续失败计数，以及失败 3 次后的自动升级处理
+- **Feature Table v2.1.70–v2.1.71**：在 `docs/CLAUDE-feature-table.md` 中新增 12 项能力
+- **Breezing `/loop` 指南**：新增 active monitoring 指南，解释 `TeammateIdle` 与 `/loop` 各自负责什么
+- **Breezing Background Agent 指南**：补充基于 v2.1.71 输出路径修复后的 `run_in_background` 使用方式
+- **Marketplace `@ref` 安装指南**：增加推荐使用 `owner/repo@vX.X.X` 的安装步骤
 
 ### Changed
-- **CLAUDE.md Feature Table**: `/loop`、`PostToolUseFailure`、Background Agent 出力修正、Compaction 画像保持を反映
-- **Feature adoption notes**: Plugin hooks 修正、`--print` hang 修正、並列 plugin install 修正、`--resume` スキル再注入廃止を Feature Table に整理
-- **README version badges**: `3.5.0` に同期
-- **Compatibility doc**: plugin version を `3.5.0` に更新
+- **CLAUDE.md Feature Table**：已补入 `/loop`、`PostToolUseFailure`、Background Agent 输出修复、Compaction 图像保留
+- **Feature adoption notes**：已将 Plugin hooks 修复、`--print` hang 修复、并行 plugin install 修复、`--resume` 技能不再重注入等内容整理进 Feature Table
+- **README version badges**：已同步到 `3.5.0`
+- **Compatibility doc**：插件版本已更新到 `3.5.0`
 
 ### Fixed
 - Windows checkout with `core.symlinks=false` no longer hides `harness-*` command skills before SessionStart runs
 
 ### Security
-- **Symlink-safe failure counter writes**: `post-tool-failure.sh` は `.claude` 親ディレクトリ、`.claude/state`、`tool-failure-counter.txt` の symlink を検出した場合に state 書き込みをスキップ
+- **Symlink-safe failure counter writes**：`post-tool-failure.sh` 在检测到 `.claude` 父目录、`.claude/state` 或 `tool-failure-counter.txt` 为 symlink 时，会跳过 state 写入
 
 ---
 

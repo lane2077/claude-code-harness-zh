@@ -1,6 +1,6 @@
 #!/bin/bash
 # session-control.sh
-# /work の resume/fork フラグに応じてセッション状態を更新
+# 根据 /work 的 resume/fork 标记更新会话状态
 #
 # Usage:
 #   ./scripts/session-control.sh --resume <id|latest>

@@ -1,35 +1,35 @@
 # Team Mode and Issue Bridge
 
-`Plans.md` は正本のまま維持し、GitHub Issue 連携は opt-in の team mode だけで使う。
+`Plans.md` 继续保持为正本，GitHub Issue 联动只在 opt-in 的 team mode 中启用。
 
-## 使い分け
+## 使用边界
 
-- solo 開発では issue bridge を使わない
-- team mode では tracking issue を 1 つ作り、その配下に task ごとの sub-issue payload を dry-run で生成する
-- issue bridge は Plans.md を更新しない
-- dry-run だけで完結し、GitHub への実更新はしない
+- solo 开发时不要使用 issue bridge
+- team mode 下创建 1 个 tracking issue，并在其下为每个 task 生成 sub-issue payload（dry-run）
+- issue bridge 不会反向更新 Plans.md
+- 默认只执行 dry-run，不直接改写 GitHub
 
-## 変換ルール
+## 转换规则
 
-`scripts/plans-issue-bridge.sh` は Plans.md の各 task を次の形に展開する。
+`scripts/plans-issue-bridge.sh` 会把 Plans.md 中的每个 task 展开成下面两类内容。
 
 - tracking issue
-  - まとめ用の親 issue
-  - phase の一覧と task の一覧を body に入れる
+  - 用于汇总的父 issue
+  - 在 body 中列出所有 phase 和 task
 - sub-issue
-  - task ごとの個別 payload
-  - `task id`, `DoD`, `Depends`, `Status` を body に残す
+  - 每个 task 对应一个独立 payload
+  - 在 body 中保留 `task id`、`DoD`、`Depends`、`Status`
 
-## 実行例
+## 执行示例
 
 ```bash
 scripts/plans-issue-bridge.sh --team-mode --plans Plans.md
 ```
 
-`--format markdown` を指定すると、人が読みやすい dry-run に切り替えられる。
+指定 `--format markdown` 后，会切换为更适合人工阅读的 dry-run 输出。
 
-## 何がうれしいか
+## 这样做的价值
 
-- Plans.md をそのまま正本に保てる
-- チーム作業だけ issue ベースの見通しを作れる
-- solo 開発では余計な重さを増やさない
+- 可以继续把 Plans.md 当成唯一正本
+- 只在团队协作时引入 issue 视图，不污染个人工作流
+- solo 开发不会被额外流程拖慢

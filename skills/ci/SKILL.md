@@ -1,7 +1,8 @@
 ---
 name: ci
-description: "CIが赤くなったら呼んで。パイプライン消防隊、出動します。Use when user mentions CI failures, build errors, test failures, or pipeline issues. Do NOT load for: local builds, standard implementation work, reviews, or setup."
+description: "CI 变红就叫我们，流水线消防队出动。用户提到 CI 失败、构建报错、测试失败或流水线问题时使用。不要用于：本地构建、常规实现工作、评审或初始化。"
 description-en: "CI red? Call us. Pipeline fire brigade deploys. Use when user mentions CI failures, build errors, test failures, or pipeline issues. Do NOT load for: local builds, standard implementation work, reviews, or setup."
+description-zh: "CI 变红就叫我们，流水线消防队出动。用户提到 CI 失败、构建报错、测试失败或流水线问题时使用。不要用于：本地构建、常规实现工作、评审或初始化。"
 description-ja: "CIが赤くなったら呼んで。パイプライン消防隊、出動します。Use when user mentions CI failures, build errors, test failures, or pipeline issues. Do NOT load for: local builds, standard implementation work, reviews, or setup."
 allowed-tools: ["Read", "Grep", "Bash", "Task"]
 user-invocable: false

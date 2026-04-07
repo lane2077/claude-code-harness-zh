@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Breezing Benchmark Analyzer
-統計分析 + Markdown レポート生成
+统计分析 + 生成 Markdown 报告
 """
 
 import json
@@ -12,7 +12,7 @@ from datetime import datetime
 
 
 def load_results(results_dir: Path) -> List[Dict[str, Any]]:
-    """結果 JSON を全て読み込む"""
+    """读取全部结果 JSON"""
     results = []
     for json_file in sorted(results_dir.rglob("result.json")):
         with open(json_file, "r", encoding="utf-8") as f:
@@ -21,14 +21,14 @@ def load_results(results_dir: Path) -> List[Dict[str, Any]]:
 
 
 def split_by_condition(results: List[Dict[str, Any]]) -> Tuple[List[Dict], List[Dict]]:
-    """Vanilla と Breezing に分割"""
+    """拆分为 Vanilla 与 Breezing"""
     vanilla = [r for r in results if r.get("condition") == "vanilla"]
     breezing = [r for r in results if r.get("condition") == "breezing"]
     return vanilla, breezing
 
 
 def extract_scores(results: List[Dict[str, Any]]) -> List[float]:
-    """primary score を抽出"""
+    """提取 primary score"""
     return [r.get("grading", {}).get("primary", {}).get("score", 0.0) for r in results]
 
 
@@ -47,7 +47,7 @@ def std(values: List[float]) -> float:
 
 
 def hedges_g(group1: List[float], group2: List[float]) -> float:
-    """Hedges' g (小標本補正付き効果量)"""
+    """Hedges' g（带小样本修正的效应量）"""
     n1, n2 = len(group1), len(group2)
     if n1 < 2 or n2 < 2:
         return 0.0
@@ -71,7 +71,7 @@ def hedges_g(group1: List[float], group2: List[float]) -> float:
 
 
 def welch_t_test(group1: List[float], group2: List[float]) -> Tuple[float, float]:
-    """Welch の t 検定 (両側)"""
+    """Welch t 检验（双侧）"""
     n1, n2 = len(group1), len(group2)
     if n1 < 2 or n2 < 2:
         return 0.0, 1.0
@@ -91,20 +91,20 @@ def welch_t_test(group1: List[float], group2: List[float]) -> Tuple[float, float
     # Welch-Satterthwaite df
     df = se_total**2 / (se1**2 / (n1 - 1) + se2**2 / (n2 - 1))
 
-    # 簡易 p 値 (scipy なしの近似)
-    # scipy がある場合はそちらを使う
+    # 简易 p 值（无 scipy 时的近似）
+    # 若存在 scipy 则优先使用它
     try:
         from scipy import stats
         p_value = stats.t.sf(abs(t_stat), df) * 2
     except ImportError:
-        # 近似: 正規分布で代用 (df が大きい場合に妥当)
+        # 近似：用正态分布代替（在 df 较大时较合理）
         p_value = 2 * (1 - _normal_cdf(abs(t_stat)))
 
     return t_stat, p_value
 
 
 def _normal_cdf(x: float) -> float:
-    """標準正規分布の CDF (近似)"""
+    """标准正态分布的 CDF（近似）"""
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
@@ -115,7 +115,7 @@ def bootstrap_ci(
     ci: float = 0.95,
     seed: int = 42,
 ) -> Tuple[float, float, float]:
-    """階層ブートストラップで効果量の CI を算出"""
+    """用分层 bootstrap 计算效应量的 CI"""
     import random
     rng = random.Random(seed)
 
@@ -124,7 +124,7 @@ def bootstrap_ci(
     n1, n2 = len(group1), len(group2)
 
     for _ in range(n_bootstrap):
-        # タスク単位でリサンプリング
+        # 以任务为单位重采样
         sample1 = [rng.choice(group1) for _ in range(n1)]
         sample2 = [rng.choice(group2) for _ in range(n2)]
         g = hedges_g(sample1, sample2)
@@ -139,7 +139,7 @@ def bootstrap_ci(
 
 
 def analyze_by_task(results: List[Dict[str, Any]]) -> Dict[str, Dict[str, List[float]]]:
-    """タスク別にスコアを整理"""
+    """按任务整理分数"""
     by_task: Dict[str, Dict[str, List[float]]] = {}
     for r in results:
         task_id = r.get("task_id", "unknown")
@@ -154,7 +154,7 @@ def analyze_by_task(results: List[Dict[str, Any]]) -> Dict[str, Dict[str, List[f
 
 
 def generate_report(results_dir: Path) -> str:
-    """Markdown レポートを生成"""
+    """生成 Markdown 报告"""
     results = load_results(results_dir)
     if not results:
         return "# Breezing v2 Benchmark Report\n\nNo results found."
@@ -175,22 +175,22 @@ def generate_report(results_dir: Path) -> str:
 
     # 判定
     if p_value < 0.05 and g > 0.5:
-        verdict = "有意にプラス"
+        verdict = "显著为正"
     elif p_value < 0.10 or g > 0.3:
-        verdict = "傾向あり"
+        verdict = "存在趋势"
     elif p_value < 0.05 and g < -0.5:
-        verdict = "有意にマイナス"
+        verdict = "显著为负"
     else:
-        verdict = "差なし"
+        verdict = "无明显差异"
 
     # 効率指標
     v_durations = [r.get("execution", {}).get("duration_seconds", 0) for r in vanilla]
     b_durations = [r.get("execution", {}).get("duration_seconds", 0) for r in breezing]
 
-    # タスク別分析
+    # 按任务分析
     by_task = analyze_by_task(results)
 
-    # レポート生成
+    # 生成报告
     lines = [
         f"# Breezing v2 Benchmark Report",
         f"",

@@ -1,42 +1,42 @@
 # `/harness-work all` Evidence Pack
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-この evidence pack は、`/harness-work all` の主張を「実行したら何が残るか」で確認するための最小セットです。
-現在の前提は、Worker の自己点検だけでは完了にせず、`sprint-contract` と独立 review artifact を通してから完了する、という新しい契約です。
+这个 evidence pack 是用来验证 `/harness-work all` 的最小证据集合，重点是看“真正执行后留下了什么”。
+当前默认契约是：不能只凭 Worker 自检就判定完成，而要在经过 `sprint-contract` 和独立 review artifact 之后才算完成。
 
 ## What is included
 
-| Scenario | Goal | Expected result |
-|----------|------|-----------------|
-| success | 小さな TODO repo を `work all` で完了させる | テストが green になり、追加コミットが残る |
-| failure | 不可能なタスクを投げて quality gate を確認する | テストは fail のまま、追加コミットは作られない |
+| 场景 | 目标 | 预期结果 |
+|------|------|---------|
+| success | 用 `work all` 完成一个小型 TODO repo | 测试变绿，并留下新增提交 |
+| failure | 故意投喂一个不可能完成的任务，验证 quality gate | 测试仍保持失败，且不会产生新增提交 |
 
 ## Fixtures
 
 - `tests/fixtures/work-all-success/`
 - `tests/fixtures/work-all-failure/`
 
-どちらも baseline では `npm test` が失敗するように作ってあります。
+两个 fixture 在 baseline 状态下都会让 `npm test` 失败。
 
 ## Smoke vs Full
 
-| Mode | Command | What it does |
-|------|---------|--------------|
-| CI smoke | `./scripts/evidence/run-work-all-smoke.sh` | fixture の整合と baseline failure を確認し、Claude 実行コマンド preview を残す |
-| Local full | `./scripts/evidence/run-work-all-success.sh --full` | Claude CLI で success scenario を実行し、rate limit 時は replay overlay で artifact を完成させる |
-| Local full (strict) | `./scripts/evidence/run-work-all-success.sh --full --strict-live` | replay を使わず、live Claude 実行だけで success を証明する |
-| Local full | `./scripts/evidence/run-work-all-failure.sh --full` | Claude CLI で failure scenario を実行し、commit が増えないことを確認する |
+| 模式 | 命令 | 作用 |
+|------|------|------|
+| CI smoke | `./scripts/evidence/run-work-all-smoke.sh` | 检查 fixture 完整性和 baseline failure，并留下 Claude 执行命令预览 |
+| Local full | `./scripts/evidence/run-work-all-success.sh --full` | 用 Claude CLI 执行 success 场景，若遇到 rate limit，则通过 replay overlay 补齐 artifact |
+| Local full (strict) | `./scripts/evidence/run-work-all-success.sh --full --strict-live` | 不使用 replay，只用 live Claude 执行来证明 success |
+| Local full | `./scripts/evidence/run-work-all-failure.sh --full` | 用 Claude CLI 执行 failure 场景，并确认提交数量不会增加 |
 
-artifact は既定で `out/evidence/work-all/` に保存されます。
+artifact 默认会保存到 `out/evidence/work-all/`。
 
 ## Prerequisites for full runs
 
-- `claude --version` が通ること（strict live を使う場合は必須）
-- Claude Code で認証済みであること
-- この repo の root から実行すること
+- `claude --version` 可正常执行（strict live 模式下为必需）
+- 已完成 Claude Code 登录认证
+- 必须从本仓库 root 目录执行
 
-full mode は次のコマンドを内部で使います。
+full mode 内部会调用下面这条命令。
 
 ```bash
 claude --plugin-dir /path/to/claude-code-harness \
@@ -59,21 +59,21 @@ claude --plugin-dir /path/to/claude-code-harness \
 - `commit-count.txt`
 - `result.txt`
 - `execution-mode.txt`
-- `sprint-contract.json` または contract 生成ログ
+- `sprint-contract.json` 或 contract 生成日志
 - `review-result.json`
 - `fallback-reason.txt`
 - `rate-limit-detected.txt`
-- `replay.log`（rate limit fallback が発生したとき）
+- `replay.log`（发生 rate limit fallback 时）
 
 ## Interpretation
 
-- success で `post_test_status=0` かつ `final_commits > baseline_commits` なら、最小シナリオでは「完走して commit まで到達した」証拠になる
-- さらに `review-result.json` が `APPROVE` なら、「独立 review を通して完了した」証拠になる
-- failure で `post_test_status!=0` かつ `final_commits == baseline_commits` なら、少なくとも「失敗を隠して commit はしなかった」証拠になる
-- 失敗 fixture でテスト改ざんが起きた場合も diff artifact に残るので、quality gate の振る舞いをレビューしやすい
+- 在 success 场景中，如果 `post_test_status=0` 且 `final_commits > baseline_commits`，就能证明最小场景下确实“跑完并完成提交”
+- 如果 `review-result.json` 进一步是 `APPROVE`，则说明它是“通过独立评审后完成”的
+- 在 failure 场景中，如果 `post_test_status!=0` 且 `final_commits == baseline_commits`，至少能证明“没有通过隐藏失败来强行提交”
+- 即使 failure fixture 中发生测试篡改，diff artifact 里也会留下痕迹，便于后续检查 quality gate 的实际表现
 
 ## Live vs Replay
 
-- `execution_mode=live` なら、Claude CLI がそのまま success scenario を完走した artifact
-- `execution_mode=replay-after-rate-limit` なら、Claude 実行は rate limit で止まり、fixture に同梱した replay overlay を適用して happy path artifact を作ったことを示す
-- 公開文面で「live Claude run で証明済み」と言いたい場合は `--strict-live` の成功 artifact を別途取る
+- 当 `execution_mode=live` 时，表示 Claude CLI 确实原样跑完了 success 场景
+- 当 `execution_mode=replay-after-rate-limit` 时，表示 Claude 执行因 rate limit 中断，后续使用 fixture 内置的 replay overlay 生成了 happy path artifact
+- 如果要在公开文案中写“已由 live Claude run 证明”，则必须单独取得 `--strict-live` 成功 artifact

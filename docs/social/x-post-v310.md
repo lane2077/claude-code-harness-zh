@@ -1,17 +1,17 @@
-# Claude Code Harness v3.10 — X (Twitter) ポストツリー
+# Claude Code Harness v3.10 —— X（Twitter）发文线程
 
-> **投稿タイミング**: 平日 19:00〜21:00（エンジニア帰宅後のゴールデンタイム）
-> **ターゲット**: AI支援開発に関心のある日本人開発者
+> **发布时间**: 工作日 19:00-21:00（工程师下班后的黄金时段）
+> **目标人群**: 对 AI 辅助开发感兴趣的开发者
 
 ---
 
 ### 🧵 1/6
 
-Claude Code を「Plan → Work → Review」で自律運用する Harness、v3.10 になりました。
+让 Claude Code 以 “Plan → Work → Review” 方式自律运行的 Harness，已经来到 v3.10。
 
-Claude Code 2.1.50〜2.1.74 の全機能を整理し、50以上のエントリを1つの Feature Table に集約。
+我们把 Claude Code 2.1.50〜2.1.74 的全部能力整理成了一个统一 Feature Table，收进了 50 多个条目。
 
-「この機能、どう使えばいいの？」の答えがここにあります。
+“这个功能到底该怎么用？”的答案，都集中在这里了。
 
 🔗 github.com/Chachamaru127/claude-code-harness
 
@@ -21,17 +21,17 @@ Claude Code 2.1.50〜2.1.74 の全機能を整理し、50以上のエントリ�
 
 ### 🧵 2/6
 
-⚡ Auto Mode 対応
+⚡ Auto Mode 适配
 
-Claude Code の Research Preview として始まった Auto Mode。
+Auto Mode 最初是以 Claude Code 的 Research Preview 形式出现的。
 
-Harness では bypassPermissions → Auto Mode への段階移行を整理しました。
+Harness 把从 `bypassPermissions` 过渡到 Auto Mode 的路径梳理清楚了。
 
-・shipped default は bypassPermissions を維持
-・--auto-mode は opt-in で段階導入
-・Hooks 多層防御との併用で安全に自律運用
+- shipped default 仍保持为 `bypassPermissions`
+- `--auto-mode` 作为 opt-in 分阶段引入
+- 结合 hooks 的多层防御，尽量安全地实现自主运行
 
-「安全な AI 自律運用」の現実的な橋渡し。
+这是通往“安全的 AI 自主运行”的现实桥梁。
 
 #ClaudeCode #AutoMode #AIDevTools
 
@@ -39,16 +39,16 @@ Harness では bypassPermissions → Auto Mode への段階移行を整理しま
 
 ### 🧵 3/6
 
-🤖 Agent Teams が進化
+🤖 Agent Teams 进一步进化
 
-SubagentStart / SubagentStop に matcher を追加。Worker・Reviewer・Scaffolder・Video Generator の起動と停止を個別にトラッキングできるようになりました。
+我们为 `SubagentStart` / `SubagentStop` 加入了 matcher，因此现在可以分别追踪 Worker、Reviewer、Scaffolder、Video Generator 的启动与停止。
 
-さらに：
-・タスク依存関係の自動管理
-・5-6 tasks/teammate の公式ベストプラクティス準拠
-・permissionMode をエージェント定義に宣言的に記述
+另外还包括：
+- 自动管理任务依赖关系
+- 遵循官方 5-6 tasks / teammate 的最佳实践
+- 在 agent 定义中声明式写入 `permissionMode`
 
-チームの見える化と制御が一段上に。
+团队的可见性和可控性又提升了一层。
 
 #ClaudeCode #AgentTeams #Harness
 
@@ -56,15 +56,15 @@ SubagentStart / SubagentStop に matcher を追加。Worker・Reviewer・Scaffol
 
 ### 🧵 4/6
 
-🛠️ 開発体験が大幅に向上
+🛠️ 开发体验显著提升
 
-📊 Status Line — コンテキスト使用率・コスト・git状態を常時表示。90%超えは赤で警告。
+📊 Status Line —— 持续显示上下文使用率、成本和 git 状态。超过 90% 会用红色警告。
 
-⏪ Checkpointing — `/rewind` でセッション内の任意ポイントに巻き戻し。デバッグ迷子からの脱出に。
+⏪ Checkpointing —— 用 `/rewind` 回到会话中的任意位置，适合从调试迷路中脱身。
 
-🔒 Sandboxing — OS レベルのファイルシステム/ネットワーク隔離。bypassPermissions の補完レイヤー。
+🔒 Sandboxing —— 操作系统级的文件系统 / 网络隔离，是 `bypassPermissions` 的补充层。
 
-地味だけど毎日使う機能。
+这些都不是炫技功能，但都是每天会碰到的东西。
 
 #ClaudeCode #DevEx #AIDevTools
 
@@ -74,13 +74,13 @@ SubagentStart / SubagentStop に matcher を追加。Worker・Reviewer・Scaffol
 
 📖 Feature Table 完全版
 
-Claude Code 2.1.50〜2.1.74 の機能を Harness がどう活用しているか、1つのテーブルに集約。
+Claude Code 2.1.50〜2.1.74 的能力如何被 Harness 实际利用，我们把它们全部收进了一个表里。
 
-50+エントリ、1,000行超。
+50+ 个条目，超过 1000 行。
 
-Agent Memory, Worktree, Hooks, Chrome Integration, LSP統合, 1M Context...
+Agent Memory、Worktree、Hooks、Chrome Integration、LSP 集成、1M Context……
 
-開発者のための「Claude Code 機能辞典」。
+这几乎可以说是一份面向开发者的“Claude Code 功能辞典”。
 
 🔗 docs/CLAUDE-feature-table.md
 
@@ -90,29 +90,29 @@ Agent Memory, Worktree, Hooks, Chrome Integration, LSP統合, 1M Context...
 
 ### 🧵 6/6
 
-🔄 Harness は self-referential
+🔄 Harness 是 self-referential 的
 
-このプラグイン自体が、自分自身の改善に Harness を使っています。
+这个插件本身，就在用 Harness 改进它自己。
 
-`/breezing` で Agent Teams 起動 → Worker が実装 → Reviewer がレビュー → Harness 自身のコードを書く。
+通过 `/breezing` 启动 Agent Teams → 由 Worker 实现 → Reviewer 评审 → 最终写出 Harness 自己的代码。
 
-ドッグフーディングの極み。
+这几乎就是 dogfooding 的极致了。
 
-試してみたい方👇
+如果你也想试试 👇
 🔗 github.com/Chachamaru127/claude-code-harness
 
-⭐ いただけると励みになります
+⭐ 给个 star 会很有鼓励
 
 #ClaudeCode #AIDevTools #Harness
 
 ---
 
-## 画像プロンプト候補（Nano Banana Pro / Gemini 画像生成用）
+## 图片提示词候选（供 Nano Banana Pro / Gemini 生成使用）
 
 ### Post 1 用
 
 ```
-A sleek infographic showing the "Plan → Work → Review" cycle as three interconnected nodes in a circular flow diagram. Dark background with blue and purple gradient accents. Text "v3.10" prominently displayed. "50+ Features" badge in the corner. Modern tech aesthetic, clean lines, minimal design. Japanese text labels for each node: 計画, 実装, レビュー. 16:9 aspect ratio.
+A sleek infographic showing the "Plan → Work → Review" cycle as three interconnected nodes in a circular flow diagram. Dark background with blue and purple gradient accents. Text "v3.10" prominently displayed. "50+ Features" badge in the corner. Modern tech aesthetic, clean lines, minimal design. Simplified Chinese labels for each node: 计划, 实施, 评审. 16:9 aspect ratio.
 ```
 
 ### Post 2 用

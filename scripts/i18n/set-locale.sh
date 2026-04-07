@@ -1,10 +1,11 @@
 #!/bin/bash
 # set-locale.sh
-# Switch skill descriptions between English (default) and Japanese
+# Switch skill descriptions between English, Simplified Chinese, and legacy Japanese
 #
-# Usage: ./scripts/i18n/set-locale.sh [ja|en]
+# Usage: ./scripts/i18n/set-locale.sh [zh|ja|en]
 #
-# When 'ja': copies description-ja value into description field
+# When 'zh': copies description-zh value into description field
+# When 'ja': copies description-ja value into description field (falls back to description-zh)
 # When 'en': restores description to English default (from description-en backup)
 
 set -euo pipefail
@@ -20,10 +21,11 @@ NC='\033[0m'
 
 LOCALE="${1:-}"
 
-if [[ -z "$LOCALE" ]] || [[ "$LOCALE" != "ja" && "$LOCALE" != "en" ]]; then
-  echo "Usage: $0 [ja|en]"
+if [[ -z "$LOCALE" ]] || [[ "$LOCALE" != "zh" && "$LOCALE" != "ja" && "$LOCALE" != "en" ]]; then
+  echo "Usage: $0 [zh|ja|en]"
   echo ""
-  echo "  ja  - Set skill descriptions to Japanese"
+  echo "  zh  - Set skill descriptions to Simplified Chinese"
+  echo "  ja  - Set skill descriptions to Japanese (legacy compatibility mode; falls back to zh)"
   echo "  en  - Set skill descriptions to English (default)"
   exit 1
 fi
@@ -52,21 +54,36 @@ process_skill_dir() {
 
     local relative_path="${skill_file#$PROJECT_ROOT/}"
     local has_ja
+    local has_zh
     has_ja=$(grep -c "^description-ja:" "$skill_file" 2>/dev/null || true)
+    has_zh=$(grep -c "^description-zh:" "$skill_file" 2>/dev/null || true)
 
-    if [[ "$has_ja" -eq 0 ]]; then
-      echo -e "  ${YELLOW}⊘${NC} $relative_path (no description-ja, skipping)"
+    if [[ "$has_ja" -eq 0 && "$has_zh" -eq 0 ]]; then
+      echo -e "  ${YELLOW}⊘${NC} $relative_path (no description-zh/description-ja, skipping)"
       skipped=$((skipped + 1))
       continue
     fi
 
-    if [[ "$LOCALE" == "ja" ]]; then
-      # Extract description-ja value and write it to description
-      local ja_value
-      ja_value=$(grep "^description-ja:" "$skill_file" | sed 's/^description-ja: *//')
+    if [[ "$LOCALE" == "zh" || "$LOCALE" == "ja" ]]; then
+      local localized_value=""
+      local source_field=""
 
-      if [[ -z "$ja_value" ]]; then
-        echo -e "  ${RED}✗${NC} $relative_path (empty description-ja)"
+      if [[ "$LOCALE" == "zh" && "$has_zh" -gt 0 ]]; then
+        localized_value=$(grep "^description-zh:" "$skill_file" | sed 's/^description-zh: *//')
+        source_field="description-zh"
+      elif [[ "$LOCALE" == "ja" && "$has_ja" -gt 0 ]]; then
+        localized_value=$(grep "^description-ja:" "$skill_file" | sed 's/^description-ja: *//')
+        source_field="description-ja"
+      elif [[ "$LOCALE" == "zh" && "$has_ja" -gt 0 ]]; then
+        localized_value=$(grep "^description-ja:" "$skill_file" | sed 's/^description-ja: *//')
+        source_field="description-ja"
+      elif [[ "$has_zh" -gt 0 ]]; then
+        localized_value=$(grep "^description-zh:" "$skill_file" | sed 's/^description-zh: *//')
+        source_field="description-zh"
+      fi
+
+      if [[ -z "$localized_value" ]]; then
+        echo -e "  ${RED}✗${NC} $relative_path (empty localized description)"
         errors=$((errors + 1))
         continue
       fi
@@ -83,9 +100,9 @@ description-en: ${en_value}
 " "$skill_file"
       fi
 
-      # Replace description with Japanese value
-      sed -i '' "s|^description: .*|description: ${ja_value}|" "$skill_file"
-      echo -e "  ${GREEN}✓${NC} $relative_path → ja"
+      # Replace description with localized value
+      sed -i '' "s|^description: .*|description: ${localized_value}|" "$skill_file"
+      echo -e "  ${GREEN}✓${NC} $relative_path → ${LOCALE} (${source_field})"
       updated=$((updated + 1))
 
     elif [[ "$LOCALE" == "en" ]]; then

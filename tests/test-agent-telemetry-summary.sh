@@ -1,5 +1,5 @@
 #!/bin/bash
-# agent telemetry が statusline / trace / usage から役割別に集計されることを確認
+# 验证 agent telemetry 能按角色汇总 statusline / trace / usage 数据
 
 set -euo pipefail
 

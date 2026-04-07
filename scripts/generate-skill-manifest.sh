@@ -91,6 +91,7 @@ function parseFrontmatter(filePath) {
 
 function parseDoNotUseFor(frontmatter) {
   const candidates = [
+    frontmatter['description-zh'],
     frontmatter['description-en'],
     frontmatter['description-ja'],
     frontmatter.description,
@@ -145,6 +146,7 @@ const skills = skillFiles
       name: frontmatter.name || path.basename(path.dirname(filePath)),
       description: frontmatter.description || null,
       description_en: frontmatter['description-en'] || null,
+      description_zh: frontmatter['description-zh'] || null,
       description_ja: frontmatter['description-ja'] || null,
       allowed_tools: Array.isArray(frontmatter['allowed-tools']) ? frontmatter['allowed-tools'] : [],
       argument_hint: frontmatter['argument-hint'] || null,

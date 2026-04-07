@@ -1,16 +1,16 @@
 # Phase 21 Release Checklist
 
-最終更新: 2026-03-06
+最后更新：2026-03-06
 
-このチェックリストは `trust repair`, `evidence pack`, `positioning refresh` を含む変更をリリース判断するときの確認表です。
+这份清单用于判断是否可以发布包含 `trust repair`、`evidence pack`、`positioning refresh` 的改动。
 
 ## Surfaces
 
-- [ ] `VERSION` と `.claude-plugin/plugin.json` が一致している
-- [ ] README / README_ja が latest release badge を使っている
-- [ ] README / README_ja のリンク切れがない
-- [ ] `docs/distribution-scope.md` と `Plans.md` の記述が一致している
-- [ ] `docs/claims-audit.md` の分類が今回の文言と矛盾していない
+- [ ] `VERSION` 与 `.claude-plugin/plugin.json` 保持一致
+- [ ] README / README_zh / README_ja 都使用 latest release badge
+- [ ] README / README_zh / README_ja 没有失效链接
+- [ ] `docs/distribution-scope.md` 与 `Plans.md` 的描述保持一致
+- [ ] `docs/claims-audit.md` 中的分类与本次文案不冲突
 
 ## Evidence
 
@@ -19,23 +19,23 @@
 - [ ] `./scripts/ci/check-consistency.sh`
 - [ ] `cd core && npm test`
 - [ ] `./scripts/evidence/run-work-all-smoke.sh`
-- [ ] 必要なら `./scripts/evidence/run-work-all-success.sh --full`
-- [ ] live Claude 完走を示したい場合は `./scripts/evidence/run-work-all-success.sh --full --strict-live`
-- [ ] 必要なら `./scripts/evidence/run-work-all-failure.sh --full`
+- [ ] 如有需要，执行 `./scripts/evidence/run-work-all-success.sh --full`
+- [ ] 如果要强调 live Claude 真实跑通 happy path，则执行 `./scripts/evidence/run-work-all-success.sh --full --strict-live`
+- [ ] 如有需要，执行 `./scripts/evidence/run-work-all-failure.sh --full`
 
 ## Artifact Review
 
-- [ ] `docs/evidence/work-all.md` の説明と生成物が一致している
-- [ ] `out/evidence/work-all/` の直近 artifact を確認した
-- [ ] success / failure のどちらが未検証かを release note に明記する
+- [ ] `docs/evidence/work-all.md` 中的说明与实际生成物一致
+- [ ] 已检查 `out/evidence/work-all/` 中最近的 artifact
+- [ ] 在 release note 中明确写出 success / failure 哪一侧仍未验证
 
 ## Release Decision
 
-- [ ] 今回の変更が release metadata 更新を伴うか判定した
-- [ ] GitHub Release / tag 作成の明示承認を得た
-- [ ] 告知文面で `trust repair`, `evidence pack`, `positioning refresh` を混ぜずに整理した
+- [ ] 已判断本次改动是否需要更新 release metadata
+- [ ] 已获得创建 GitHub Release / tag 的明确批准
+- [ ] 对外公告中已将 `trust repair`、`evidence pack`、`positioning refresh` 分开表述，避免混在一起
 
 ## Current Recommendation (2026-03-06)
 
-- replay fallback 付きの evidence tooling を出すだけなら release 可能です。
-- ただし「live Claude がそのまま happy path を完走した」と強く告知するなら、`--strict-live` artifact を取ってからにします。
+- 如果这次只是发布带 replay fallback 的 evidence tooling，可以直接 release。
+- 但如果要强宣称“live Claude 原样跑通 happy path”，则应先补齐 `--strict-live` artifact。

@@ -10,9 +10,9 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 cat > "${TMP_DIR}/Plans.md" <<'EOF'
 | Task | 内容 | DoD | Depends | Status |
 |------|------|-----|---------|--------|
-| 32.1.1 | contract を作る | runtime validation を contract に載せる | 32.0.1 | cc:TODO |
-| 32.2.2 | browser evaluator を追加する | browser で UI フローを確認する | 32.2.1 | cc:TODO |
-| 32.2.5 | browser_mode: exploratory を扱う | exploratory mode で AgentBrowser を優先する | 32.2.2 | cc:TODO |
+| 32.1.1 | 生成 contract | 将 runtime validation 写入 contract | 32.0.1 | cc:TODO |
+| 32.2.2 | 增加 browser evaluator | 用浏览器检查 UI 流程 | 32.2.1 | cc:TODO |
+| 32.2.5 | 支持 browser_mode: exploratory | 在 exploratory mode 下优先使用 AgentBrowser | 32.2.2 | cc:TODO |
 EOF
 
 cat > "${TMP_DIR}/package.json" <<'EOF'

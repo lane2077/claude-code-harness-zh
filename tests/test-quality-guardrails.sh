@@ -1,29 +1,29 @@
 #!/bin/bash
 # test-quality-guardrails.sh
-# テスト改ざん防止機能（3層防御戦略）の検証テスト
+# 测试篡改防护功能（3 层防御策略）验证测试
 #
-# テスト対象:
-# - 第1層: Rules テンプレートの存在と構造
-# - 第2層: Skills の品質ガードレール統合
-# - harness-init での展開設定
+# 测试对象：
+# - 第 1 层：Rules 模板的存在性与结构
+# - 第 2 层：Skills 的质量 guardrail 集成
+# - harness-init 中的展开配置
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# カウンター
+# 计数器
 PASSED=0
 FAILED=0
 TOTAL=0
 
-# カラー出力
+# 彩色输出
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 NC='\033[0m' # No Color
 
-# テスト関数
+# 测试函数
 assert_file_exists() {
   local file="$1"
   local description="$2"
@@ -97,171 +97,171 @@ assert_json_key_exists() {
 }
 
 echo "=================================================="
-echo "テスト改ざん防止機能（3層防御戦略）検証"
+echo "测试篡改防护功能（3 层防御策略）验证"
 echo "=================================================="
 echo ""
 
 # ============================================
-# 第1層: Rules テンプレートの検証
+# 第 1 层：Rules 模板验证
 # ============================================
-echo "## 第1層: Rules テンプレート"
+echo "## 第 1 层：Rules 模板"
 echo ""
 
-# テスト品質ルールテンプレートの存在
+# 测试质量规则模板是否存在
 assert_file_exists \
   "templates/rules/test-quality.md.template" \
-  "test-quality.md.template が存在する"
+  "test-quality.md.template 存在"
 
-# 実装品質ルールテンプレートの存在
+# 实现质量规则模板是否存在
 assert_file_exists \
   "templates/rules/implementation-quality.md.template" \
-  "implementation-quality.md.template が存在する"
+  "implementation-quality.md.template 存在"
 
-# test-quality.md の必須コンテンツ
+# test-quality.md 的必需内容
 assert_file_contains \
   "templates/rules/test-quality.md.template" \
   "it.skip|test.skip" \
-  "test-quality.md に skip 禁止パターンが含まれる"
+  "test-quality.md 包含 skip 禁止模式"
 
 assert_file_contains \
   "templates/rules/test-quality.md.template" \
   "eslint|lint|disable" \
-  "test-quality.md に lint 設定改ざん禁止が含まれる"
+  "test-quality.md 包含禁止篡改 lint 设置的规则"
 
 assert_file_contains \
   "templates/rules/test-quality.md.template" \
   "_harness_template" \
-  "test-quality.md にフロントマターメタデータが含まれる"
+  "test-quality.md 包含 frontmatter 元数据"
 
-# implementation-quality.md の必須コンテンツ
+# implementation-quality.md 的必需内容
 assert_file_contains \
   "templates/rules/implementation-quality.md.template" \
-  "ハードコード|hardcode" \
-  "implementation-quality.md にハードコード禁止が含まれる"
+  "硬编码|hardcode" \
+  "implementation-quality.md 包含禁止硬编码的规则"
 
 assert_file_contains \
   "templates/rules/implementation-quality.md.template" \
-  "スタブ|stub" \
-  "implementation-quality.md にスタブ禁止が含まれる"
+  "桩|stub" \
+  "implementation-quality.md 包含禁止桩代码的规则"
 
 assert_file_contains \
   "templates/rules/implementation-quality.md.template" \
   "_harness_template" \
-  "implementation-quality.md にフロントマターメタデータが含まれる"
+  "implementation-quality.md 包含 frontmatter 元数据"
 
-# template-registry.json への登録
+# template-registry.json 注册项
 assert_json_key_exists \
   "templates/template-registry.json" \
   '.templates["rules/test-quality.md.template"]' \
-  "template-registry.json に test-quality.md が登録されている"
+  "template-registry.json 已注册 test-quality.md"
 
 assert_json_key_exists \
   "templates/template-registry.json" \
   '.templates["rules/implementation-quality.md.template"]' \
-  "template-registry.json に implementation-quality.md が登録されている"
+  "template-registry.json 已注册 implementation-quality.md"
 
 echo ""
 
 # ============================================
-# 第2層: Skills の品質ガードレール検証
+# 第 2 层：Skills 质量 guardrail 验证
 # ============================================
-echo "## 第2層: Skills 品質ガードレール"
+echo "## 第 2 层：Skills 质量 guardrail"
 echo ""
 
-# impl スキルの品質ガードレール
+# impl 技能的质量 guardrail
 assert_file_contains \
   "skills/impl/SKILL.md" \
-  "品質ガードレール|Quality Guardrails" \
-  "impl/SKILL.md に品質ガードレールセクションがある"
+  "质量护栏|Quality Guardrails" \
+  "impl/SKILL.md 含有质量 guardrail 章节"
 
 assert_file_contains \
   "skills/impl/SKILL.md" \
-  "禁止パターン|Prohibited|禁止" \
-  "impl/SKILL.md に禁止パターンが定義されている"
+  "禁止模式|Prohibited|禁止" \
+  "impl/SKILL.md 定义了禁止模式"
 
 assert_file_contains \
   "skills/impl/SKILL.md" \
   "purpose-driven|Purpose-Driven|目的駆動" \
-  "impl/SKILL.md に Purpose-Driven Implementation 原則がある"
+  "impl/SKILL.md 含有 Purpose-Driven Implementation 原则"
 
-# verify スキルの品質ガードレール
+# verify 技能的质量 guardrail
 assert_file_contains \
   "skills/verify/SKILL.md" \
-  "品質ガードレール|Quality Guardrails" \
-  "verify/SKILL.md に品質ガードレールセクションがある"
-
-assert_file_contains \
-  "skills/verify/SKILL.md" \
-  "改ざん禁止|Tampering Prohibited|禁止" \
-  "verify/SKILL.md に改ざん禁止パターンが定義されている"
+  "质量护栏|Quality Guardrails" \
+  "verify/SKILL.md 含有质量 guardrail 章节"
 
 assert_file_contains \
   "skills/verify/SKILL.md" \
-  "承認リクエスト|Approval Request" \
-  "verify/SKILL.md に承認リクエスト形式がある"
+  "禁止篡改|Tampering Prohibited|禁止" \
+  "verify/SKILL.md 定义了禁止篡改模式"
+
+assert_file_contains \
+  "skills/verify/SKILL.md" \
+  "审批请求|Approval Request" \
+  "verify/SKILL.md 含有审批请求格式"
 
 echo ""
 
 # ============================================
-# harness-init 統合検証
+# harness-init 集成验证
 # ============================================
-echo "## harness-init 統合"
+echo "## harness-init 集成"
 echo ""
 
-# harness-init での品質ルール展開設定（スキル移行後）
+# harness-init 中的质量规则展开设置（技能迁移后）
 assert_file_contains \
   "skills/harness-init/SKILL.md" \
   "setup|Setup|Environment" \
-  "harness-init にセットアップ機能が含まれる"
+  "harness-init 包含 setup 功能"
 
-# 品質ルールファイルの存在確認
+# 检查质量规则文件是否存在
 assert_file_contains \
   ".claude/rules/test-quality.md" \
-  "テスト改ざん|Test Tampering|禁止" \
-  "test-quality.md にテスト改ざん防止ルールがある"
+  "测试篡改|Test Tampering|禁止" \
+  "test-quality.md 包含测试篡改防护规则"
 
 assert_file_contains \
   ".claude/rules/implementation-quality.md" \
   "形骸化|stub|placeholder" \
-  "implementation-quality.md に形骸化実装禁止ルールがある"
+  "implementation-quality.md 包含禁止空壳实现的规则"
 
 echo ""
 
 # ============================================
-# ドキュメント検証
+# 文档验证
 # ============================================
-echo "## ドキュメント"
+echo "## 文档"
 echo ""
 
-# CLAUDE.md のテスト改ざん防止セクション
+# CLAUDE.md 中的测试篡改防护章节
 assert_file_contains \
   "CLAUDE.md" \
-  "テスト改ざん防止|Test Tampering Prevention" \
-  "CLAUDE.md にテスト改ざん防止セクションがある"
+  "测试篡改防护|Test Tampering Prevention" \
+  "CLAUDE.md 含有测试篡改防护章节"
 
 assert_file_contains \
   "CLAUDE.md" \
-  "3層防御|3-layer|第1層|第2層|第3層" \
-  "CLAUDE.md に3層防御戦略の説明がある"
+  "3层防御|3-layer|第1层|第2层|第3层" \
+  "CLAUDE.md 含有 3 层防御策略说明"
 
-# README.md の品質保証関連の言及
+# README.md 中有关质量保证的提及
 assert_file_contains \
   "README.md" \
   "Test tampering|Quality|品質" \
-  "README.md に品質保証関連の言及がある"
+  "README.md 含有质量保证相关说明"
 
-# 設計ドキュメント
+# 设计文档
 assert_file_exists \
   "docs/QUALITY_GUARD_DESIGN.md" \
-  "第3層 Hooks 設計ドキュメントが存在する"
+  "第 3 层 Hooks 设计文档存在"
 
 echo ""
 
 # ============================================
-# 結果サマリー
+# 结果汇总
 # ============================================
 echo "=================================================="
-echo "テスト結果"
+echo "测试结果"
 echo "=================================================="
 echo ""
 echo "合計: $TOTAL"
@@ -270,9 +270,9 @@ echo -e "失敗: ${RED}$FAILED${NC}"
 echo ""
 
 if [ $FAILED -eq 0 ]; then
-  echo -e "${GREEN}✓ すべてのテストが成功しました${NC}"
+  echo -e "${GREEN}✓ 所有测试均已通过${NC}"
   exit 0
 else
-  echo -e "${RED}✗ $FAILED 件のテストが失敗しました${NC}"
+  echo -e "${RED}✗ 有 $FAILED 项测试失败${NC}"
   exit 1
 fi

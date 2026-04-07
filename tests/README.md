@@ -1,16 +1,16 @@
-# テストスイート
+# 测试套件
 
-このディレクトリには、claude-code-harnessプラグインの品質を保証するためのテストが含まれています。
+这个目录里放的是用于保障 `claude-code-harness` 插件质量的测试。
 
-## VibeCoder向けテスト
+## 面向 VibeCoder 的测试
 
-エンタープライズレベルの複雑なテストではなく、**1人でクライアントプロジェクトをこなすVibeCoder**が、プラグインが正しく動作することを簡単に確認できるシンプルなテストです。
+这些不是企业级的复杂测试，而是让**独自承接客户项目的 VibeCoder**也能快速确认插件是否正常工作的轻量测试。
 
-## テストの実行方法
+## 如何运行测试
 
-### プラグイン構造の検証
+### 验证插件结构
 
-プラグインの基本構造が正しいかを検証します：
+用于检查插件的基础结构是否正确：
 
 ```bash
 ./tests/validate-plugin.sh
@@ -18,81 +18,81 @@
 ./scripts/ci/check-consistency.sh
 ```
 
-### Unified Memory 検証
+### Unified Memory 验证
 
-共通メモリdaemonの基本動作を検証します：
+验证统一 memory daemon 的基础行为：
 
 ```bash
 ./tests/test-memory-daemon.sh
 ```
 
-ゾンビプロセスが残らないかをループ検証します：
+循环验证是否会残留僵尸进程：
 
 ```bash
 ./tests/test-memory-daemon-zombie.sh 100
 ```
 
-検索品質（hybrid ranking / privacy filter / API経路）を検証します：
+验证搜索质量（hybrid ranking / privacy filter / API 路径）：
 
 ```bash
 ./tests/test-memory-search-quality.sh
 ```
 
-これらの検証は以下を確認します：
+这些验证主要确认以下内容：
 
-1. **プラグイン構造**: plugin.jsonの存在と妥当性
-2. **コマンド**: 登録されたコマンドファイルの存在
-3. **スキル**: スキル定義の存在と基本的な品質
-4. **エージェント**: エージェント定義の存在
-5. **フック**: hooks.jsonの妥当性
-6. **スクリプト**: 自動化スクリプトの存在と実行権限
-7. **ドキュメント**: README等の必須ドキュメント
+1. **插件结构**：plugin.json 是否存在且有效
+2. **命令**：已注册的命令文件是否存在
+3. **技能**：技能定义是否存在且具备基本质量
+4. **代理**：代理定义是否存在
+5. **Hooks**：hooks.json 是否有效
+6. **脚本**：自动化脚本是否存在且具备执行权限
+7. **文档**：README 等必需文档是否存在
 
-### 期待される出力
+### 期望输出
 
 ```
 ==========================================
-Claude harness - プラグイン検証テスト
+Claude harness - 插件验证测试
 ==========================================
 
-1. プラグイン構造の検証
+1. 插件结构验证
 ----------------------------------------
-✓ plugin.json が存在します
-✓ plugin.json は有効なJSONです
-✓ plugin.json に name フィールドがあります
-✓ plugin.json に version フィールドがあります
+✓ plugin.json 存在
+✓ plugin.json 是合法 JSON
+✓ plugin.json 包含 name 字段
+✓ plugin.json 包含 version 字段
 ...
 
 ==========================================
-テスト結果サマリー
+测试结果汇总
 ==========================================
 合格: 25
 警告: 1
 失敗: 0
 
-✓ 全てのテストに合格しました！
+✓ 所有测试均已通过！
 ```
 
-## テストの追加
+## 新增测试时
 
-新しいコマンドやスキルを追加した場合、このテストを実行して構造が正しいことを確認してください。
+新增命令或技能后，请运行这些测试，确认结构依然正确。
 
-## CI/CDでの利用
+## 在 CI/CD 中的使用
 
-GitHub Actions では `.github/workflows/validate-plugin.yml` が以下を実行します。
+GitHub Actions 中的 `.github/workflows/validate-plugin.yml` 会执行以下命令。
 
 - `./tests/validate-plugin.sh`
 - `./scripts/ci/check-consistency.sh`
 - `./tests/test-codex-package.sh`
 - `cd core && npm test`
 
-`/harness-work all` の success / failure fixture は smoke / full を分けて管理しています。詳細は [docs/evidence/work-all.md](../docs/evidence/work-all.md) を参照してください。
+`/harness-work all` 的 success / failure fixture 采用 smoke / full 分层管理。详情见 [docs/evidence/work-all.md](../docs/evidence/work-all.md)。
 
-## トラブルシューティング
+## 故障排查
 
-### jqコマンドが見つからない
+### 找不到 `jq` 命令
 
-テストスクリプトは`jq`コマンドを使用します。インストールされていない場合：
+测试脚本依赖 `jq`。如果本机没有安装，可按下面方式安装：
 
 ```bash
 # macOS
@@ -105,17 +105,17 @@ sudo apt-get install jq
 sudo apt-get install jq
 ```
 
-### テストが失敗する場合
+### 测试失败时
 
-1. エラーメッセージを確認
-2. 該当するファイルが存在するか確認
-3. JSONファイルの構文エラーがないか確認
+1. 先看错误信息
+2. 确认相关文件是否存在
+3. 确认 JSON 文件是否有语法错误
 
-## VibeCoder向けのポイント
+## 对 VibeCoder 来说的重点
 
-- **シンプル**: 複雑なテストフレームワークは不要
-- **実用的**: 実際に問題になる構造エラーを検出
-- **高速**: 数秒で完了
-- **わかりやすい**: 結果が一目でわかる
+- **简单**：不依赖复杂的测试框架
+- **实用**：重点发现真正会造成问题的结构性错误
+- **快速**：通常几秒就能跑完
+- **直观**：结果一眼就能看懂
 
-このテストは、プラグインを変更した後に「壊れていないか」を素早く確認するためのものです。
+这些测试的目的，就是在修改插件后，快速确认“有没有被改坏”。

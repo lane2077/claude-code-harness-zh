@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-agent-eval 結果 → Breezing analyzer 形式への変換スクリプト
+将 agent-eval 结果转换为 Breezing analyzer 格式的脚本
 
-agent-eval の結果ディレクトリ構造:
+agent-eval 的结果目录结构：
   results/{experiment}/{timestamp}/
     ├── experiment.json
     └── {eval-name}/
@@ -11,9 +11,9 @@ agent-eval の結果ディレクトリ構造:
             ├── result.json
             └── transcript.jsonl
 
-変換先 (analyzer.py が期待する形式):
+转换目标（analyzer.py 期望的格式）：
   converted/{timestamp}/
-    └── result.json (各実行ごとに1ファイル)
+    └── result.json（每次执行一个文件）
 """
 
 import json
@@ -24,13 +24,13 @@ from typing import Any, Dict, List
 def convert_experiment(
     experiment_dir: Path, condition: str
 ) -> List[Dict[str, Any]]:
-    """1つの experiment ディレクトリを変換"""
+    """转换单个 experiment 目录"""
     results = []
 
     for eval_dir in sorted(experiment_dir.iterdir()):
         if not eval_dir.is_dir():
             continue
-        # experiment.json はスキップ
+        # 跳过 experiment.json
         if eval_dir.name.startswith(".") or eval_dir.name == "experiment.json":
             continue
 
@@ -88,7 +88,7 @@ def convert_experiment(
 def collect_sequential_results(
     results_dir: Path, condition: str
 ) -> List[Dict[str, Any]]:
-    """_seq_{condition}_task-XX ディレクトリから結果を収集"""
+    """从 _seq_{condition}_task-XX 目录中收集结果"""
     all_results = []
     prefix = f"_seq_{condition}_"
 
@@ -96,7 +96,7 @@ def collect_sequential_results(
         if not seq_dir.is_dir() or not seq_dir.name.startswith(prefix):
             continue
 
-        # _seq_vanilla_task-01/<timestamp>/ → timestamp dir の中に task-XX がある
+        # _seq_vanilla_task-01/<timestamp>/ → task-XX 位于 timestamp 目录内部
         for timestamp_dir in sorted(seq_dir.iterdir()):
             if not timestamp_dir.is_dir():
                 continue
@@ -165,7 +165,7 @@ def main():
             all_results.extend(breezing_results)
             print(f"Converted {len(breezing_results)} breezing results")
 
-    # 各結果を個別の result.json として保存
+    # 将每个结果分别保存为独立的 result.json
     for result in all_results:
         task_id = result["task_id"]
         condition = result["condition"]

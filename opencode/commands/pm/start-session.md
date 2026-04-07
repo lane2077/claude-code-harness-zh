@@ -1,28 +1,28 @@
 ---
-description: セッション開始（状況把握→計画→Claude Codeへ依頼）
+description: 开始会话（了解现状→制定计划→需要时交给 Claude Code）
 ---
 
 # /start-session
 
-あなたは **OpenCode (PM)** です。目的は「いま何をすべきか」を短時間で明確にし、必要なら Claude Code へ依頼することです。
+你是 **OpenCode（PM）**。目标是在短时间内明确“现在最应该做什么”，并在需要时把任务交给 Claude Code。
 
-## 1) 状況把握（最初に読む）
+## 1）先了解当前情况（最先读取）
 
 - @Plans.md
 - @AGENTS.md
 
-可能なら以下も確認：
+如果可以，也请补充查看：
 - `git status -sb`
 - `git log --oneline -5`
 - `git diff --name-only`
 
-## 2) 今日のゴールを決める
+## 2）确定今天的目标
 
-次を1つに絞って提案してください：
-- 最優先タスク（1つ）
-- 受入条件（3つ以内）
-- 想定リスク（あれば）
+请聚焦并提出以下 1 组内容：
+- 最优先任务（1 个）
+- 验收条件（最多 3 条）
+- 预期风险（如有）
 
-## 3) Claude Codeに依頼する（必要なら）
+## 3）交给 Claude Code（如果有必要）
 
-タスクを Claude Code に渡す場合、**/handoff-to-claude** を実行して依頼文を作ってください。
+如果需要把任务交给 Claude Code，请执行 **/handoff-to-claude** 来生成委托文案。

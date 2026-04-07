@@ -1,31 +1,31 @@
-# 主要コマンド一覧
+# 主要命令列表
 
-Claude harness 開発時に使用するコマンドとハンドオフの一覧です。
+这里汇总了开发 Claude harness 时常用的命令和 handoff 入口。
 
-## 主要コマンド（開発時に使用）
+## 主要命令（开发时使用）
 
-| コマンド | 用途 |
-|---------|------|
-| `/plan-with-agent` | 改善タスクを Plans.md に追加 |
-| `/work` | タスクを実装（スコープ自動判断、--codex 対応） |
-| `/breezing` | Agent Teams でチーム並列完走（--codex 対応） |
-| `/reload-plugins` | スキル/フック編集後の即時反映（再起動不要） |
-| `/harness-review` | 変更内容をレビュー |
-| `/validate` | プラグイン検証 |
-| `/remember` | 学習事項を記録 |
+| 命令 | 用途 |
+|------|------|
+| `/plan-with-agent` | 把改进任务写入 Plans.md |
+| `/work` | 实现任务（自动判断 scope，支持 `--codex`） |
+| `/breezing` | 通过 Agent Teams 并行跑完整个流程（支持 `--codex`） |
+| `/reload-plugins` | 编辑技能 / hook 后立即生效（无需重启） |
+| `/harness-review` | 评审变更内容 |
+| `/validate` | 验证插件结构 |
+| `/remember` | 记录本次学习与经验 |
 
-## ハンドオフ
+## Handoff
 
-| コマンド | 用途 |
-|---------|------|
-| `/handoff-to-cursor` | Cursor 運用時の完了報告 |
+| 命令 | 用途 |
+|------|------|
+| `/handoff-to-cursor` | 在 Cursor 工作流里回报任务完成情况 |
 
-**スキル（会話で自動起動）**:
-- `handoff-to-impl` - 「実装役に渡して」→ PM → Impl への依頼
-- `handoff-to-pm` - 「PMに完了報告」→ Impl → PM への完了報告
+**技能（会话中自动触发）**：
+- `handoff-to-impl` - 用户说“交给实现角色”时触发，生成 PM → Impl 的委托
+- `handoff-to-pm` - 用户说“向 PM 回报完成”时触发，生成 Impl → PM 的完成回报
 
-## 関連ドキュメント
+## 相关文档
 
-- [CLAUDE.md](../CLAUDE.md) - プロジェクト開発ガイド
-- [docs/CLAUDE-skill-catalog.md](./CLAUDE-skill-catalog.md) - スキルカタログ
-- [docs/CLAUDE-feature-table.md](./CLAUDE-feature-table.md) - 新機能活用テーブル
+- [CLAUDE.md](../CLAUDE.md) - 项目开发指南
+- [docs/CLAUDE-skill-catalog.md](./CLAUDE-skill-catalog.md) - 技能目录
+- [docs/CLAUDE-feature-table.md](./CLAUDE-feature-table.md) - 新功能适配表

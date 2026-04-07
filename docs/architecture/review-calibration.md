@@ -1,6 +1,6 @@
 # Review Calibration
 
-レビューの drift を抑えるための保存形式と運用ルール。
+用于抑制 review drift 的存储格式与运行规则。
 
 ## 保存先
 
@@ -8,12 +8,12 @@
 - `.claude/state/review-calibration.jsonl`
 - `.claude/state/review-few-shot-bank.json`
 
-## 記録ルール
+## 记录规则
 
-`review-result.json` に `calibration` が付いている場合、`record-review-calibration.sh`
-が `review-calibration.jsonl` に 1 行追記する。
+如果 `review-result.json` 中带有 `calibration`，`record-review-calibration.sh`
+就会向 `review-calibration.jsonl` 追加 1 行记录。
 
-`calibration.label` は次のいずれかに限定する。
+`calibration.label` 仅允许使用以下值之一。
 
 - `false_positive`
 - `false_negative`
@@ -22,11 +22,11 @@
 
 ## few-shot 更新
 
-`build-review-few-shot-bank.sh` は calibration log から最新のサンプルを抽出し、
-few-shot 用の JSON bank を再生成する。
+`build-review-few-shot-bank.sh` 会从 calibration log 中提取最新样本，
+并重新生成用于 few-shot 的 JSON bank。
 
-## 品質姿勢
+## 质量准则
 
-- 重大な不具合だけを `REQUEST_CHANGES` にする
-- 証拠のない違和感は `minor` か `recommendation` に留める
-- 指摘は後で few-shot に使える程度に短く具体的に書く
+- 只有重大缺陷才标记为 `REQUEST_CHANGES`
+- 没有证据支撑的不适感应降级为 `minor` 或 `recommendation`
+- 问题描述要足够简短具体，以便后续直接用于 few-shot

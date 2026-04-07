@@ -1,33 +1,33 @@
 #!/bin/bash
 # config-utils.sh
-# ハーネス設定ファイルからの値取得ユーティリティ
+# 从 Harness 配置文件中读取值的工具函数
 #
 # Usage: source "${SCRIPT_DIR}/config-utils.sh"
 #        plans_path=$(get_plans_file_path)
 
-# 設定ファイルのデフォルトパス
+# 配置文件默认路径
 CONFIG_FILE="${CONFIG_FILE:-.claude-code-harness.config.yaml}"
 
-# plansDirectory の検証（セキュリティ）
-# 絶対パス、親ディレクトリ参照、symlink脱出を拒否
+# 校验 plansDirectory（安全性）
+# 拒绝绝对路径、父目录引用和 symlink 逃逸
 validate_plans_directory() {
   local value="$1"
   local default="."
 
-  # 空の場合はデフォルト
+  # 为空时使用默认值
   [ -z "$value" ] && echo "$default" && return 0
 
-  # Security: 絶対パスを拒否
+  # Security: 拒绝绝对路径
   case "$value" in
     /*) echo "$default" && return 0 ;;
   esac
 
-  # Security: 親ディレクトリ参照 (..) を拒否
+  # Security: 拒绝父目录引用 (..)
   case "$value" in
     *..*)  echo "$default" && return 0 ;;
   esac
 
-  # Security: symlink脱出を検出（realpathが利用可能な場合）
+  # Security: 检测 symlink 逃逸（当 realpath 可用时）
   if command -v realpath >/dev/null 2>&1 && [ -e "$value" ]; then
     local project_root
     local resolved_path
@@ -35,11 +35,11 @@ validate_plans_directory() {
     resolved_path=$(realpath "$value" 2>/dev/null)
 
     if [ -n "$resolved_path" ]; then
-      # 解決されたパスがプロジェクトルート内にあるか確認
+      # 检查解析后的路径是否位于项目根目录内
       case "$resolved_path" in
-        "$project_root"/*) ;; # OK: プロジェクト内
-        "$project_root") ;;   # OK: プロジェクトルート自体
-        *) echo "$default" && return 0 ;; # NG: プロジェクト外
+        "$project_root"/*) ;; # OK: 项目内
+        "$project_root") ;;   # OK: 项目根目录本身
+        *) echo "$default" && return 0 ;; # NG: 项目外
       esac
     fi
   fi
@@ -47,7 +47,7 @@ validate_plans_directory() {
   echo "$value"
 }
 
-# plansDirectory 設定を取得（デフォルト: "."）
+# 获取 plansDirectory 配置（默认值: "."）
 get_plans_directory() {
   local default="."
 
@@ -58,14 +58,14 @@ get_plans_directory() {
 
   local value=""
 
-  # yq が利用可能な場合
+  # yq 可用时
   if command -v yq >/dev/null 2>&1; then
     value=$(yq -r '.plansDirectory // empty' "$CONFIG_FILE" 2>/dev/null)
   fi
 
-  # yq で取得できなかった場合、Python を試行
+  # 若 yq 无法取得，则尝试 Python
   if [ -z "$value" ] && command -v python3 >/dev/null 2>&1; then
-    # Python で YAML パース（pyyaml がない場合は空を返す）
+    # 用 Python 解析 YAML（如果没有 pyyaml 就返回空值）
     value=$(python3 - "$CONFIG_FILE" <<'PY' 2>/dev/null
 import sys
 try:
@@ -74,7 +74,7 @@ try:
         data = yaml.safe_load(f) or {}
     print(data.get('plansDirectory', ''))
 except ImportError:
-    # pyyaml not installed - return empty to trigger grep fallback
+    # pyyaml 未安装 - 返回空值以触发 grep fallback
     pass
 except:
     pass
@@ -82,24 +82,24 @@ PY
 )
   fi
 
-  # yq/Python で取得できなかった場合、grep + sed でフォールバック
+  # 若 yq / Python 都无法读取，则回退到 grep + sed
   if [ -z "$value" ]; then
     value=$(grep "^plansDirectory:" "$CONFIG_FILE" 2>/dev/null | sed 's/^plansDirectory:[[:space:]]*//' | tr -d '"' | tr -d "'" || echo "")
   fi
 
-  # 検証してから返す
+  # 校验后返回
   validate_plans_directory "$value"
 }
 
-# Plans.md のフルパスを取得
+# 获取 Plans.md 的完整路径
 get_plans_file_path() {
   local plans_dir
   plans_dir=$(get_plans_directory)
 
-  # ディレクトリ内で Plans.md を検索（大文字小文字を区別しない）
+  # 在目录内搜索 Plans.md（不区分大小写）
   for f in Plans.md plans.md PLANS.md PLANS.MD; do
     local full_path="${plans_dir}/${f}"
-    # "." の場合は "./" を省略
+    # 当目录为 "." 时省略 "./"
     [ "$plans_dir" = "." ] && full_path="$f"
 
     if [ -f "$full_path" ]; then
@@ -108,13 +108,13 @@ get_plans_file_path() {
     fi
   done
 
-  # 見つからない場合はデフォルトパスを返す
+  # 如果没找到则返回默认路径
   local default_path="${plans_dir}/Plans.md"
   [ "$plans_dir" = "." ] && default_path="Plans.md"
   echo "$default_path"
 }
 
-# Plans.md が存在するかチェック
+# 检查 Plans.md 是否存在
 plans_file_exists() {
   local plans_path
   plans_path=$(get_plans_file_path)

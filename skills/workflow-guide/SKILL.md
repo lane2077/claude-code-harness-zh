@@ -1,7 +1,8 @@
 ---
 name: workflow-guide
-description: "Cursor ↔ Claude Code 2-Agentワークフローのガイダンスを提供。Use when user asks about workflow, collaboration, or process. Do NOT load for: implementation work, workflow setup, or executing handoffs."
+description: "提供 Cursor ↔ Claude Code 2-Agent 工作流指导。用户询问工作流、协作方式或流程时使用。不要用于：实现工作、工作流搭建或实际执行交接。"
 description-en: "Provides guidance on Cursor ↔ Claude Code 2-agent workflow. Use when user asks about workflow, collaboration, or process. Do NOT load for: implementation work, workflow setup, or executing handoffs."
+description-zh: "提供 Cursor ↔ Claude Code 2-Agent 工作流指导。用户询问工作流、协作方式或流程时使用。不要用于：实现工作、工作流搭建或实际执行交接。"
 description-ja: "Cursor ↔ Claude Code 2-Agentワークフローのガイダンスを提供。Use when user asks about workflow, collaboration, or process. Do NOT load for: implementation work, workflow setup, or executing handoffs."
 allowed-tools: ["Read"]
 user-invocable: false

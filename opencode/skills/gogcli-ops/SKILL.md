@@ -1,8 +1,9 @@
 ---
 name: gogcli-ops
-description: "gogcli でGoogle Workspace操作（Drive/Sheets/Docs/Slides）。ユーザーがGoogleファイルの確認・検索・エクスポート・読み取り・更新をgogcliで依頼する時に使用。Trigger when a user asks to check, list, search, export, read, or update Google files via gogcli; when a Google URL/ID needs parsing; when auth/account selection or safe read-only workflows are needed; or when troubleshooting gogcli access/errors. Do NOT load for: general file operations, non-Google cloud storage, or standard shell commands."
+description: "使用 gogcli 处理 Google Workspace CLI 操作（Drive、Sheets、Docs、Slides）。当用户要求通过 gogcli 检查、列出、搜索、导出、读取或更新 Google 文件，或需要解析 Google URL/ID、选择账号、执行安全只读流程、排查 gogcli 访问问题时使用。不要用于：普通文件操作、非 Google 云存储或标准 shell 命令。"
 description-en: "Use gogcli for Google Workspace CLI operations (Drive/Sheets/Docs/Slides). Trigger when a user asks to check, list, search, export, read, or update Google files via gogcli; when a Google URL/ID needs parsing; when auth/account selection or safe read-only workflows are needed; or when troubleshooting gogcli access/errors. Do NOT load for: general file operations, non-Google cloud storage, or standard shell commands."
-description-ja: "gogcli でGoogle Workspace操作（Drive/Sheets/Docs/Slides）。ユーザーがGoogleファイルの確認・検索・エクスポート・読み取り・更新をgogcliで依頼する時に使用。Trigger when a user asks to check, list, search, export, read, or update Google files via gogcli; when a Google URL/ID needs parsing; when auth/account selection or safe read-only workflows are needed; or when troubleshooting gogcli access/errors. Do NOT load for: general file operations, non-Google cloud storage, or standard shell commands."
+description-zh: "使用 gogcli 处理 Google Workspace CLI 操作（Drive、Sheets、Docs、Slides）。当用户要求通过 gogcli 检查、列出、搜索、导出、读取或更新 Google 文件，或需要解析 Google URL/ID、选择账号、执行安全只读流程、排查 gogcli 访问问题时使用。不要用于：普通文件操作、非 Google 云存储或标准 shell 命令。"
+description-ja: "使用 gogcli 处理 Google Workspace CLI 操作（Drive、Sheets、Docs、Slides）。当用户要求通过 gogcli 检查、列出、搜索、导出、读取或更新 Google 文件，或需要解析 Google URL/ID、选择账号、执行安全只读流程、排查 gogcli 访问问题时使用。不要用于：普通文件操作、非 Google 云存储或标准 shell 命令。"
 allowed-tools: ["Read", "Bash", "Grep", "Glob"]
 ---
 

@@ -2,7 +2,7 @@
 
 最終更新: 2026-03-06
 
-このメモは公開 PR 用ではなく、README / LP / benchmark 更新時の内部根拠用です。
+这份备忘不是给公开 PR 用的，而是给 README / LP / benchmark 更新时提供内部依据。
 
 ## Snapshot
 
@@ -14,25 +14,25 @@
 
 ### Harness strengths
 
-- runtime enforcement が厚い。hooks と TypeScript core が明確
-- consistency check, validate-plugin, core test で「主張に対する検査導線」を作りやすい
-- Codex / OpenCode / Claude の multi-client 配布導線が repo に織り込まれている
+- runtime enforcement 更扎实，hooks 与 TypeScript core 的分层也更明确
+- 通过 consistency check、validate-plugin、core test，更容易建立“对外主张有对应验证”的检查链路
+- 仓库内部已经嵌入了 Codex / OpenCode / Claude 的 multi-client 分发路径
 
 ### Superpowers strengths
 
-- public narrative が鋭い。README の約束が分かりやすい
-- market adoption / social proof が非常に強い
-- operator 目線では「何を学べばいいか」が直感的
+- public narrative 更锋利，README 的承诺更容易理解
+- market adoption / social proof 非常强
+- 从 operator 视角看，“应该学什么”非常直观
 
 ### Harness weaknesses that matter
 
-- README / Plans / docs の自己矛盾があると、実力差より大きく信用を失う
-- 配布対象と repo 内残置物の境界が曖昧だと、保守コストの高さだけが先に見える
-- `/harness-work all` のような強い claim は、再現証拠がないと narrative で負ける
+- 一旦 README / Plans / docs 彼此矛盾，失去的信任会比真实实力差距还大
+- 如果分发对象与仓库残留物之间的边界不清，用户会先感受到维护成本过高
+- 像 `/harness-work all` 这样强势的 claim，如果缺少可复现证据，就会在 narrative 上吃亏
 
 ## Recommended Direction
 
-1. badge / docs / Plans drift を最優先で潰す
-2. `/harness-work all` evidence pack を公開導線に乗せる
-3. README を `5 verb skills + TypeScript guardrail engine` に再集中する
-4. 競合批判ではなく、runtime enforcement と verification で差別化する
+1. 优先消灭 badge / docs / Plans 的 drift
+2. 把 `/harness-work all` evidence pack 放到公开导线中
+3. 让 README 重新聚焦到 `5 verb skills + TypeScript guardrail engine`
+4. 不靠批评竞品，而是靠 runtime enforcement 与 verification 做差异化

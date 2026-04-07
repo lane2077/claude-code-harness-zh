@@ -1,273 +1,273 @@
 # Security Reviewer Profile
 
-`harness-review --security` で起動するセキュリティ専用レビュープロファイル。
-OWASP Top 10 をベースに、認証・認可・秘密情報・依存パッケージの脆弱性を網羅的にチェックする。
+这是由 `harness-review --security` 启动的安全专用评审 profile。
+它以 OWASP Top 10 为基础，全面检查认证、授权、敏感信息以及依赖包漏洞。
 
-> **Read-only 制約**: このプロファイルで動作する reviewer は
-> Read / Grep / Glob / Bash（読み取り専用コマンドのみ）を使用する。
-> Write / Edit / 書き込み系 Bash は一切実行しない。
+> **只读约束**：在该 profile 下运行的 reviewer
+> 只使用 Read / Grep / Glob / Bash（仅限只读命令）。
+> 不执行任何 Write / Edit / 写入型 Bash。
 
 ---
 
-## Security Review フロー
+## Security Review 流程
 
-### Step 1: 対象範囲を特定
+### Step 1: 确定检查范围
 
 ```bash
-# 変更ファイルを収集（BASE_REF は呼び出し元から引き継ぐ）
+# 收集变更文件（BASE_REF 由调用方传入）
 CHANGED_FILES="$(git diff --name-only --diff-filter=ACMR "${BASE_REF:-HEAD~1}")"
 git diff "${BASE_REF:-HEAD~1}" -- ${CHANGED_FILES}
 ```
 
-### Step 2: OWASP Top 10 チェック
+### Step 2: 检查 OWASP Top 10
 
-以下の各項目を **変更差分** と **関連ファイル** に対して確認する。
+对以下每一项，都要同时检查 **变更差异** 与 **相关文件**。
 
-#### A01: アクセス制御の不備 (Broken Access Control)
+#### A01: 访问控制失效（Broken Access Control）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| 認可チェックの抜け | ルート/エンドポイント定義に認証ミドルウェアが適用されているか |
-| 水平越権アクセス | ユーザー所有リソース取得時に `userId` 等でフィルタリングしているか |
-| 垂直越権アクセス | ロールチェック（admin/user/guest 等）が適切に実装されているか |
-| IDOR | URL パラメータやリクエストボディの ID が認可なしに受け入れられていないか |
-| ディレクトリトラバーサル | `../` を含むパス操作がサニタイズされているか |
+| 授权检查缺失 | 路由 / 端点定义中是否应用了认证中间件 |
+| 水平越权访问 | 获取用户资源时是否通过 `userId` 等字段做过滤 |
+| 垂直越权访问 | 角色检查（admin / user / guest 等）是否实现正确 |
+| IDOR | URL 参数或请求体中的 ID 是否在未授权情况下被直接接受 |
+| 目录遍历 | 包含 `../` 的路径操作是否已做净化 |
 
-**検出パターン（Grep で確認）**:
+**检测模式（用 Grep 检查）**：
 ```bash
-# 認証なしルート候補
+# 可能缺少认证的路由
 grep -rn "app\.\(get\|post\|put\|delete\|patch\)" --include="*.ts" --include="*.js"
-# userId なしでのDB取得
+# 未通过 userId 过滤的 DB 查询
 grep -rn "findById\|findOne\|select.*where" --include="*.ts"
 ```
 
-#### A02: 暗号化の失敗 (Cryptographic Failures)
+#### A02: 加密失败（Cryptographic Failures）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| 平文での機密情報保存 | パスワード、トークン、PII が平文で DB/ログに保存されていないか |
-| 弱いハッシュアルゴリズム | MD5 / SHA1 をパスワードハッシュに使用していないか |
-| 安全でない乱数 | `Math.random()` を認証トークン生成に使用していないか |
-| TLS 強度 | HTTP（非HTTPS）での機密データ送受信がないか |
-| 鍵のハードコード | 暗号鍵・IV が定数として埋め込まれていないか |
+| 明文保存敏感信息 | 密码、token、PII 是否被明文写入 DB / 日志 |
+| 使用弱哈希算法 | 是否把 MD5 / SHA1 用于密码哈希 |
+| 使用不安全随机数 | 是否用 `Math.random()` 生成认证 token |
+| TLS 强度不足 | 是否存在通过 HTTP（非 HTTPS）传输敏感数据 |
+| 密钥硬编码 | 加密密钥 / IV 是否作为常量写死 |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "md5\|sha1\|Math\.random\(\)" --include="*.ts" --include="*.js"
 grep -rn "createHash.*md5\|createHash.*sha1" --include="*.ts"
 grep -rn "http://" --include="*.ts" --include="*.js" --include="*.env*"
 ```
 
-#### A03: インジェクション (Injection)
+#### A03: 注入（Injection）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| SQL インジェクション | ユーザー入力を文字列連結で SQL に組み込んでいないか |
-| NoSQL インジェクション | MongoDB 等で `$where` や入力値を演算子として使用していないか |
-| コマンドインジェクション | `exec()` / `spawn()` にユーザー入力を渡していないか |
-| LDAP インジェクション | LDAP クエリにサニタイズなしの入力を使用していないか |
-| テンプレートインジェクション | テンプレートエンジンにユーザー入力を直接渡していないか |
+| SQL 注入 | 是否把用户输入直接拼接进 SQL 字符串 |
+| NoSQL 注入 | 在 MongoDB 等环境中是否把 `$where` 或输入值当作操作符使用 |
+| 命令注入 | 是否把用户输入传给 `exec()` / `spawn()` |
+| LDAP 注入 | LDAP 查询是否使用了未净化的输入 |
+| 模板注入 | 是否把用户输入直接交给模板引擎 |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "exec\|execSync\|spawn" --include="*.ts" --include="*.js"
 grep -rn "\`SELECT\|\"SELECT\|'SELECT" --include="*.ts" --include="*.js"
 grep -rn "\$where\|\$\[" --include="*.ts" --include="*.js"
 ```
 
-#### A04: 安全でない設計 (Insecure Design)
+#### A04: 不安全设计（Insecure Design）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| レート制限の欠如 | 認証エンドポイントにレート制限が実装されているか |
-| TOCTOU 競合状態 | チェック後・使用前の状態変更を悪用できないか |
-| ビジネスロジックの欠陥 | 状態遷移が不正な順序で実行できないか |
+| 缺少限流 | 认证端点是否实现了限流 |
+| TOCTOU 竞争条件 | 检查后、使用前的状态变化是否可被利用 |
+| 业务逻辑缺陷 | 状态迁移是否能以非法顺序执行 |
 
-#### A05: セキュリティの設定ミス (Security Misconfiguration)
+#### A05: 安全配置错误（Security Misconfiguration）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| デフォルト認証情報 | デフォルトパスワード/ユーザー名がそのまま使用されていないか |
-| 詳細なエラーメッセージ | スタックトレースや内部情報が本番でクライアントに返されないか |
-| 不要な機能の有効化 | デバッグエンドポイント・管理画面が本番で有効でないか |
-| HTTP セキュリティヘッダー | HSTS, CSP, X-Frame-Options 等が設定されているか |
-| CORS 設定 | `Access-Control-Allow-Origin: *` が本番で設定されていないか |
+| 默认认证信息 | 是否仍在使用默认密码 / 用户名 |
+| 过度详细的错误信息 | 生产环境下是否向客户端返回栈信息或内部细节 |
+| 不必要功能被启用 | 调试端点 / 管理页面是否在生产环境启用 |
+| HTTP 安全头 | 是否设置了 HSTS、CSP、X-Frame-Options 等 |
+| CORS 配置 | 生产环境中是否设置了 `Access-Control-Allow-Origin: *` |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "cors.*origin.*\*\|allowedOrigins.*\*" --include="*.ts" --include="*.js"
 grep -rn "debug.*true\|NODE_ENV.*development" --include="*.ts"
 grep -rn "console\.log.*password\|console\.log.*token\|console\.log.*secret" --include="*.ts"
 ```
 
-#### A06: 脆弱で古いコンポーネント (Vulnerable and Outdated Components)
+#### A06: 脆弱或过期组件（Vulnerable and Outdated Components）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| 既知の脆弱性を持つパッケージ | `package.json` の依存関係に CVE が報告されているバージョンがないか |
-| `npm audit` の結果 | high / critical 脆弱性が放置されていないか |
-| ロックファイルとの整合性 | `package-lock.json` / `yarn.lock` が最新か |
+| 含已知漏洞的包 | `package.json` 中是否依赖了已被报告 CVE 的版本 |
+| `npm audit` 结果 | 是否存在被放置的 high / critical 漏洞 |
+| 与锁文件的一致性 | `package-lock.json` / `yarn.lock` 是否为最新 |
 
-**確認コマンド**:
+**检查命令**：
 ```bash
-# package.json の依存関係を確認（読み取りのみ）
+# 查看 package.json 依赖（只读）
 cat package.json | grep -E '"dependencies"|"devDependencies"' -A 50 | head -60
-# ロックファイルの存在確認
+# 检查锁文件是否存在
 ls -la package-lock.json yarn.lock pnpm-lock.yaml 2>/dev/null
 ```
 
-#### A07: 識別と認証の失敗 (Identification and Authentication Failures)
+#### A07: 身份识别与认证失败（Identification and Authentication Failures）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| ブルートフォース対策 | ログイン試行回数の制限・アカウントロックが実装されているか |
-| 弱いパスワードポリシー | 最小文字数・複雑性の要件が設定されているか |
-| セッション固定攻撃 | ログイン後にセッション ID が再生成されているか |
-| セッション有効期限 | 長期間有効なセッション/トークンが適切に失効するか |
-| JWT 検証 | `alg: none` や弱い鍵での署名を受け入れていないか |
+| 暴力破解防护 | 是否实现了登录尝试次数限制 / 账户锁定 |
+| 弱密码策略 | 是否配置了最小长度与复杂度要求 |
+| 会话固定攻击 | 登录后是否重新生成 session ID |
+| 会话有效期 | 长期有效的 session / token 是否会正确失效 |
+| JWT 校验 | 是否没有接受 `alg: none` 或弱密钥签名 |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "jwt\.verify\|jwt\.sign" --include="*.ts" --include="*.js"
 grep -rn "expiresIn.*\|expire.*" --include="*.ts"
 grep -rn "algorithm.*none\|alg.*none" --include="*.ts" --include="*.js"
 ```
 
-#### A08: ソフトウェアとデータの整合性の失敗 (Software and Data Integrity Failures)
+#### A08: 软件与数据完整性失效（Software and Data Integrity Failures）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| 信頼できないソースからのコード実行 | 外部 CDN / URL から動的にスクリプトを読み込んでいないか |
-| デシリアライゼーション | 信頼できないデータを直接 `eval()` / `Function()` に渡していないか |
-| CI/CD パイプラインの保護 | ビルドスクリプトが外部入力を無検証で実行していないか |
+| 从不可信来源执行代码 | 是否从外部 CDN / URL 动态加载脚本 |
+| 反序列化 | 是否把不可信数据直接传给 `eval()` / `Function()` |
+| CI/CD 流水线保护 | 构建脚本是否在无校验情况下执行外部输入 |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "eval(\|new Function(" --include="*.ts" --include="*.js"
 grep -rn "require(.*\$\|import(.*\$" --include="*.ts" --include="*.js"
 ```
 
-#### A09: セキュリティのログと監視の失敗 (Security Logging and Monitoring Failures)
+#### A09: 安全日志与监控失效（Security Logging and Monitoring Failures）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| 認証失敗のログ | ログイン失敗・権限エラーが記録されているか |
-| 機密情報のログ出力 | パスワード・トークン・PII がログに含まれていないか |
-| ログインジェクション | ユーザー入力がログに直接書き込まれていないか（CRLF インジェクション） |
+| 认证失败日志 | 是否记录了登录失败与权限错误 |
+| 敏感信息日志输出 | 日志中是否包含密码、token、PII |
+| 日志注入 | 是否把用户输入直接写入日志（CRLF 注入） |
 
-#### A10: サーバーサイドリクエストフォージェリ (SSRF)
+#### A10: 服务器端请求伪造（SSRF）
 
-| チェック項目 | 確認方法 |
+| 检查项 | 检查方式 |
 |------------|---------|
-| ユーザー指定 URL へのリクエスト | ユーザー入力の URL に対して内部ネットワークへのアクセスが可能でないか |
-| URL バリデーション | 許可ドメインリストや IP フィルタリングが実装されているか |
-| リダイレクト追従 | リクエストライブラリが内部アドレスへのリダイレクトを追従しないか |
+| 请求用户指定的 URL | 用户输入的 URL 是否可访问内部网络 |
+| URL 校验 | 是否实现了允许域名列表或 IP 过滤 |
+| 跟随重定向 | 请求库是否会跟随跳转到内部地址 |
 
-**検出パターン**:
+**检测模式**：
 ```bash
 grep -rn "fetch(\|axios\.\|got(\|request(" --include="*.ts" --include="*.js"
 ```
 
 ---
 
-## 認証・認可 レビューポイント
+## 认证与授权评审要点
 
-### 認証フロー
-
-```
-1. 入力バリデーション → 型・長さ・形式チェックがあるか
-2. 認証処理 → タイミング攻撃対策（constantTimeCompare 等）があるか
-3. トークン発行 → 十分なエントロピー（crypto.randomBytes 等）があるか
-4. トークン保存 → httpOnly + Secure + SameSite Cookie か、LocalStorage か
-5. トークン検証 → 署名・有効期限・失効チェックが完全か
-6. ログアウト → サーバー側でのトークン無効化が実装されているか
-```
-
-### 認可フロー
+### 认证流程
 
 ```
-1. エンドポイントごとに必要なロールが明示されているか
-2. ミドルウェアとルートハンドラの両方でチェックされているか（多層防御）
-3. フロントエンドの非表示だけに依存していないか（バックエンド必須）
-4. リソースオーナーシップの検証が抜けていないか
+1. 输入校验 → 是否有类型、长度、格式检查
+2. 认证处理 → 是否有时序攻击防护（如 `constantTimeCompare`）
+3. Token 签发 → 是否具备足够熵值（如 `crypto.randomBytes`）
+4. Token 存储 → 是否使用 `httpOnly + Secure + SameSite` Cookie，还是落到了 LocalStorage
+5. Token 校验 → 签名、有效期、失效检查是否完整
+6. 登出 → 是否实现了服务端 token 失效
+```
+
+### 授权流程
+
+```
+1. 是否为每个端点明确声明了所需角色
+2. 是否同时在中间件和路由处理器中做了检查（多层防御）
+3. 是否只靠前端隐藏做授权（后端必须有校验）
+4. 是否漏掉了资源所有权校验
 ```
 
 ---
 
-## 秘密情報の取り扱い
+## 敏感信息处理
 
-### ハードコード検出
+### 硬编码检测
 
 ```bash
-# API キー・シークレットっぽいパターン
+# 看起来像 API key / secret 的模式
 grep -rn "api[_-]key\s*=\s*['\"][^'\"]\|secret\s*=\s*['\"][^'\"]" \
   --include="*.ts" --include="*.js" --include="*.sh"
 
-# AWS / GCP / Azure 認証情報
+# AWS / GCP / Azure 认证信息
 grep -rn "AKIA\|sk-[a-zA-Z0-9]\{20\}\|AIza" --include="*.ts" --include="*.js"
 
-# JWT 署名鍵のハードコード
+# JWT 签名密钥的硬编码
 grep -rn "jwt.*secret.*=\s*['\"][^'\"]\{8,\}" --include="*.ts" --include="*.js"
 
-# .env ファイルへのコミット
+# 将 .env 文件提交进版本库
 git diff "${BASE_REF:-HEAD~1}" -- .env .env.local .env.production
 ```
 
-### 環境変数の適切な利用
+### 正确使用环境变量
 
-| 良いパターン | 悪いパターン |
+| 好模式 | 坏模式 |
 |------------|------------|
 | `process.env.DATABASE_URL` | `"postgresql://user:pass@localhost/db"` |
 | `process.env.JWT_SECRET` | `const JWT_SECRET = "my-super-secret"` |
 | `process.env.API_KEY` | `const API_KEY = "sk-abc123..."` |
 
-### .env ファイルの管理
+### .env 文件管理
 
-- `.env.example` にダミー値が記載されているか
-- `.env` / `.env.local` が `.gitignore` に含まれているか
-- 本番シークレットが `.env.production` にコミットされていないか
+- `.env.example` 中是否写的是占位假值
+- `.env` / `.env.local` 是否已加入 `.gitignore`
+- 生产密钥是否没有被提交到 `.env.production`
 
 ```bash
-# .gitignore の確認
+# 检查 `.gitignore`
 grep -n "\.env" .gitignore 2>/dev/null
-# リポジトリに .env ファイルが含まれていないか
+# 检查仓库中是否包含 `.env` 文件
 git diff "${BASE_REF:-HEAD~1}" --name-only | grep "\.env"
 ```
 
 ---
 
-## 依存パッケージの既知脆弱性チェック
+## 检查依赖包的已知漏洞
 
-### package.json の確認手順
+### 检查 `package.json` 的步骤
 
-1. 変更された `package.json` を読み取る
-2. 新規追加・バージョンアップされたパッケージを特定する
-3. 既知の CVE データベース（NVD, Snyk, GitHub Advisory）との照合を推奨
+1. 读取已变更的 `package.json`
+2. 找出新加或升级的依赖包
+3. 建议对照已知 CVE 数据库（NVD、Snyk、GitHub Advisory）核查
 
 ```bash
-# 変更されたパッケージを確認
+# 检查发生变更的依赖包
 git diff "${BASE_REF:-HEAD~1}" -- package.json package-lock.json
 
-# 現在の依存関係バージョンを確認
+# 查看当前依赖版本
 cat package.json | python3 -c "import json,sys; d=json.load(sys.stdin); [print(k,v) for d2 in [d.get('dependencies',{}),d.get('devDependencies',{})] for k,v in d2.items()]" 2>/dev/null
 ```
 
-### 高リスクパッケージカテゴリ
+### 高风险依赖类别
 
-| カテゴリ | 注意点 |
+| 类别 | 注意点 |
 |---------|--------|
-| 認証ライブラリ | passport, jsonwebtoken, bcrypt — バージョンに依存した脆弱性が多い |
-| HTTP クライアント | axios, node-fetch, got — SSRF 対策のデフォルト設定を確認 |
-| テンプレートエンジン | handlebars, ejs, pug — RCE 脆弱性の過去事例あり |
-| XML パーサー | xml2js, fast-xml-parser — XXE 攻撃に注意 |
-| シリアライゼーション | serialize-javascript, node-serialize — RCE リスク |
-| 画像処理 | sharp, imagemagick — バッファオーバーフロー系の脆弱性 |
+| 认证类库 | passport、jsonwebtoken、bcrypt —— 与版本相关的漏洞很多 |
+| HTTP 客户端 | axios、node-fetch、got —— 需要确认默认 SSRF 防护行为 |
+| 模板引擎 | handlebars、ejs、pug —— 曾有 RCE 漏洞案例 |
+| XML 解析器 | xml2js、fast-xml-parser —— 注意 XXE 攻击 |
+| 序列化相关 | serialize-javascript、node-serialize —— 存在 RCE 风险 |
+| 图像处理 | sharp、imagemagick —— 需注意缓冲区溢出类漏洞 |
 
 ---
 
-## Security Review 出力形式
+## Security Review 输出格式
 
-通常の Code Review と同じ JSON スキーマを使用するが、`reviewer_profile: "security"` を設定する。
+使用与普通 Code Review 相同的 JSON schema，但将 `reviewer_profile` 设置为 `"security"`。
 
 ```json
 {
@@ -280,8 +280,8 @@ cat package.json | python3 -c "import json,sys; d=json.load(sys.stdin); [print(k
       "category": "Security",
       "owasp": "A03:2021 - Injection",
       "location": "src/api/users.ts:42",
-      "issue": "ユーザー入力を直接 SQL 文字列に連結している",
-      "suggestion": "プリペアドステートメントまたは ORM を使用する",
+      "issue": "用户输入被直接拼接进 SQL 字符串",
+      "suggestion": "请改用预编译语句或 ORM",
       "cwe": "CWE-89"
     }
   ],
@@ -291,21 +291,21 @@ cat package.json | python3 -c "import json,sys; d=json.load(sys.stdin); [print(k
 }
 ```
 
-### Security 固有フィールド
+### Security 专用字段
 
-| フィールド | 説明 |
+| 字段 | 说明 |
 |----------|------|
-| `owasp` | 該当する OWASP Top 10 カテゴリ（例: `A01:2021 - Broken Access Control`） |
-| `cwe` | 該当する CWE 番号（例: `CWE-89`） |
-| `cvss_estimate` | CVSS スコアの概算（Critical: 9.0+, High: 7.0-8.9, Medium: 4.0-6.9） |
+| `owasp` | 对应的 OWASP Top 10 类别（如 `A01:2021 - Broken Access Control`） |
+| `cwe` | 对应的 CWE 编号（如 `CWE-89`） |
+| `cvss_estimate` | CVSS 分值估算（Critical: 9.0+，High: 7.0-8.9，Medium: 4.0-6.9） |
 
-### Verdict 判定基準（Security モード）
+### Verdict 判定标准（Security 模式）
 
-Security モードでは通常より厳格な基準を適用する。
+在 Security 模式中，采用比普通模式更严格的标准。
 
-| 重要度 | 定義 | verdict |
+| 严重级别 | 定义 | verdict |
 |--------|------|---------|
-| **critical** | RCE, 認証バイパス, 機密情報の直接露出, SQLi/CMDi | 1 件でも REQUEST_CHANGES |
-| **major** | 不十分な認可チェック, ハードコードされた秘密情報, 脆弱な暗号化 | 1 件でも REQUEST_CHANGES |
-| **minor** | セキュリティヘッダーの欠如, 過剰なエラー情報, 軽微な設定ミス | APPROVE（修正推奨を添える） |
-| **recommendation** | セキュリティベストプラクティスの提案 | APPROVE |
+| **critical** | RCE、认证绕过、敏感信息直接暴露、SQLi / CMDi | 只要 1 条就 `REQUEST_CHANGES` |
+| **major** | 授权检查不足、硬编码敏感信息、脆弱加密方案 | 只要 1 条就 `REQUEST_CHANGES` |
+| **minor** | 缺少安全头、错误信息过多、轻微配置问题 | `APPROVE`（附带修复建议） |
+| **recommendation** | 安全最佳实践建议 | `APPROVE` |

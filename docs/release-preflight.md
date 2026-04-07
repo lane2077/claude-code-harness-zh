@@ -1,32 +1,32 @@
 # Release Preflight
 
-`scripts/release-preflight.sh` は、公開前に「今 release してよいか」を先に止めるための read-only チェックです。
-vendor-neutral を前提にしているので、AWS 固定や特定の deploy 基盤に依存しません。
+`scripts/release-preflight.sh` 是一个只读 preflight 检查，用来在真正发布前先判断“现在到底能不能发”。
+它按 vendor-neutral 原则设计，不依赖 AWS 或任何特定部署平台。
 
-## 何を見るか
+## 会检查什么
 
-- working tree が clean か
-- `CHANGELOG.md` に `[Unreleased]` があるか
-- `.env.example` と `.env` が大きくずれていないか。`.env` がない repo は warning に留め、managed secrets 前提の運用を止めすぎない
-- 既存の `healthcheck` / `preflight` コマンドが通るか
-- `agents/` / `core/` / `hooks/` / `scripts/` の shipped surface に `mockData` / `dummy` / `localhost` / `TODO` / `FIXME` などの残骸が残っていないかを警告する
-- 取得できる場合は CI の最新状態が成功しているか
+- working tree 是否干净
+- `CHANGELOG.md` 是否包含 `[Unreleased]`
+- `.env.example` 与 `.env` 是否严重偏离；如果 repo 根本没有 `.env`，则只给 warning，不强行阻断使用 managed secrets 的仓库
+- 现有 `healthcheck` / `preflight` 命令是否能通过
+- 会对 `agents/` / `core/` / `hooks/` / `scripts/` 这些 shipped surface 中遗留的 `mockData` / `dummy` / `localhost` / `TODO` / `FIXME` 等内容给出警告
+- 如果可以获取，还会检查 CI 最新状态是否成功
 
-## 使い方
+## 用法
 
 ```bash
 scripts/release-preflight.sh
 scripts/release-preflight.sh --root /path/to/other/repo
 ```
 
-## 環境変数
+## 环境变量
 
-- `HARNESS_RELEASE_PROJECT_ROOT`: 別 repo を点検したいときの root
-- `HARNESS_RELEASE_HEALTHCHECK_CMD`: repo 固有の healthcheck コマンド
-- `HARNESS_RELEASE_CI_STATUS_CMD`: CI 状態確認を差し替えたいときのコマンド
+- `HARNESS_RELEASE_PROJECT_ROOT`：要检查其它 repo 时指定其 root
+- `HARNESS_RELEASE_HEALTHCHECK_CMD`：repo 专用 healthcheck 命令
+- `HARNESS_RELEASE_CI_STATUS_CMD`：用于替换默认 CI 状态检查命令
 
-## dry-run との関係
+## 与 dry-run 的关系
 
-`/release --dry-run` でも preflight は必ず通す。
-dry-run は「公開操作をしない」という意味で、preflight は「公開してよい状態かを確認する」という意味。
-両者は別物なので、dry-run でも preflight は省略しない。
+即使执行 `/release --dry-run`，也必须先通过 preflight。
+dry-run 的含义是“这次不执行真正的发布动作”，而 preflight 的含义是“确认当前状态是否适合发布”。
+两者不是一回事，所以 dry-run 也不能跳过 preflight。

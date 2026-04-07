@@ -13,7 +13,7 @@ cat > "${TMP_DIR}/input.json" <<'EOF'
   "reviewer_profile": "runtime",
   "task": {
     "id": "32.0.2",
-    "title": "review artifact を統一する"
+    "title": "统一 review artifact"
   },
   "critical_issues": [],
   "major_issues": [],
@@ -52,7 +52,7 @@ cat > "${TMP_DIR}/browser-input.json" <<'EOF'
   "checks": [
     {
       "id": "browser-smoke",
-      "description": "主要 UI フローを確認する"
+      "description": "检查主要 UI 流程"
     }
   ]
 }
@@ -78,18 +78,18 @@ cat > "${TMP_DIR}/calibration-input.json" <<'EOF'
   "calibration": {
     "label": "false_negative",
     "source": "post-review",
-    "notes": "見逃した major を後で拾えた",
-    "prompt_hint": "major の根拠を diff で確認する",
+    "notes": "后来补抓到了之前漏掉的 major 问题",
+    "prompt_hint": "通过 diff 再确认 major 的依据",
     "few_shot_ready": true
   },
   "gaps": [
     {
       "severity": "major",
-      "issue": "主要な差分確認が抜けていた",
-      "suggestion": "diff を再確認する"
+      "issue": "漏看了关键差异",
+      "suggestion": "重新检查 diff"
     }
   ],
-  "followups": ["reviewer prompt を見直す"]
+  "followups": ["重新审视 reviewer prompt"]
 }
 EOF
 

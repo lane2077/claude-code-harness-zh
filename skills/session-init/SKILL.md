@@ -1,7 +1,8 @@
 ---
 name: session-init
-description: "環境チェックとタスク状況概要でセッション初期化。Use when user mentions starting a session, beginning work, or status checks. Do NOT load for: implementation work, reviews, or mid-session tasks."
+description: "通过环境检查和任务状态概览初始化会话。用户提到开始会话、开始工作或状态检查时使用。不要用于：实现工作、评审或会话中途任务。"
 description-en: "Initializes session with environment checks and task status overview. Use when user mentions starting a session, beginning work, or status checks. Do NOT load for: implementation work, reviews, or mid-session tasks."
+description-zh: "通过环境检查和任务状态概览初始化会话。用户提到开始会话、开始工作或状态检查时使用。不要用于：实现工作、评审或会话中途任务。"
 description-ja: "環境チェックとタスク状況概要でセッション初期化。Use when user mentions starting a session, beginning work, or status checks. Do NOT load for: implementation work, reviews, or mid-session tasks."
 allowed-tools: ["Read", "Write", "Bash"]
 user-invocable: false
