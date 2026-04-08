@@ -1,48 +1,48 @@
-# Image Generator - Nano Banana Pro 画像自動生成
+# Image Generator - Nano Banana Pro 自动生成图片
 
-Nano Banana Pro（Google DeepMind）を使用して、動画シーン用の高品質画像を自動生成します。
+使用 Nano Banana Pro（Google DeepMind）为视频场景自动生成高质量图片。
 
 ---
 
-## 概要
+## 概述
 
-`/generate-video` のシーン生成フェーズで、素材画像が必要と判定された場合に自動実行されます。
-2枚生成 → Claude が品質判定 → NG なら再生成、という品質保証ループを実装しています。
+在 `/generate-video` 的场景生成阶段中，如果判定需要素材图片，就会自动执行本流程。
+流程实现了一个质量保证循环：先生成 2 张 → 由 Claude 做质量判断 → 如果不合格则重新生成。
 
 ## 前提条件
 
-- `GOOGLE_AI_API_KEY` 環境変数が設定済み
-- Google AI Studio で Nano Banana Pro（Gemini 3 Pro Image Preview）が有効化済み
+- 已设置环境变量 `GOOGLE_AI_API_KEY`
+- 已在 Google AI Studio 中启用 Nano Banana Pro（Gemini 3 Pro Image Preview）
 
 ---
 
-## API 仕様
+## API 规格
 
-> **公式ドキュメント**: [Nano Banana image generation | Gemini API](https://ai.google.dev/gemini-api/docs/image-generation)
+> **官方文档**: [Nano Banana image generation | Gemini API](https://ai.google.dev/gemini-api/docs/image-generation)
 
-### エンドポイント
+### Endpoint
 
 ```
 POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent
 ```
 
-### モデル選択
+### 模型选择
 
-| モデル | 用途 | 最大解像度 |
+| 模型 | 用途 | 最大分辨率 |
 |--------|------|-----------|
-| `gemini-3-pro-image-preview` | プロ品質（推奨） | 4K |
-| `gemini-2.5-flash-image` | 高速・低コスト | 1024px |
+| `gemini-3-pro-image-preview` | 专业质量（推荐） | 4K |
+| `gemini-2.5-flash-image` | 更快、更低成本 | 1024px |
 
-### 認証
+### 认证
 
 ```bash
-# x-goog-api-key ヘッダー（Gemini API 標準方式）
+# x-goog-api-key header（Gemini API 标准方式）
 x-goog-api-key: ${GOOGLE_AI_API_KEY}
 ```
 
-> **注意**: Gemini API は `x-goog-api-key` ヘッダーを使用します。Query parameter 方式 (`?key=...`) も利用可能ですが、ヘッダー方式を推奨します。
+> **注意**: Gemini API 使用 `x-goog-api-key` header。虽然 query parameter 方式（`?key=...`）也可用，但更推荐 header 方式。
 
-### リクエスト形式
+### 请求格式
 
 ```json
 {
@@ -61,9 +61,9 @@ x-goog-api-key: ${GOOGLE_AI_API_KEY}
 }
 ```
 
-> **注**: `responseModalities` で `["TEXT", "IMAGE"]` または `["IMAGE"]` を指定できます。本フローでは品質判定用にテキスト説明も取得するため、両方を指定しています。
+> **注**: `responseModalities` 可以指定为 `["TEXT", "IMAGE"]` 或 `["IMAGE"]`。本流程为了做质量判断，还需要获取文字说明，所以会同时请求两者。
 
-### レスポンス形式
+### 响应格式
 
 ```json
 {
@@ -83,40 +83,40 @@ x-goog-api-key: ${GOOGLE_AI_API_KEY}
 }
 ```
 
-> **注**: REST API は snake_case を使用します（`inline_data`, `mime_type`）。SDK は camelCase（`inlineData`, `mimeType`）を使用します。
+> **注**: REST API 使用 snake_case（`inline_data`, `mime_type`），而 SDK 使用 camelCase（`inlineData`, `mimeType`）。
 
 ---
 
-## 解像度オプション
+## 分辨率选项
 
-| 設定 | 解像度 | 用途 | コスト目安 |
+| 设置 | 分辨率 | 用途 | 预计成本 |
 |------|--------|------|-----------|
-| `1K` | 1024×1024 | プレビュー、テスト | ~$0.02/枚 |
-| `2K` | 2048×2048 | 標準品質 | ~$0.06/枚 |
-| `4K` | 4096×4096 | 高品質、プロフェッショナル | ~$0.12/枚 |
+| `1K` | 1024×1024 | 预览、测试 | ~$0.02/张 |
+| `2K` | 2048×2048 | 标准质量 | ~$0.06/张 |
+| `4K` | 4096×4096 | 高质量、专业用途 | ~$0.12/张 |
 
-### アスペクト比
+### 长宽比
 
-| 比率 | 用途 |
+| 比例 | 用途 |
 |------|------|
-| `16:9` | 動画シーン（推奨） |
-| `1:1` | アイコン、ロゴ |
-| `9:16` | 縦型動画 |
-| `4:3` | プレゼン資料 |
+| `16:9` | 视频场景（推荐） |
+| `1:1` | 图标、Logo |
+| `9:16` | 竖屏视频 |
+| `4:3` | 演示文稿 |
 
 ---
 
-## プロンプト設計ガイドライン
+## 提示词设计指南
 
-### 基本構造
+### 基本结构
 
 ```
-[主題] + [スタイル] + [品質指定] + [制約]
+[主题] + [风格] + [质量要求] + [约束]
 ```
 
-### シーンタイプ別プロンプトテンプレート
+### 按场景类型划分的提示词模板
 
-#### イントロ/タイトルシーン
+#### Intro / 标题场景
 
 ```
 Professional product logo and title card for "{product_name}",
@@ -125,7 +125,7 @@ modern minimalist design, clean typography,
 cinematic quality, 4K render
 ```
 
-#### UI デモシーン（補助画像）
+#### UI Demo 场景（辅助图片）
 
 ```
 Modern web application interface showing {feature_description},
@@ -134,7 +134,7 @@ professional SaaS aesthetic, mockup style,
 no text labels, focus on visual hierarchy
 ```
 
-#### CTA シーン
+#### CTA 场景
 
 ```
 Call-to-action banner for {product_name},
@@ -143,7 +143,7 @@ action-oriented design, prominent button,
 clear visual hierarchy, engaging composition
 ```
 
-#### アーキテクチャ/概念図
+#### 架构 / 概念图
 
 ```
 Technical architecture diagram showing {concept},
@@ -152,70 +152,70 @@ clear visual flow, connected components,
 professional documentation quality, clean lines
 ```
 
-### プロンプト品質向上のコツ
+### 提升提示词质量的技巧
 
-| 追加要素 | 効果 |
+| 额外元素 | 效果 |
 |---------|------|
-| `professional quality` | 全体の品質向上 |
-| `clean design` | 不要な要素の削減 |
-| `modern aesthetic` | 現代的なデザイン |
-| `cinematic lighting` | ドラマチックな照明 |
-| `4K render` | 高解像度 |
-| `no text` | テキストなし（後で追加する場合） |
+| `professional quality` | 提升整体质量 |
+| `clean design` | 减少多余元素 |
+| `modern aesthetic` | 更现代的设计风格 |
+| `cinematic lighting` | 更有戏剧性的光影 |
+| `4K render` | 高分辨率 |
+| `no text` | 不生成文字（适合后期再加字） |
 
-### 避けるべきプロンプト
+### 应避免的提示词
 
-| NG パターン | 理由 |
+| 不推荐写法 | 原因 |
 |------------|------|
-| 曖昧な指示 | 「いい感じの画像」→ 結果が不安定 |
-| 過度に複雑 | 要素が多すぎると品質低下 |
-| テキスト指定 | AI 生成テキストは品質不安定 |
-| 著作権物 | ブランドロゴ等は生成不可 |
+| 模糊指令 | 例如“来一张感觉不错的图”，结果会不稳定 |
+| 过于复杂 | 元素过多会拉低质量 |
+| 指定文字内容 | AI 生成文字质量不稳定 |
+| 版权内容 | 品牌 Logo 等内容通常不能直接生成 |
 
 ---
 
-## 実行フロー
+## 执行流程
 
 ```
-シーン生成フェーズ
+场景生成阶段
     │
-    ├── [Step 1] 素材必要判定
-    │   └─ シーンタイプ、既存素材の有無を確認
-    │       ├── 素材あり → スキップ
-    │       └── 素材なし → Step 2 へ
+    ├── [Step 1] 判断是否需要素材
+    │   └─ 检查场景类型和是否已有素材
+    │       ├── 有素材 → 跳过
+    │       └── 无素材 → 进入 Step 2
     │
-    ├── [Step 2] プロンプト生成
-    │   ├─ シーン情報からプロンプト構築
-    │   ├─ ブランド情報（色、スタイル）を反映
-    │   └─ テンプレートを適用
+    ├── [Step 2] 生成提示词
+    │   ├─ 根据场景信息构建提示词
+    │   ├─ 反映品牌信息（颜色、风格）
+    │   └─ 套用模板
     │
-    ├── [Step 3] 画像生成（2枚並列）
-    │   └─ Nano Banana Pro API 呼び出し（2回並列実行）
-    │       generateContent × 2（同時リクエストで遅延削減）
+    ├── [Step 3] 生成图片（并行 2 张）
+    │   └─ 调用 Nano Banana Pro API（并行执行 2 次）
+    │       generateContent × 2（并发请求以降低延迟）
     │
-    ├── [Step 4] 品質判定
-    │   └─ → image-quality-check.md 参照
+    ├── [Step 4] 质量判定
+    │   └─ → 参考 image-quality-check.md
     │
-    ├── [Step 5] 結果処理
-    │   ├── 成功 → 画像保存、シーンに組み込み
-    │   └── 失敗 → Step 6 へ
+    ├── [Step 5] 结果处理
+    │   ├── 成功 → 保存图片并接入场景
+    │   └── 失败 → 进入 Step 6
     │
-    └── [Step 6] 再生成ループ（最大3回）
-        ├─ プロンプト改善（Claude が提案）
-        └─ Step 3 に戻る
+    └── [Step 6] 重生成循环（最多 3 次）
+        ├─ 改进提示词（由 Claude 提议）
+        └─ 回到 Step 3
 ```
 
 ---
 
-## Bash 実行例
+## Bash 执行示例
 
-### curl での API 呼び出し
+### 使用 curl 调用 API
 
 ```bash
-# 環境変数確認（キーが設定されているか確認）
+# 检查环境变量（确认是否已设置 key）
 test -n "$GOOGLE_AI_API_KEY" && echo "GOOGLE_AI_API_KEY is set" || echo "GOOGLE_AI_API_KEY is not set"
 
-# 画像生成リクエスト
+# 发起图片生成请求
 curl -X POST \
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent" \
   -H "x-goog-api-key: ${GOOGLE_AI_API_KEY}" \
@@ -236,13 +236,13 @@ curl -X POST \
   }' \
   -o response.json
 
-# Base64 デコードして保存（parts配列から画像データを抽出）
+# 解码 Base64 并保存（从 parts 数组中提取图片数据）
 cat response.json | jq -r '.candidates[0].content.parts[] | select(.inline_data) | .inline_data.data' | head -1 | base64 -d > out/assets/generated/image_1.png
 ```
 
-> **注意**: 1回のリクエストで1枚の画像が生成されます。2枚必要な場合は2回リクエストを実行してください。
+> **注意**: 一次请求只会生成 1 张图片。如果需要 2 张，请执行 2 次请求。
 
-### 画像保存先
+### 图片保存位置
 
 ```
 out/
@@ -256,116 +256,116 @@ out/
 
 ---
 
-## 再生成ループ制御
+## 重生成循环控制
 
-### 最大試行回数
+### 最大尝试次数
 
 ```
 max_attempts = 3
 ```
 
-### 再生成時のプロンプト改善
+### 重生成时的提示词优化
 
-各試行で Claude がプロンプトを改善:
+每次尝试时，Claude 都会改进提示词：
 
-| 試行 | 改善戦略 |
+| 尝试次数 | 优化策略 |
 |------|---------|
-| 1回目 | 初期プロンプトで生成 |
-| 2回目 | 品質指摘を反映してプロンプト調整 |
-| 3回目 | より具体的な指示を追加、スタイル変更 |
+| 第 1 次 | 使用初始提示词生成 |
+| 第 2 次 | 根据质量问题调整提示词 |
+| 第 3 次 | 增加更具体的指示，调整风格 |
 
-### 改善プロンプト生成
+### 生成改进后的提示词
 
 ```
-前回の画像が以下の理由で不採用でした:
+上一次生成的图片因以下原因未被采用：
 - {rejection_reason}
 
-改善案:
+改进方案：
 1. {improvement_1}
 2. {improvement_2}
 
-新しいプロンプト:
+新的提示词：
 {improved_prompt}
 ```
 
-### 3回失敗時のフォールバック
+### 连续 3 次失败时的回退方案
 
 ```
-⚠️ 画像生成が3回失敗しました
+⚠️ 图片生成已连续失败 3 次
 
-シーン: {scene_name}
-最後のエラー: {last_error}
+场景: {scene_name}
+最后的错误: {last_error}
 
-選択肢:
-1. 「続行」→ プレースホルダー画像で進める
-2. 「スキップ」→ このシーンを画像なしで生成
-3. 「手動」→ ユーザーが画像を提供
+选项：
+1. “继续” → 使用占位图继续
+2. “跳过” → 本场景不生成图片
+3. “手动” → 由用户提供图片
 ```
 
 ---
 
-## エラーハンドリング
+## 错误处理
 
-### API エラー
+### API 错误
 
-| エラーコード | 原因 | 対処 |
+| 错误码 | 原因 | 处理方式 |
 |-------------|------|------|
-| `400` | 不正なプロンプト | プロンプト内容を確認 |
-| `401` | 認証失敗 | API キーを確認 |
-| `429` | レート制限 | 60秒待機して再試行 |
-| `500` | サーバーエラー | 30秒待機して再試行 |
+| `400` | 提示词不合法 | 检查提示词内容 |
+| `401` | 认证失败 | 检查 API key |
+| `429` | 触发限流 | 等待 60 秒后重试 |
+| `500` | 服务端错误 | 等待 30 秒后重试 |
 
-### コンテンツポリシー違反
+### 内容策略违规
 
 ```
-⚠️ コンテンツポリシー違反
+⚠️ 内容策略违规
 
-プロンプトが Google のポリシーに違反しています。
-以下を削除/変更してください:
+提示词违反了 Google 的策略。
+请删除或修改以下内容：
 - {violation_reason}
 
-自動修正を試みますか？ (y/n)
+是否尝试自动修复？ (y/n)
 ```
 
-### 環境変数未設定
+### 未设置环境变量
 
 ```
-⚠️ GOOGLE_AI_API_KEY が設定されていません
+⚠️ 尚未设置 GOOGLE_AI_API_KEY
 
-設定方法:
-1. Google AI Studio でAPIキーを取得
+设置方法：
+1. 在 Google AI Studio 获取 API key
    https://ai.google.dev/aistudio
 
-2. 環境変数に設定
+2. 设置到环境变量
    export GOOGLE_AI_API_KEY="your-api-key"
 
-3. または .env.local に追加
+3. 或者写入 `.env.local`
    GOOGLE_AI_API_KEY=your-api-key
 ```
 
 ---
 
-## コスト見積もり
+## 成本估算
 
-### シーンあたりのコスト
+### 每个场景的成本
 
 ```
-基本: 2枚 × $0.12 = $0.24
-最大（3回再生成）: 6枚 × $0.12 = $0.72
+基础成本: 2 张 × $0.12 = $0.24
+最大成本（重生成 3 轮）: 6 张 × $0.12 = $0.72
 ```
 
-### 動画あたりのコスト目安
+### 每支视频的大致成本
 
-| 動画タイプ | シーン数 | 画像生成シーン | コスト目安 |
+| 视频类型 | 场景数 | 需要生成图片的场景 | 成本估算 |
 |-----------|---------|---------------|-----------|
-| 90秒ティザー | 5 | 2-3 | $0.48-$0.72 |
-| 3分デモ | 8 | 3-4 | $0.72-$0.96 |
-| 5分アーキテクチャ | 12 | 4-6 | $0.96-$1.44 |
+| 90 秒 teaser | 5 | 2-3 | $0.48-$0.72 |
+| 3 分钟 demo | 8 | 3-4 | $0.72-$0.96 |
+| 5 分钟架构讲解 | 12 | 4-6 | $0.96-$1.44 |
 
 ---
 
-## 関連ドキュメント
+## 相关文档
 
-- [image-quality-check.md](./image-quality-check.md) - 品質判定ロジック
-- [generator.md](./generator.md) - 並列シーン生成エンジン
-- [planner.md](./planner.md) - シナリオプランナー
+- [image-quality-check.md](./image-quality-check.md) - 质量判定逻辑
+- [generator.md](./generator.md) - 并行场景生成引擎
+- [planner.md](./planner.md) - 场景规划器

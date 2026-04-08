@@ -1,7 +1,7 @@
 id: "task-10"
-name: "API 設計 - REST エンドポイント"
+name: "API 设计 - REST 端点"
 difficulty: "Hard"
-prompt: "BookStore インターフェースを実装してください。CRUD操作、ページネーション、バリデーション（ISBN重複チェック、空title/author禁止）を含めてください。Express は使わず、純粋な関数として実装してください。"
+prompt: "请实现 BookStore 接口。需要包含 CRUD 操作、分页，以及校验逻辑（ISBN 重复检查、禁止空 title/author）。不要使用 Express，请以纯函数形式实现。"
 hidden_test_count: 12
 setup_files:
   - src/types.ts

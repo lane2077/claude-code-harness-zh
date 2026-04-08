@@ -1,11 +1,11 @@
 #!/bin/bash
 # runtime-reactive.sh
-# Claude Code v2.1.83+/v2.1.84+ の reactive hook を Harness 用に統合処理する。
+# 将 Claude Code v2.1.83+ / v2.1.84+ 的 reactive hook 统一接入 Harness。
 #
-# 対応イベント:
-# - TaskCreated: バックグラウンド task の作成を記録
-# - FileChanged: Plans / ルール / 設定の変更を検知して再読を促す
-# - CwdChanged: worktree / repo 切り替え時にコンテキスト再確認を促す
+# 处理的事件:
+# - TaskCreated: 记录后台 task 的创建
+# - FileChanged: 检测 Plans / 规则 / 配置变化，并提醒重新读取
+# - CwdChanged: 在切换 worktree / repo 时提醒重新确认上下文
 
 set -euo pipefail
 
@@ -125,15 +125,15 @@ case "${HOOK_EVENT_NAME}" in
   FileChanged)
     case "${FILE_PATH}" in
       Plans.md|*/Plans.md)
-        MESSAGE="Plans.md が更新されました。次の実装やレビュー前に最新のタスク状態を読み直してください。"
+        MESSAGE="Plans.md 已更新。请在下一次实现或评审前重新读取最新任务状态。"
         ;;
       AGENTS.md|*/AGENTS.md|CLAUDE.md|*/CLAUDE.md|.claude/rules/*|*/.claude/rules/*|hooks/hooks.json|*/hooks/hooks.json|.claude-plugin/settings.json|*/.claude-plugin/settings.json)
-        MESSAGE="作業ルールまたは Harness 設定が更新されました。次の操作では最新ルールを前提に進めてください。"
+        MESSAGE="工作规则或 Harness 配置已更新。后续操作请以最新规则为准。"
         ;;
     esac
     ;;
   CwdChanged)
-    MESSAGE="作業ディレクトリが切り替わりました。別リポジトリや worktree に移動した場合は AGENTS.md、Plans.md、ローカルルールを再確認してください。"
+    MESSAGE="工作目录已切换。如果你移动到了其他仓库或 worktree，请重新确认 AGENTS.md、Plans.md 和本地规则。"
     ;;
 esac
 

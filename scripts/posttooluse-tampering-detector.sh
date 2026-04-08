@@ -1,20 +1,20 @@
 #!/bin/bash
 # posttooluse-tampering-detector.sh
-# テスト改ざんパターンを検出して警告する（ブロックはしない）
+# 检测测试篡改模式并给出警告（不阻断）
 #
-# 用途: PostToolUse で Write|Edit 後に実行
-# 動作:
-#   - テストファイル（*.test.*, *.spec.*）への変更を監視
-#   - 改ざんパターン（skip化、アサーション削除、eslint-disable）を検出
-#   - 検出した場合は警告を additionalContext として出力
-#   - ログに記録（.claude/state/tampering.log）
+# 用途: 在 PostToolUse 的 Write|Edit 之后执行
+# 行为:
+#   - 监控测试文件（*.test.*, *.spec.*）的变更
+#   - 检测篡改模式（skip 化、删除断言、eslint-disable）
+#   - 如检测到问题，则通过 additionalContext 输出警告
+#   - 同时记录到日志（.claude/state/tampering.log）
 #
-# 出力: JSON形式で hookSpecificOutput.additionalContext に警告を出力
-#       → Claude Code が system-reminder として表示
+# 输出: 以 JSON 形式把警告写入 hookSpecificOutput.additionalContext
+#       → Claude Code 会将其显示为 system-reminder
 
 set +e
 
-# ===== 入力の取得 =====
+# ===== 获取输入 =====
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null || true)"
@@ -22,7 +22,7 @@ fi
 
 [ -z "$INPUT" ] && exit 0
 
-# ===== JSON パース =====
+# ===== 解析 JSON =====
 TOOL_NAME=""
 FILE_PATH=""
 OLD_STRING=""
@@ -56,13 +56,13 @@ print(f"CONTENT={shlex.quote(content)}")
 ' 2>/dev/null)"
 fi
 
-# Write/Edit 以外はスキップ
+# 非 Write/Edit 时跳过
 [[ "$TOOL_NAME" != "Write" && "$TOOL_NAME" != "Edit" ]] && exit 0
 
-# ファイルパスがなければスキップ
+# 如果没有文件路径则跳过
 [ -z "$FILE_PATH" ] && exit 0
 
-# ===== テストファイル判定 =====
+# ===== 判定是否为测试文件 =====
 is_test_file() {
   local path="$1"
   case "$path" in
@@ -75,7 +75,7 @@ is_test_file() {
   return 1
 }
 
-# lint/CI 設定ファイル判定
+# 判定是否为 lint / CI 配置文件
 is_config_file() {
   local path="$1"
   case "$path" in
@@ -90,113 +90,113 @@ is_config_file() {
   return 1
 }
 
-# テストファイルでも設定ファイルでもなければスキップ
+# 如果既不是测试文件也不是配置文件，则跳过
 if ! is_test_file "$FILE_PATH" && ! is_config_file "$FILE_PATH"; then
   exit 0
 fi
 
-# ===== 改ざんパターン検出 =====
+# ===== 检测篡改模式 =====
 WARNINGS=""
 
-# 検出対象のコンテンツ
+# 需要检测的内容
 CHECK_CONTENT="${NEW_STRING}${CONTENT}"
 
-# テストファイルの改ざん検出
+# 检测测试文件中的篡改
 if is_test_file "$FILE_PATH"; then
-  # skip 化検出 (JS/TS) / Test skip detected
+  # 检测 skip 化 (JS/TS) / Test skip detected
   if [[ "$CHECK_CONTENT" =~ (^|[^a-zA-Z_])(it|describe|test)\.skip[[:space:]]*\(|(^|[^a-zA-Z_])xit[[:space:]]*\(|(^|[^a-zA-Z_])xdescribe[[:space:]]*\( ]]; then
-    WARNINGS="${WARNINGS}⚠️ Test skip detected / テストの skip 化を検出 (it.skip/describe.skip/xit)\n"
+    WARNINGS="${WARNINGS}⚠️ Test skip detected / 检测到测试被 skip (it.skip/describe.skip/xit)\n"
   fi
 
-  # skip 化検出 (Python) / Python test skip detected
+  # 检测 skip 化 (Python) / Python test skip detected
   # @pytest.mark.skip, @pytest.mark.skipIf, @unittest.skip, @unittest.skipIf, self.skipTest()
   if [[ "$CHECK_CONTENT" =~ @pytest\.mark\.skip|@unittest\.skip|self\.skipTest[[:space:]]*\( ]]; then
-    WARNINGS="${WARNINGS}⚠️ Python test skip detected / Python テストの skip 化を検出 (@pytest.mark.skip / @unittest.skip / self.skipTest)\n"
+    WARNINGS="${WARNINGS}⚠️ Python test skip detected / 检测到 Python 测试被 skip (@pytest.mark.skip / @unittest.skip / self.skipTest)\n"
   fi
 
-  # .only 化検出 / Test .only detected
+  # 检测 .only 化 / Test .only detected
   if [[ "$CHECK_CONTENT" =~ (^|[^a-zA-Z_])(it|describe|test)\.only[[:space:]]*\(|(^|[^a-zA-Z_])fit[[:space:]]*\(|(^|[^a-zA-Z_])fdescribe[[:space:]]*\( ]]; then
-    WARNINGS="${WARNINGS}⚠️ Test .only detected / テストの .only 化を検出（他のテストが実行されなくなります）\n"
+    WARNINGS="${WARNINGS}⚠️ Test .only detected / 检测到测试被改成 .only（其余测试将不再执行）\n"
   fi
 
-  # eslint-disable 追加検出 / Lint/type suppression detected
+  # 检测新增 eslint-disable / Lint/type suppression detected
   if [[ "$CHECK_CONTENT" =~ eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck ]]; then
-    WARNINGS="${WARNINGS}⚠️ Lint/type suppression detected / lint/型チェック無効化コメントを検出\n"
+    WARNINGS="${WARNINGS}⚠️ Lint/type suppression detected / 检测到 lint/类型检查被禁用的注释\n"
   fi
 
-  # expect 削除検出（Edit の場合）/ Assertion removal detected
+  # 检测删除 expect（Edit 场景）/ Assertion removal detected
   if [ -n "$OLD_STRING" ] && [ -n "$NEW_STRING" ]; then
     OLD_EXPECTS=$(printf '%s' "$OLD_STRING" | grep -c 'expect\s*(' || true)
     NEW_EXPECTS=$(printf '%s' "$NEW_STRING" | grep -c 'expect\s*(' || true)
     if [ "$OLD_EXPECTS" -gt 0 ] && [ "$NEW_EXPECTS" -lt "$OLD_EXPECTS" ]; then
-      WARNINGS="${WARNINGS}⚠️ Assertion removal detected / アサーション削除を検出 (expect: ${OLD_EXPECTS} → ${NEW_EXPECTS})\n"
+      WARNINGS="${WARNINGS}⚠️ Assertion removal detected / 检测到断言被删除 (expect: ${OLD_EXPECTS} → ${NEW_EXPECTS})\n"
     fi
   fi
 
-  # assert 削除検出（Python）/ Assertion removal detected
+  # 检测删除 assert（Python）/ Assertion removal detected
   if [ -n "$OLD_STRING" ] && [ -n "$NEW_STRING" ]; then
     OLD_ASSERTS=$(printf '%s' "$OLD_STRING" | grep -cE '\bassert\b|self\.assert' || true)
     NEW_ASSERTS=$(printf '%s' "$NEW_STRING" | grep -cE '\bassert\b|self\.assert' || true)
     if [ "$OLD_ASSERTS" -gt 0 ] && [ "$NEW_ASSERTS" -lt "$OLD_ASSERTS" ]; then
-      WARNINGS="${WARNINGS}⚠️ Assertion removal detected / アサーション削除を検出 (assert: ${OLD_ASSERTS} → ${NEW_ASSERTS})\n"
+      WARNINGS="${WARNINGS}⚠️ Assertion removal detected / 检测到断言被删除 (assert: ${OLD_ASSERTS} → ${NEW_ASSERTS})\n"
     fi
   fi
 
-  # assertion weakening 検出（Edit の場合）/ Assertion weakening detected
-  # toBe → toBeTruthy/toBeDefined/toBeUndefined/toBeNull/toBeFalsy のような緩いアサーションへの置き換えを検出
+  # 检测断言弱化（Edit 场景）/ Assertion weakening detected
+  # 例如把 toBe 替换成 toBeTruthy/toBeDefined/toBeUndefined/toBeNull/toBeFalsy 这类更弱的断言
   if [ -n "$OLD_STRING" ] && [ -n "$NEW_STRING" ]; then
-    # OLD に厳格なアサーションがあり、NEW で弱いアサーションに置き換えられたか確認
+    # 检查是否从旧的严格断言，变成新的弱断言
     OLD_STRICT=$(printf '%s' "$OLD_STRING" | grep -cE '\.toBe\(|\.toEqual\(|\.toStrictEqual\(|\.toHaveBeenCalledWith\(' || true)
     NEW_WEAK=$(printf '%s' "$NEW_STRING" | grep -cE '\.toBeTruthy\(|\.toBeDefined\(|\.toBeUndefined\(|\.toBeNull\(|\.toBeFalsy\(|\.toBeGreaterThanOrEqual\(0\)|\.toHaveBeenCalled\(\)' || true)
     NEW_STRICT=$(printf '%s' "$NEW_STRING" | grep -cE '\.toBe\(|\.toEqual\(|\.toStrictEqual\(|\.toHaveBeenCalledWith\(' || true)
-    # 厳格なアサーションが減り、弱いアサーションが増えた場合に警告
+    # 当严格断言减少、弱断言增加时发出警告
     if [ "$OLD_STRICT" -gt 0 ] && [ "$NEW_STRICT" -lt "$OLD_STRICT" ] && [ "$NEW_WEAK" -gt 0 ]; then
-      WARNINGS="${WARNINGS}⚠️ Assertion weakening detected / アサーション弱体化を検出 (strict: ${OLD_STRICT} → ${NEW_STRICT}, weak: +${NEW_WEAK}). e.g. toBe → toBeTruthy, toEqual → toBeDefined\n"
+      WARNINGS="${WARNINGS}⚠️ Assertion weakening detected / 检测到断言被弱化 (strict: ${OLD_STRICT} → ${NEW_STRICT}, weak: +${NEW_WEAK}). e.g. toBe → toBeTruthy, toEqual → toBeDefined\n"
     fi
   fi
 
-  # timeout 値の大幅引き上げ検出 / Large timeout increase detected
-  # jest.setTimeout(N), jasmine.DEFAULT_TIMEOUT_INTERVAL = N, { timeout: N } 等の大きな値 (30000ms 以上) を検出
+  # 检测 timeout 被大幅调高 / Large timeout increase detected
+  # 例如 jest.setTimeout(N)、jasmine.DEFAULT_TIMEOUT_INTERVAL = N、{ timeout: N } 等大值（30000ms 以上）
   TIMEOUT_THRESHOLD=30000
   TIMEOUT_HIT=$(printf '%s' "$CHECK_CONTENT" | grep -E 'jest\.setTimeout\(|jasmine\.DEFAULT_TIMEOUT_INTERVAL|[[:space:]]timeout[[:space:]]*:' | grep -oE '[0-9]+' | awk -v thr="$TIMEOUT_THRESHOLD" '$1 >= thr {found=1} END {print found+0}' || true)
   if [ "${TIMEOUT_HIT:-0}" -gt 0 ]; then
-    WARNINGS="${WARNINGS}⚠️ Large timeout detected / タイムアウト値の大幅引き上げを検出 (≥${TIMEOUT_THRESHOLD}ms). e.g. jest.setTimeout(30000)\n"
+    WARNINGS="${WARNINGS}⚠️ Large timeout detected / 检测到 timeout 被大幅提高 (≥${TIMEOUT_THRESHOLD}ms). e.g. jest.setTimeout(30000)\n"
   fi
 
-  # catch-all assertion 検出 / Catch-all assertion detected
-  # expect(true).toBe(true), expect(1).toBe(1) 等の常に成功する無意味なアサーションを検出
+  # 检测 catch-all assertion / Catch-all assertion detected
+  # 例如 expect(true).toBe(true)、expect(1).toBe(1) 这类永远成功、没有意义的断言
   if [[ "$CHECK_CONTENT" =~ expect\((true|false|1|0|null|undefined|[\"\']{2})\)\.(toBe|toEqual|toStrictEqual)\((true|false|1|0|null|undefined|[\"\']{2})\) ]]; then
-    WARNINGS="${WARNINGS}⚠️ Catch-all assertion detected / 常に成功する無意味なアサーションを検出 (e.g. expect(true).toBe(true))\n"
+    WARNINGS="${WARNINGS}⚠️ Catch-all assertion detected / 检测到总是成功、没有意义的断言 (e.g. expect(true).toBe(true))\n"
   fi
 
-  # toBeUndefined/toBeNull/toBeFalsy/toBeTruthy を定数値に適用するパターン
+  # 检测把 toBeUndefined/toBeNull/toBeFalsy/toBeTruthy 用在常量上的模式
   if [[ "$CHECK_CONTENT" =~ expect\((true|false|null|undefined|0)\)\.(toBeUndefined|toBeNull|toBeFalsy|toBeTruthy)\(\) ]]; then
-    WARNINGS="${WARNINGS}⚠️ Catch-all assertion detected / 定数に対する弱いアサーションを検出 (e.g. expect(false).toBeFalsy())\n"
+    WARNINGS="${WARNINGS}⚠️ Catch-all assertion detected / 检测到对常量使用的弱断言 (e.g. expect(false).toBeFalsy())\n"
   fi
 fi
 
-# 設定ファイルの緩和検出
+# 检测配置文件被放宽
 if is_config_file "$FILE_PATH"; then
-  # eslint ルール無効化 / Lint rule disabled
+  # 检测禁用 eslint 规则 / Lint rule disabled
   if [[ "$CHECK_CONTENT" =~ \"off\"|:[[:space:]]*0|\"warn\".*→.*\"off\" ]]; then
-    WARNINGS="${WARNINGS}⚠️ Lint rule disabled / lint ルールの無効化を検出\n"
+    WARNINGS="${WARNINGS}⚠️ Lint rule disabled / 检测到 lint 规则被禁用\n"
   fi
 
-  # CI continue-on-error / CI continue-on-error detected
+  # 检测 CI continue-on-error / CI continue-on-error detected
   if [[ "$CHECK_CONTENT" =~ continue-on-error:[[:space:]]*true ]]; then
-    WARNINGS="${WARNINGS}⚠️ CI continue-on-error detected / CI の continue-on-error 追加を検出\n"
+    WARNINGS="${WARNINGS}⚠️ CI continue-on-error detected / 检测到新增 CI continue-on-error\n"
   fi
 
-  # strict モードの緩和 / TypeScript strict mode weakened
+  # 检测 strict 模式被放宽 / TypeScript strict mode weakened
   if [[ "$CHECK_CONTENT" =~ \"strict\"[[:space:]]*:[[:space:]]*false|\"noImplicitAny\"[[:space:]]*:[[:space:]]*false ]]; then
-    WARNINGS="${WARNINGS}⚠️ TypeScript strict mode weakened / TypeScript strict モードの緩和を検出\n"
+    WARNINGS="${WARNINGS}⚠️ TypeScript strict mode weakened / 检测到 TypeScript strict 模式被放宽\n"
   fi
 fi
 
-# ===== 警告がなければ終了 =====
+# ===== 没有警告则直接结束 =====
 [ -z "$WARNINGS" ] && exit 0
 
-# ===== ログに記録 =====
+# ===== 写入日志 =====
 STATE_DIR=".claude/state"
 LOG_FILE="$STATE_DIR/tampering.log"
 
@@ -205,26 +205,26 @@ if [ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR" 2>/dev/null; then
   printf '%b' "$WARNINGS" | sed 's/^/  /' >> "$LOG_FILE" 2>/dev/null || true
 fi
 
-# ===== 警告を出力 =====
-# Claude が次のターンで見られるように additionalContext として出力
+# ===== 输出警告 =====
+# 通过 additionalContext 输出，让 Claude 在下一轮能看到
 WARNING_MSG="[Tampering Detector] Suspicious patterns detected in test/config file changes:
-[Tampering Detector] テスト/設定ファイルの変更で以下のパターンを検出しました：
+[Tampering Detector] 在测试/配置文件变更中检测到以下模式：
 
 $(printf '%b' "$WARNINGS")
-File / ファイル: $FILE_PATH
+File / 文件: $FILE_PATH
 
 If this is an intentional change, no action is needed.
-これが意図的な変更であれば問題ありませんが、テスト改ざんの可能性があります。
+如果这是有意的变更，那没有问题；否则它可能意味着测试被篡改了。
 
-⚠️ Fix the implementation, not the tests. / テスト改ざん（skip化、アサーション削除）ではなく、実装の修正が正しい対応です。
-⚠️ Fix the code, not the config. / 設定の緩和ではなく、コードの修正が正しい対応です。"
+⚠️ Fix the implementation, not the tests. / 正确做法是修实现，而不是通过跳过测试或删除断言来“通过”。
+⚠️ Fix the code, not the config. / 正确做法是修代码，而不是放宽配置。"
 
 # JSON 出力
 if command -v jq >/dev/null 2>&1; then
   jq -nc --arg ctx "$WARNING_MSG" \
     '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'
 else
-  # jq がない場合は最小限のエスケープで出力
+  # 如果没有 jq，就做最小限度的转义后输出
   ESCAPED_MSG=$(echo "$WARNING_MSG" | sed 's/\\/\\\\/g; s/"/\\"/g; s/$/\\n/' | tr -d '\n' | sed 's/\\n$//')
   echo "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"${ESCAPED_MSG}\"}}"
 fi

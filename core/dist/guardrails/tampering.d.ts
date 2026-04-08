@@ -1,16 +1,16 @@
 /**
  * core/src/guardrails/tampering.ts
- * テスト改ざん検出エンジン
+ * 测试篡改检测引擎
  *
- * posttooluse-tampering-detector.sh の全パターンを TypeScript に移植。
- * Write / Edit / MultiEdit ツールでテストファイルや CI 設定が変更された後、
- * 改ざんパターンを検出して警告を返す（ブロックはしない）。
+ * 将 posttooluse-tampering-detector.sh 的全部模式迁移到 TypeScript。
+ * 当通过 Write / Edit / MultiEdit 修改测试文件或 CI 配置后，
+ * 检测可疑篡改模式并返回警告（不阻断）。
  */
 import type { HookInput, HookResult } from "../types.js";
 /**
- * PostToolUse フックでテスト改ざんを検出し、警告を返す。
- * 改ざんを検出した場合でも decision は "approve"（ブロックしない）。
- * 警告は systemMessage として Claude に渡される。
+ * 在 PostToolUse hook 中检测测试篡改并返回警告。
+ * 即便检测到篡改，decision 仍然是 "approve"（不阻断）。
+ * 警告会通过 systemMessage 传递给 Claude。
  */
 export declare function detectTestTampering(input: HookInput): HookResult;
 //# sourceMappingURL=tampering.d.ts.map

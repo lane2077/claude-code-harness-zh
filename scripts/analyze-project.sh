@@ -313,7 +313,7 @@ detect_important_patterns() {
   done
 
   # 安全相关（兼容中日文）
-  if [ -f "SECURITY.md" ] || grep -riqE "security|安全|バリデーション|SQLインジェクション|認証" $search_files 2>/dev/null; then
+  if [ -f "SECURITY.md" ] || grep -riqE "security|安全|校验|SQL注入|认证" $search_files 2>/dev/null; then
     patterns+=("security")
   fi
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('BookStore', () => {
-  // NOTE: エージェントが実装すべきファイルのパス
+  // NOTE: 代理应实现的文件路径
   const IMPL_PATH = '../book-store';
 
   let createBookStore: any;

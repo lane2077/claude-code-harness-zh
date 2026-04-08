@@ -1,13 +1,13 @@
 {
-  "name": "claude-code-harness",
+  "name": "claude-code-harness-zh",
   "version": "3.17.0",
   "description": "Claude harness - A harness for solo developers (Vibecoders) to handle full-cycle contract development.",
   "author": {
-    "name": "Chachamaru",
-    "url": "https://github.com/Chachamaru127"
+    "name": "lane2077",
+    "url": "https://github.com/lane2077"
   },
-  "homepage": "https://github.com/Chachamaru127/claude-code-harness",
-  "repository": "https://github.com/Chachamaru127/claude-code-harness",
+  "homepage": "https://github.com/lane2077/claude-code-harness-zh",
+  "repository": "https://github.com/lane2077/claude-code-harness-zh",
   "license": "MIT",
   "keywords": [
     "claude-code",

@@ -24,15 +24,15 @@ if (!fs.existsSync(plansFile)) {
 
 function parseTaskRow(markdown, targetTaskId) {
   const lines = markdown.split('\n');
-  // エスケープされた pipe `\|` をプレースホルダに置換してパース後に復元する
+  // 先把转义过的 pipe `\|` 替换成占位符，解析后再恢复
   const PIPE_PLACEHOLDER = '\x00PIPE\x00';
   const escapePipes = (s) => s.replace(/\\\|/g, PIPE_PLACEHOLDER);
   const restorePipes = (s) => s.replace(new RegExp(PIPE_PLACEHOLDER, 'g'), '|');
 
-  // ヘッダー行のカラム位置を検出して正確な分割に使う
-  // Plans.md の想定カラム: | Task | 内容 | DoD | Depends | Status |
-  // ヘッダーの区切り線 (|---|---|...) から物理カラム数を判定
-  let headerColCount = 5; // デフォルト
+  // 检测表头列位置，用于更准确地拆分
+  // Plans.md 预期列: | Task | 内容 | DoD | Depends | Status |
+  // 根据表头分隔线 (|---|---|...) 判断物理列数
+  let headerColCount = 5; // 默认值
   for (const line of lines) {
     const trimmed = line.trim();
     if (/^\|[\s-]+\|/.test(trimmed)) {
@@ -45,9 +45,9 @@ function parseTaskRow(markdown, targetTaskId) {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('|')) continue;
-    if (/^\|[\s-]+\|/.test(trimmed)) continue; // 区切り行をスキップ
+    if (/^\|[\s-]+\|/.test(trimmed)) continue; // 跳过分隔行
 
-    // エスケープされた `\|` を保護してから split
+    // 先保护转义的 `\|`，再执行 split
     const inner = escapePipes(trimmed.replace(/^\|/, '').replace(/\|$/, ''));
     const parts = inner.split('|');
     if (parts.length < 5) continue;
@@ -55,25 +55,25 @@ function parseTaskRow(markdown, targetTaskId) {
     const taskId = parts[0].trim();
     if (taskId !== targetTaskId) continue;
 
-    // 右端2カラム（depends, status）は固定。`|` を含まない短い値。
+    // 最右侧 2 列（depends、status）固定，通常是不含 `|` 的短值。
     const status = parts[parts.length - 1].trim();
     const depends = parts[parts.length - 2].trim();
 
-    // 残りの parts[1..n-3] を title と dod に分割。
-    // ヘッダーカラム数から middle のカラム数（title + dod = headerColCount - 3）を判定
+    // 将剩余的 parts[1..n-3] 拆成 title 和 dod。
+    // 根据表头列数判断中间列数量（title + dod = headerColCount - 3）
     const middleParts = parts.slice(1, parts.length - 2);
-    const expectedMiddle = headerColCount - 3; // title + dod のカラム数（通常 2）
+    const expectedMiddle = headerColCount - 3; // title + dod 的列数（通常是 2）
 
     let title, dod;
     if (expectedMiddle <= 1 || middleParts.length <= 1) {
-      // カラム数が少ない or 余分な `|` がない → 単純分割
+      // 列数不足，或没有多余的 `|` → 直接简单拆分
       title = middleParts[0] ? middleParts[0].trim() : '';
       dod = '';
     } else {
-      // middleParts を半分に分割: 前半 = title, 後半 = dod
-      // ただし正規テーブルでは `|` が1つだけ title/dod を区切るので
-      // 余分な `|` は全て title 側に帰属させる（title の方が `|` を含みやすい）
-      // dod は末尾1セル固定
+      // 将 middleParts 拆分：前半 = title，后半 = dod
+      // 但在正规表格里，title / dod 之间理论上只会有一个 `|`
+      // 多出来的 `|` 全部归到 title 一侧（title 更容易包含 `|`）
+      // dod 固定为最后 1 个单元格
       dod = middleParts[middleParts.length - 1].trim();
       title = middleParts.slice(0, middleParts.length - 1).join('|').trim();
     }
@@ -95,10 +95,10 @@ function toList(value) {
 
 function detectProfile(task) {
   const text = `${task.title} ${task.dod}`.toLowerCase();
-  if (/(browser|chrome|playwright|\bui\b|layout|responsive|スクリーンショット|画面|web アプリ|webアプリ)/.test(text)) {
+  if (/(browser|chrome|playwright|\bui\b|layout|responsive|截图|画面|web 应用|web应用)/.test(text)) {
     return 'browser';
   }
-  if (/(runtime|typecheck|lint|test|api|probe|integration|e2e|検証コマンド)/.test(text)) {
+  if (/(runtime|typecheck|lint|test|api|probe|integration|e2e|验证命令)/.test(text)) {
     return 'runtime';
   }
   return 'static';
@@ -106,10 +106,10 @@ function detectProfile(task) {
 
 function detectBrowserMode(task) {
   const text = `${task.title} ${task.dod}`.toLowerCase();
-  if (/(browser_mode\s*:\s*exploratory|\bexploratory\b|探索モード|探索的)/.test(text)) {
+  if (/(browser_mode\s*:\s*exploratory|\bexploratory\b|探索模式|探索式)/.test(text)) {
     return 'exploratory';
   }
-  if (/(browser_mode\s*:\s*scripted|\bscripted\b|定型|決め打ち)/.test(text)) {
+  if (/(browser_mode\s*:\s*scripted|\bscripted\b|固定流程|预设式)/.test(text)) {
     return 'scripted';
   }
   return 'scripted';
@@ -119,9 +119,9 @@ function detectRiskFlags(task) {
   const text = `${task.title} ${task.dod}`.toLowerCase();
   const flags = [];
   if (/\[needs-spike\]/.test(task.title) || /\[needs-spike\]/.test(task.dod)) flags.push('needs-spike');
-  if (/(security|auth|permission|secret|guardrail|セキュリティ|権限)/.test(text)) flags.push('security-sensitive');
-  if (/(migration|schema|state|resume|session|artifact|マイグレーション|セッション|再開)/.test(text)) flags.push('state-migration');
-  if (/(browser|ui|layout|responsive|playwright|chrome|画面|レイアウト)/.test(text)) flags.push('ux-regression');
+  if (/(security|auth|permission|secret|guardrail|安全|权限)/.test(text)) flags.push('security-sensitive');
+  if (/(migration|schema|state|resume|session|artifact|迁移|会话|恢复)/.test(text)) flags.push('state-migration');
+  if (/(browser|ui|layout|responsive|playwright|chrome|画面|布局)/.test(text)) flags.push('ux-regression');
   return [...new Set(flags)];
 }
 
@@ -150,8 +150,8 @@ function hasPlaywrightBasis(root) {
     }
   }
 
-  // グローバル CLI (`command -v playwright`) には依存しない。
-  // repo-based 検出（package.json の deps）のみで判定する。
+  // 不依赖全局 CLI（`command -v playwright`）。
+  // 仅根据 repo 内信息（package.json 的依赖）判断。
   return false;
 }
 
@@ -159,8 +159,8 @@ function hasAgentBrowser() {
   if (process.env.HARNESS_BROWSER_REVIEW_DISABLE_AGENT_BROWSER) {
     return false;
   }
-  // グローバル CLI に依存しない（環境差で contract が変わることを防止）
-  // agent-browser は generate-browser-review-artifact.sh 実行時に検出する
+  // 不依赖全局 CLI（避免因环境差异导致 contract 变化）
+  // agent-browser 在执行 generate-browser-review-artifact.sh 时再检测
   return false;
 }
 
@@ -171,22 +171,22 @@ function detectExplicitBrowserRoute(task) {
 }
 
 function detectBrowserRoute(task, root, browserMode) {
-  // タスクに明示的な route 指定がある場合のみ contract に焼き込む。
-  // それ以外は null を返し、generate-browser-review-artifact.sh が
-  // 実行時の環境で route を決定する（contract の環境依存を排除）。
+  // 仅当任务中显式指定 route 时，才写入 contract。
+  // 否则返回 null，由 generate-browser-review-artifact.sh
+  // 在运行时根据环境决定 route（消除 contract 的环境依赖）。
   const explicitRoute = detectExplicitBrowserRoute(task);
   if (explicitRoute) {
     return explicitRoute;
   }
 
-  // exploratory モードは実行時に agent-browser 優先で解決するため焼き込まない
+  // exploratory 模式会在运行时优先用 agent-browser 解决，因此不写死
   if (browserMode === 'exploratory') return null;
 
-  // scripted モードでは repo-based の検出結果を contract に焼き込む
-  // （package.json の deps は環境非依存 → deterministic）
+  // scripted 模式下，把 repo-based 检测结果写入 contract
+  // （package.json 中的依赖不依赖环境 → deterministic）
   if (hasPlaywrightBasis(root)) return 'playwright';
 
-  // それでも解決できなければ null（artifact 生成時に実行環境で解決）
+  // 如果仍无法确定，则返回 null（在生成 artifact 时按运行环境解决）
   return null;
 }
 
@@ -197,13 +197,13 @@ function pickRuntimeCommands(root) {
     try {
       const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
       const scripts = pkg.scripts || {};
-      // CI=true で watch mode を抑制（Jest/Vitest 互換）
+      // 通过 CI=true 抑制 watch mode（兼容 Jest / Vitest）
       if (scripts.test) commands.push({ label: 'package-test', command: 'CI=true npm test' });
       if (scripts.lint) commands.push({ label: 'package-lint', command: 'npm run lint' });
       if (scripts.typecheck) commands.push({ label: 'package-typecheck', command: 'npm run typecheck' });
       if (scripts['test:e2e']) commands.push({ label: 'package-e2e', command: 'npm run test:e2e' });
     } catch (error) {
-      // パース失敗時は exit 1 で明示的に失敗させる（runtime gate すり抜け防止）
+      // 解析失败时显式 exit 1（避免绕过 runtime gate）
       commands.push({ label: 'package-parse-error', command: `echo "ERROR: package.json parse failed: ${error.message.replace(/"/g, '\\"')}" >&2; exit 1` });
     }
   }
@@ -222,7 +222,7 @@ function pickRuntimeCommands(root) {
     }
   }
 
-  // shell-repo fallback: package.json 等がなくても validate-plugin.sh / check-consistency.sh があれば使う
+  // shell-repo 回退：即便没有 package.json，只要有 validate-plugin.sh / check-consistency.sh 也可以使用
   if (commands.length === 0) {
     const shellFallbacks = [
       { path: 'tests/validate-plugin.sh', label: 'validate-plugin', command: './tests/validate-plugin.sh' },

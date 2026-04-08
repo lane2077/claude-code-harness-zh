@@ -1,28 +1,28 @@
 #!/bin/bash
 # worktree-create.sh — WorktreeCreate hook handler
-# Breezing 並列ワーカー用の worktree 環境を初期化する
+# 初始化供 Breezing 并行 worker 使用的 worktree 环境
 #
-# 入力 (stdin JSON):
+# 输入（stdin JSON）:
 #   session_id, cwd, hook_event_name
 #
-# 設計: WorktreeCreate/Remove は worktree 固有リソースのみ担当
-#       SessionEnd はセッション全体リソースを担当（分離設計）
+# 设计: WorktreeCreate/Remove 只负责 worktree 专属资源
+#       SessionEnd 负责整个会话级资源（职责分离）
 
 set -euo pipefail
 
-# === stdin から JSON ペイロードを読み取り ===
+# === 从 stdin 读取 JSON payload ===
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)"
 fi
 
-# ペイロードが空の場合はスキップ
+# 如果 payload 为空就跳过
 if [ -z "${INPUT}" ]; then
   echo '{"decision":"approve","reason":"WorktreeCreate: no payload"}'
   exit 0
 fi
 
-# === フィールド抽出 ===
+# === 提取字段 ===
 SESSION_ID=""
 CWD=""
 
@@ -55,11 +55,11 @@ if [ -z "${CWD}" ]; then
   exit 0
 fi
 
-# === worktree 内に .claude/state/ ディレクトリを確保 ===
+# === 确保 worktree 内存在 .claude/state/ 目录 ===
 WORKTREE_STATE_DIR="${CWD}/.claude/state"
 mkdir -p "${WORKTREE_STATE_DIR}" 2>/dev/null || true
 
-# === ワーカー ID を記録（Breezing チームでの識別用） ===
+# === 记录 worker ID（用于 Breezing 团队内识别） ===
 WORKTREE_INFO_FILE="${WORKTREE_STATE_DIR}/worktree-info.json"
 
 if command -v jq >/dev/null 2>&1; then
@@ -80,7 +80,7 @@ print(json.dumps({
 " "${SESSION_ID}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${CWD}" \
     > "${WORKTREE_INFO_FILE}" 2>/dev/null || true
 else
-  # フォールバック: シンプルな JSON 書き出し
+  # 回退：直接写出简易 JSON
   printf '{"worker_id":"%s","created_at":"%s","cwd":"%s"}\n' \
     "${SESSION_ID//\"/\\\"}" \
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -88,6 +88,6 @@ else
     > "${WORKTREE_INFO_FILE}" 2>/dev/null || true
 fi
 
-# === レスポンス ===
+# === 响应 ===
 echo '{"decision":"approve","reason":"WorktreeCreate: initialized worktree state"}'
 exit 0

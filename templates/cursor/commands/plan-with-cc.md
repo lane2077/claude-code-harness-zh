@@ -51,7 +51,7 @@ description: 制定计划（与 Claude Code 协作拆解任务）
 5. **处理未决项**
    - 对 Claude Code 提出的未决项给出判断
 6. **更新 Plans.md**
-   - 把 `pm:検証待ち` 改成 `cc:TODO`
+   - 把 `pm:待验证` 改成 `cc:TODO`
    - 写入拆分后的任务
 7. 执行 **/handoff-to-claude**，生成发给 Claude Code 的委托文案（必须包含 Evals / DoD）
 

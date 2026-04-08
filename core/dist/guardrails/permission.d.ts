@@ -1,24 +1,24 @@
 /**
  * core/src/guardrails/permission.ts
- * PermissionRequest フック評価関数
+ * PermissionRequest hook 评估函数
  *
- * permission-request.sh の全ロジックを TypeScript に移植。
- * 安全なコマンド（read-only git、テストコマンド等）を自動承認する。
+ * 将 permission-request.sh 的全部逻辑迁移到 TypeScript。
+ * 自动批准安全命令（只读 git、测试命令等）。
  *
  * 参照元: scripts/permission-request.sh
  */
 import { type HookInput, type HookResult } from "../types.js";
 /**
- * PermissionRequest フックの評価関数。
+ * PermissionRequest hook 的评估函数。
  *
- * Edit/Write は bypassPermissions 相当で自動承認。
- * Bash は安全なコマンドパターンのみ自動承認。
- * その他は何も返さず（デフォルト動作 = ユーザーに確認）。
+ * Edit/Write 按 bypassPermissions 的等价行为自动批准。
+ * Bash 仅对安全命令模式自动批准。
+ * 其他情况不主动拦截（默认行为 = 交由用户确认）。
  */
 export declare function evaluatePermission(input: HookInput): HookResult;
 /**
- * PermissionRequest フック用の stdout 出力を生成する。
- * index.ts の route() から "permission" フックタイプ時に呼び出す。
+ * 为 PermissionRequest hook 生成 stdout 输出。
+ * 由 index.ts 的 route() 在 "permission" hook 类型下调用。
  */
 export declare function formatPermissionOutput(result: HookResult): string;
 //# sourceMappingURL=permission.d.ts.map

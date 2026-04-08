@@ -1,8 +1,8 @@
 #!/bin/bash
 # webhook-notify.sh
-# HARNESS_WEBHOOK_URL が設定されている場合のみ外部 webhook に POST する
-# HTTP hook の url フィールドでは環境変数が展開されないため、
-# command hook + curl で実装している
+# 仅在设置了 HARNESS_WEBHOOK_URL 时，才向外部 webhook 发起 POST
+# 因为 HTTP hook 的 url 字段不会展开环境变量，
+# 所以这里用 command hook + curl 实现
 #
 # Usage: bash webhook-notify.sh <event-name>
 # Input: stdin JSON from Claude Code hooks
@@ -12,23 +12,23 @@ set -euo pipefail
 
 EVENT_NAME="${1:-unknown}"
 
-# HARNESS_WEBHOOK_URL が未設定なら何もせず終了（opt-in）
+# 如果没有设置 HARNESS_WEBHOOK_URL，就直接退出（opt-in）
 if [ -z "${HARNESS_WEBHOOK_URL:-}" ]; then
   echo '{"decision":"approve","reason":"webhook URL not configured, skipping"}'
   exit 0
 fi
 
-# stdin から hook payload を読み取る
+# 从 stdin 读取 hook payload
 PAYLOAD=""
 if [ ! -t 0 ]; then
   PAYLOAD=$(cat)
 fi
 
-# URL をマスク（シークレット保護: スキームのみ表示）
-# user:pass@host, ?token=xxx, /services/T00/B00/xxx 等を全て隠す
+# 对 URL 做脱敏处理（保护敏感信息：只显示协议）
+# 会隐藏 user:pass@host、?token=xxx、/services/T00/B00/xxx 等内容
 MASKED_URL="$(echo "${HARNESS_WEBHOOK_URL}" | sed -E 's|^(https?://).*|\1***/***|')"
 
-# curl で POST（タイムアウト 5 秒、失敗しても approve で続行だが結果を報告）
+# 使用 curl 发送 POST（超时 5 秒，即使失败也 approve 继续，但会报告结果）
 HTTP_CODE=""
 CURL_EXIT=0
 HTTP_CODE=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 5 \
@@ -38,7 +38,7 @@ HTTP_CODE=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-ti
   --data "${PAYLOAD:-"{}"}" \
   "${HARNESS_WEBHOOK_URL}" 2>/dev/null) || CURL_EXIT=$?
 
-# jq があれば安全に JSON を構築、なければ固定メッセージ
+# 有 jq 时安全构造 JSON，否则输出固定消息
 if [ "$CURL_EXIT" -ne 0 ]; then
   if command -v jq >/dev/null 2>&1; then
     jq -nc --arg reason "webhook delivery failed (curl exit $CURL_EXIT)" \

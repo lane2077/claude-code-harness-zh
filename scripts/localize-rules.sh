@@ -1,13 +1,13 @@
 #!/bin/bash
 # localize-rules.sh
-# プロジェクト構造に合わせてルールをローカライズ
+# 根据项目结构对规则进行本地化
 #
 # Usage: ./scripts/localize-rules.sh [--dry-run]
 #
-# 機能:
-# - プロジェクト分析結果に基づいて paths: を調整
-# - 言語固有のルールを追加
-# - 既存のカスタマイズを保持
+# 功能:
+# - 根据项目分析结果调整 paths:
+# - 增加语言特有规则
+# - 保留现有自定义内容
 
 set -euo pipefail
 
@@ -16,7 +16,7 @@ DEFAULT_PLUGIN_PATH="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PLUGIN_PATH="${CLAUDE_PLUGIN_ROOT:-${PLUGIN_PATH:-$DEFAULT_PLUGIN_PATH}}"
 DRY_RUN=false
 
-# 引数解析
+# 参数解析
 while [[ $# -gt 0 ]]; do
   case $1 in
     --dry-run) DRY_RUN=true; shift ;;
@@ -25,30 +25,30 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ================================
-# プロジェクト分析
+# 项目分析
 # ================================
-echo "🔍 プロジェクト構造を分析中..."
+echo "🔍 正在分析项目结构..."
 
-# analyze-project.sh を実行
+# 执行 analyze-project.sh
 ANALYSIS=$("$PLUGIN_PATH/scripts/analyze-project.sh" 2>/dev/null || echo '{"languages":["unknown"],"source_dirs":["."],"test_info":[],"extensions":[]}')
 
-# JSON から値を抽出
+# 从 JSON 中提取值
 LANGUAGES=$(echo "$ANALYSIS" | jq -r '.languages[]' 2>/dev/null | tr '\n' ' ')
 SOURCE_DIRS=$(echo "$ANALYSIS" | jq -r '.source_dirs[]' 2>/dev/null | tr '\n' ' ')
 TEST_DIRS=$(echo "$ANALYSIS" | jq -r '.test_info.dirs[]' 2>/dev/null | tr '\n' ' ')
 HAS_COLOCATED_TESTS=$(echo "$ANALYSIS" | jq -r '.test_info.has_colocated_tests // false' 2>/dev/null)
 
-echo "  言語: $LANGUAGES"
-echo "  ソースディレクトリ: $SOURCE_DIRS"
+echo "  语言: $LANGUAGES"
+echo "  源代码目录: $SOURCE_DIRS"
 
 # ================================
-# paths パターン生成
+# 生成 paths 模式
 # ================================
 generate_code_paths() {
   local -a paths=()
   local src_dirs=($SOURCE_DIRS)
 
-  # 言語に応じた拡張子
+  # 按语言确定扩展名
   local extensions=""
   if [[ "$LANGUAGES" == *"typescript"* ]] || [[ "$LANGUAGES" == *"react"* ]]; then
     extensions="ts,tsx,js,jsx"
@@ -68,7 +68,7 @@ generate_code_paths() {
     extensions="ts,tsx,js,jsx,py,rb,go,rs,java,kt"
   fi
 
-  # ソースディレクトリごとにパターン生成
+  # 为每个源码目录生成模式
   for dir in "${src_dirs[@]}"; do
     if [ "$dir" = "." ]; then
       paths+=("**/*.{$extensions}")
@@ -84,13 +84,13 @@ generate_test_paths() {
   local -a paths=()
   local test_dirs_arr=($TEST_DIRS)
 
-  # 検出されたテストディレクトリ
+  # 检测到的测试目录
   if [ ${#test_dirs_arr[@]} -gt 0 ]; then
     for dir in "${test_dirs_arr[@]}"; do
       paths+=("$dir/**/*.*")
     done
   else
-    # デフォルトのテストディレクトリをチェック
+    # 检查默认测试目录
     for dir in tests test __tests__ spec e2e; do
       if [ -d "$dir" ]; then
         paths+=("$dir/**/*.*")
@@ -103,7 +103,7 @@ generate_test_paths() {
     paths+=("**/*.{test,spec}.{ts,tsx,js,jsx,py}")
   fi
 
-  # デフォルト
+  # 默认值
   if [ ${#paths[@]} -eq 0 ]; then
     paths=(
       "**/*.{test,spec}.*"
@@ -126,7 +126,7 @@ render_paths_block() {
 }
 
 # ================================
-# ルールファイル生成
+# 生成规则文件
 # ================================
 CODE_PATHS=()
 while IFS= read -r line; do
@@ -142,37 +142,37 @@ CODE_PATHS_BLOCK="$(render_paths_block "paths:" "${CODE_PATHS[@]}")"
 TEST_PATHS_BLOCK="$(render_paths_block "paths:" "${TEST_PATHS[@]}")"
 
 echo ""
-echo "📝 生成される paths:"
-printf '  コード:\n%s\n' "$(printf '    - %s\n' "${CODE_PATHS[@]}")"
-printf '  テスト:\n%s\n' "$(printf '    - %s\n' "${TEST_PATHS[@]}")"
+echo "📝 将生成的 paths:"
+printf '  代码:\n%s\n' "$(printf '    - %s\n' "${CODE_PATHS[@]}")"
+printf '  测试:\n%s\n' "$(printf '    - %s\n' "${TEST_PATHS[@]}")"
 
 if [ "$DRY_RUN" = true ]; then
   echo ""
-  echo "🔍 [Dry Run] 実際の変更は行いません"
+  echo "🔍 [Dry Run] 不会实际修改任何文件"
   exit 0
 fi
 
-# .claude/rules ディレクトリ確認
+# 确保 .claude/rules 目录存在
 mkdir -p .claude/rules
 
 # ================================
-# coding-standards.md のローカライズ
+# 本地化 coding-standards.md
 # ================================
 echo ""
-echo "📁 ルールをローカライズ中..."
+echo "📁 正在本地化规则..."
 
-# テンプレートから生成（既存ファイルがあれば上書き確認）
+# 从模板生成（如已有文件则覆盖更新）
 CODING_STANDARDS=".claude/rules/coding-standards.md"
 
-# 言語固有のセクションを追加
+# 添加语言特有章节
 LANG_SPECIFIC=""
 if [[ "$LANGUAGES" == *"typescript"* ]]; then
   LANG_SPECIFIC+="
 ## TypeScript 固有
 
-- \`any\` は使用禁止（\`unknown\` を使用）
-- 戻り値の型は明示する
-- 厳密な null チェックを有効化
+- 禁止使用 \`any\`（请改用 \`unknown\`）
+- 显式声明返回值类型
+- 启用严格的 null 检查
 "
 fi
 
@@ -180,9 +180,9 @@ if [[ "$LANGUAGES" == *"python"* ]]; then
   LANG_SPECIFIC+="
 ## Python 固有
 
-- PEP 8 スタイルガイドに従う
-- 型ヒントを使用する
-- docstring は Google スタイル
+- 遵循 PEP 8 风格指南
+- 使用类型注解
+- docstring 采用 Google 风格
 "
 fi
 
@@ -190,84 +190,84 @@ if [[ "$LANGUAGES" == *"react"* ]]; then
   LANG_SPECIFIC+="
 ## React 固有
 
-- 関数コンポーネントを使用
-- カスタムフックは \`use\` プレフィックス
-- Props の型定義を必須
+- 使用函数组件
+- 自定义 Hook 使用 \`use\` 前缀
+- 必须定义 Props 类型
 "
 fi
 
-# coding-standards.md を生成
+# 生成 coding-standards.md
 cat > "$CODING_STANDARDS" << EOF
 ---
-description: コーディング規約（コードファイル編集時のみ適用）
+description: 编码规范（仅在编辑代码文件时适用）
 ${CODE_PATHS_BLOCK}
 ---
 
 # Coding Standards
 
-## コミットメッセージ規約
+## Commit Message 规范
 
 | Prefix | 用途 | 例 |
 |--------|------|-----|
-| \`feat:\` | 新機能 | \`feat: ユーザー認証を追加\` |
-| \`fix:\` | バグ修正 | \`fix: ログインエラーを修正\` |
-| \`docs:\` | ドキュメント | \`docs: README を更新\` |
-| \`refactor:\` | リファクタリング | \`refactor: 認証ロジックを整理\` |
-| \`test:\` | テスト | \`test: 認証テストを追加\` |
-| \`chore:\` | その他 | \`chore: 依存関係を更新\` |
+| \`feat:\` | 新功能 | \`feat: 新增用户认证\` |
+| \`fix:\` | Bug 修复 | \`fix: 修复登录错误\` |
+| \`docs:\` | 文档 | \`docs: 更新 README\` |
+| \`refactor:\` | 重构 | \`refactor: 整理认证逻辑\` |
+| \`test:\` | 测试 | \`test: 增加认证测试\` |
+| \`chore:\` | 其他 | \`chore: 更新依赖\` |
 
-## コードスタイル
+## 代码风格
 
-- ✅ 既存のコードスタイルに従う
-- ✅ 変更に必要な最小限の修正のみ
-- ❌ 変更していないコードへの「改善」
-- ❌ 依頼されていないリファクタリング
-- ❌ 過剰なコメント追加
+- ✅ 遵循现有代码风格
+- ✅ 只做完成需求所需的最小改动
+- ❌ 不要“顺手优化”未改动的代码
+- ❌ 不要进行未被要求的重构
+- ❌ 不要添加过量注释
 $LANG_SPECIFIC
 ## Pull Request
 
-- タイトル: 変更内容を簡潔に（50文字以内）
-- 説明: 「何を」「なぜ」を明記
-- テスト方法を必ず記載
+- 标题：简洁描述改动内容（50 字以内）
+- 说明：明确写出“做了什么”“为什么这样做”
+- 必须写明测试方法
 EOF
 
 echo "  ✅ $CODING_STANDARDS"
 
 # ================================
-# testing.md のローカライズ
+# 本地化 testing.md
 # ================================
 TESTING_RULES=".claude/rules/testing.md"
 
 cat > "$TESTING_RULES" << EOF
 ---
-description: テストファイル作成・編集時のルール
+description: 创建或编辑测试文件时的规则
 ${TEST_PATHS_BLOCK}
 ---
 
 # Testing Rules
 
-## テスト作成の原則
+## 测试编写原则
 
-1. **境界テスト**: 入力の境界値を必ずテスト
-2. **正常系・異常系**: 両方のケースをカバー
-3. **独立性**: 各テストは他のテストに依存しない
-4. **明確な命名**: テスト名で何をテストしているか分かる
+1. **边界测试**: 必须覆盖输入边界值
+2. **正常 / 异常路径**: 两类情况都要覆盖
+3. **独立性**: 每个测试都不依赖其他测试
+4. **明确命名**: 仅看测试名就能知道在测什么
 
-## テスト命名規約
+## 测试命名规范
 
 \`\`\`
 describe('機能名', () => {
-  it('should 期待する動作 when 条件', () => {
+  it('should 在某条件下表现为预期行为', () => {
     // ...
   });
 });
 \`\`\`
 
-## 禁止事項
+## 禁止事项
 
-- ❌ 実装の内部詳細に依存したテスト
-- ❌ 外部サービスへの実際の接続（モックを使用）
-- ❌ テスト間の状態共有
+- ❌ 编写依赖实现内部细节的测试
+- ❌ 直接连接外部服务（应使用 mock）
+- ❌ 在测试之间共享状态
 EOF
 
 echo "  ✅ $TESTING_RULES"
@@ -276,8 +276,8 @@ echo "  ✅ $TESTING_RULES"
 # 完了
 # ================================
 echo ""
-echo "✅ ルールのローカライズが完了しました"
+echo "✅ 规则本地化已完成"
 echo ""
-echo "📋 生成されたルール:"
+echo "📋 已生成的规则:"
 echo "  - .claude/rules/coding-standards.md (paths: YAML list)"
 echo "  - .claude/rules/testing.md (paths: YAML list)"

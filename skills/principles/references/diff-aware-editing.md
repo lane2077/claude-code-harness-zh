@@ -113,15 +113,15 @@ new_string: "function getData() {
 ## 编辑后的确认
 
 ```bash
-# 差分の確認
+# 检查差异
 git diff
 
-# 変更行数の確認（大きすぎないか）
+# 检查变更行数（是否过大）
 git diff --stat
 
-# 構文エラーがないか
+# 检查是否有语法错误
 npm run build 2>&1 | head -20
-# または
+# 或者
 npx tsc --noEmit
 ```
 

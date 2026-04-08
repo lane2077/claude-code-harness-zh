@@ -1,10 +1,10 @@
 #!/bin/bash
-# plans-watcher.sh - Plans.md の変更を監視し、PM への通知を生成（互換: cursor:*）
-# PostToolUse フックから呼び出される
+# plans-watcher.sh - 监听 Plans.md 的变更，并生成发给 PM 的通知（兼容: cursor:*）
+# 由 PostToolUse hook 调用
 
-set +e  # エラーで停止しない
+set +e  # 出错时不终止
 
-# 変更されたファイルを取得（stdin JSON優先 / 互換: $1,$2）
+# 获取发生变更的文件（优先使用 stdin JSON / 兼容: $1,$2）
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)"
@@ -42,19 +42,19 @@ print(f"FILE_PATH_FROM_STDIN={shlex.quote(file_path)}")
   CWD="${CWD_FROM_STDIN:-}"
 fi
 
-# 可能ならプロジェクト相対パスへ正規化
+# 如可行则规范化为项目相对路径
 if [ -n "$CWD" ] && [ -n "$CHANGED_FILE" ] && [[ "$CHANGED_FILE" == "$CWD/"* ]]; then
   CHANGED_FILE="${CHANGED_FILE#$CWD/}"
 fi
 
-# Plans.md のパス（plansDirectory 設定を考慮）
+# Plans.md 路径（考虑 plansDirectory 设置）
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "${SCRIPT_DIR}/config-utils.sh" ]; then
   source "${SCRIPT_DIR}/config-utils.sh"
   PLANS_FILE=$(get_plans_file_path)
   plans_file_exists || PLANS_FILE=""
 else
-  # フォールバック: 従来の検索ロジック
+  # 回退：使用旧搜索逻辑
   find_plans_file() {
       for f in Plans.md plans.md PLANS.md PLANS.MD; do
           if [ -f "$f" ]; then
@@ -67,7 +67,7 @@ else
   PLANS_FILE=$(find_plans_file)
 fi
 
-# Plans.md 以外の変更はスキップ
+# 非 Plans.md 的变更直接跳过
 if [ -z "$PLANS_FILE" ]; then
     exit 0
 fi
@@ -77,14 +77,14 @@ case "$CHANGED_FILE" in
     *) exit 0 ;;
 esac
 
-# 状態ディレクトリ
+# 状态目录
 STATE_DIR=".claude/state"
 mkdir -p "$STATE_DIR"
 
-# 前回の状態を取得
+# 读取上一次状态
 PREV_STATE_FILE="${STATE_DIR}/plans-state.json"
 
-# マーカーをカウント
+# 统计 marker 数量
 count_markers() {
     local marker=$1
     local count=0
@@ -95,14 +95,14 @@ count_markers() {
     echo "$count"
 }
 
-# 現在の状態を取得（pm:* を正規。cursor:* は互換で同義扱い）
+# 获取当前状态（以 pm:* 为标准；cursor:* 作为兼容同义）
 PM_PENDING=$(( $(count_markers "pm:依頼中") + $(count_markers "cursor:依頼中") ))
 CC_TODO=$(count_markers "cc:TODO")
 CC_WIP=$(count_markers "cc:WIP")
 CC_DONE=$(count_markers "cc:完了")
 PM_CONFIRMED=$(( $(count_markers "pm:確認済") + $(count_markers "cursor:確認済") ))
 
-# 新しいタスクを検出
+# 检测新任务
 NEW_TASKS=""
 if [ -f "$PREV_STATE_FILE" ]; then
     PREV_PM_PENDING=$(jq -r '.pm_pending // 0' "$PREV_STATE_FILE" 2>/dev/null || echo "0")
@@ -111,7 +111,7 @@ if [ -f "$PREV_STATE_FILE" ]; then
     fi
 fi
 
-# 完了タスクを検出
+# 检测已完成任务
 COMPLETED_TASKS=""
 if [ -f "$PREV_STATE_FILE" ]; then
     PREV_CC_DONE=$(jq -r '.cc_done // 0' "$PREV_STATE_FILE" 2>/dev/null || echo "0")
@@ -120,7 +120,7 @@ if [ -f "$PREV_STATE_FILE" ]; then
     fi
 fi
 
-# 状態を保存
+# 保存状态
 cat > "$PREV_STATE_FILE" << EOF
 {
   "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
@@ -132,70 +132,70 @@ cat > "$PREV_STATE_FILE" << EOF
 }
 EOF
 
-# 通知を生成
+# 生成通知
 generate_notification() {
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "📋 Plans.md 更新検知"
+    echo "📋 检测到 Plans.md 更新"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
     if [ -n "$NEW_TASKS" ]; then
-        echo "🆕 新規タスク: PM から依頼あり"
-        echo "   → /sync-status で状況を確認し、/work で着手してください"
+        echo "🆕 新任务：来自 PM 的委托"
+        echo "   → 请先用 /sync-status 确认状态，再通过 /work 开始处理"
     fi
 
     if [ -n "$COMPLETED_TASKS" ]; then
-        echo "✅ タスク完了: PM へ報告可能"
-        echo "   → /handoff-to-pm-claude（または /handoff-to-cursor）で報告してください"
+        echo "✅ 任务完成：可以向 PM 汇报"
+        echo "   → 请通过 /handoff-to-pm-claude（或 /handoff-to-cursor）进行汇报"
     fi
 
     echo ""
-    echo "📊 現在のステータス:"
-    echo "   pm:依頼中      : $PM_PENDING 件（互換: cursor:依頼中）"
+    echo "📊 当前状态:"
+    echo "   pm:依頼中      : $PM_PENDING 件（兼容: cursor:依頼中）"
     echo "   cc:TODO        : $CC_TODO 件"
     echo "   cc:WIP         : $CC_WIP 件"
     echo "   cc:完了        : $CC_DONE 件"
-    echo "   pm:確認済      : $PM_CONFIRMED 件（互換: cursor:確認済）"
+    echo "   pm:確認済      : $PM_CONFIRMED 件（兼容: cursor:確認済）"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
 }
 
-# 変更がある場合のみ通知
+# 仅在有变化时通知
 if [ -n "$NEW_TASKS" ] || [ -n "$COMPLETED_TASKS" ]; then
     generate_notification
 fi
 
-# PM 通知用のファイルを生成（2ロール運用の連携用）
+# 生成用于通知 PM 的文件（供 2 角色协作使用）
 if [ -n "$NEW_TASKS" ] || [ -n "$COMPLETED_TASKS" ]; then
     PM_NOTIFICATION_FILE="${STATE_DIR}/pm-notification.md"
     CURSOR_NOTIFICATION_FILE="${STATE_DIR}/cursor-notification.md" # 互換
     cat > "$PM_NOTIFICATION_FILE" << EOF
-# PM への通知
+# 发给 PM 的通知
 
 **生成日時**: $(date +"%Y-%m-%d %H:%M:%S")
 
-## ステータス変更
+## 状态变更
 
 EOF
 
     if [ -n "$NEW_TASKS" ]; then
-        echo "### 🆕 新規タスク" >> "$PM_NOTIFICATION_FILE"
+        echo "### 🆕 新任务" >> "$PM_NOTIFICATION_FILE"
         echo "" >> "$PM_NOTIFICATION_FILE"
-        echo "PM から新しいタスクが依頼されました（pm:依頼中 / 互換: cursor:依頼中）。" >> "$PM_NOTIFICATION_FILE"
+        echo "PM 发来了新任务（pm:依頼中 / 兼容: cursor:依頼中）。" >> "$PM_NOTIFICATION_FILE"
         echo "" >> "$PM_NOTIFICATION_FILE"
     fi
 
     if [ -n "$COMPLETED_TASKS" ]; then
-        echo "### ✅ 完了タスク" >> "$PM_NOTIFICATION_FILE"
+        echo "### ✅ 已完成任务" >> "$PM_NOTIFICATION_FILE"
         echo "" >> "$PM_NOTIFICATION_FILE"
-        echo "Impl Claude がタスクを完了しました。レビューをお願いします（cc:完了）。" >> "$PM_NOTIFICATION_FILE"
+        echo "Impl Claude 已完成任务，请进行评审（cc:完了）。" >> "$PM_NOTIFICATION_FILE"
         echo "" >> "$PM_NOTIFICATION_FILE"
     fi
 
     echo "---" >> "$PM_NOTIFICATION_FILE"
     echo "" >> "$PM_NOTIFICATION_FILE"
-    echo "**次のアクション**: PM Claude でレビューし、必要なら再依頼（/handoff-to-impl-claude）。" >> "$PM_NOTIFICATION_FILE"
+    echo "**下一步动作**: 请由 PM Claude 评审，如有需要再发起委托（/handoff-to-impl-claude）。" >> "$PM_NOTIFICATION_FILE"
 
-    # 互換: 旧ファイル名にも同内容を出力
+    # 兼容：同时输出到旧文件名
     cp -f "$PM_NOTIFICATION_FILE" "$CURSOR_NOTIFICATION_FILE" 2>/dev/null || true
 fi

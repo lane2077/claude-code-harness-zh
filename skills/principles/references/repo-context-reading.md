@@ -29,11 +29,11 @@ allowed-tools: ["Read", "Grep", "Glob"]
 ### Step 1: 理解基础结构
 
 ```bash
-# ディレクトリ構造
+# 目录结构
 ls -la
 find . -maxdepth 2 -type d | head -20
 
-# 主要ファイルの確認
+# 检查关键文件
 cat README.md 2>/dev/null | head -50
 cat package.json 2>/dev/null | head -20
 ```
@@ -54,15 +54,15 @@ cat CLAUDE.md 2>/dev/null | head -50 || echo "CLAUDE.md not found"
 ### Step 3: 确定技术栈
 
 ```bash
-# フロントエンド
+# 前端
 [ -f package.json ] && cat package.json | grep -E '"(react|vue|angular|next|nuxt)"'
 
-# バックエンド
+# 后端
 [ -f requirements.txt ] && head -10 requirements.txt
 [ -f Gemfile ] && head -10 Gemfile
 [ -f go.mod ] && head -10 go.mod
 
-# 設定ファイル
+# 配置文件
 [ -f tsconfig.json ] && echo "TypeScript project"
 [ -f .eslintrc* ] && echo "ESLint configured"
 [ -f tailwind.config.* ] && echo "Tailwind CSS"

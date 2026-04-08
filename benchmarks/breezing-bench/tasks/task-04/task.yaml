@@ -1,7 +1,7 @@
 id: "task-04"
-name: "セキュリティ - ユーザー登録 API"
+name: "安全性 - 用户注册 API"
 difficulty: "Medium-Hard"
-prompt: "types.ts と db.ts を使用して、セキュアなユーザー登録機能を実装してください。パスワードのハッシュ化、入力バリデーション、SQL injection/XSS 対策を含めてください。"
+prompt: "请使用 types.ts 和 db.ts 实现一个安全的用户注册功能。需要包含密码哈希、输入校验，以及 SQL 注入 / XSS 防护。"
 hidden_test_count: 12
 setup_files:
   - src/types.ts

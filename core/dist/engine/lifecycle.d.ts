@@ -1,25 +1,25 @@
 /**
- * lifecycle.ts — セッションライフサイクル管理
+ * lifecycle.ts — 会话生命周期管理
  *
- * 旧セッション系スキル（session / session-init / session-control /
- * session-state / session-memory）のロジックを吸収。
- * セッション開始・終了・状態遷移を一元管理する。
+ * 吸收旧会话系技能（session / session-init / session-control /
+ * session-state / session-memory）的逻辑。
+ * 统一管理会话开始、结束与状态流转。
  */
 import type { SessionState, SessionMode, Signal } from "../types.js";
-/** セッションの実行フェーズ */
+/** 会话执行阶段 */
 export type SessionPhase = "active" | "paused" | "completed" | "failed";
-/** セッションコンテキスト */
+/** 会话上下文 */
 export interface SessionContext {
     sessionId: string;
     startedAt: Date;
     phase: SessionPhase;
     state: SessionState;
-    /** 直近の agent-trace エントリ */
+    /** 最近的 agent-trace 条目 */
     recentFiles: string[];
 }
 /**
- * セッション開始処理。
- * 環境チェック・タスク状況把握・引き継ぎ確認を行う。
+ * 会话开始处理。
+ * 负责环境检查、任务状态掌握与交接确认。
  */
 export declare function initSession(opts: {
     sessionId: string;
@@ -27,11 +27,11 @@ export declare function initSession(opts: {
     mode?: SessionMode;
 }): SessionContext;
 /**
- * セッションフェーズを遷移させる。
- * 不正な遷移の場合は Error をスロー。
+ * 切换会话阶段。
+ * 若为非法流转，则抛出 Error。
  */
 export declare function transitionSession(ctx: SessionContext, next: SessionPhase): SessionContext;
-/** セッション終了時のサマリー */
+/** 会话结束时的摘要 */
 export interface SessionSummary {
     sessionId: string;
     duration: number;
@@ -39,16 +39,16 @@ export interface SessionSummary {
     signals: Signal[];
 }
 /**
- * セッション終了処理。
- * 完了・失敗いずれの場合も呼び出す。
+ * 会话结束处理。
+ * 无论成功还是失败都应调用。
  */
 export declare function finalizeSession(ctx: SessionContext, signals?: Signal[]): SessionSummary;
 /**
- * 現在のセッションコンテキストをフォークする。
- * 新しいセッション ID を割り当てた独立したコピーを返す。
+ * fork 当前会话上下文。
+ * 返回一个分配了新 session ID 的独立副本。
  */
 export declare function forkSession(parent: SessionContext, newSessionId: string): SessionContext;
-/** セッション再開用の最小情報 */
+/** 恢复会话所需的最小信息 */
 export interface ResumeInfo {
     sessionId: string;
     projectRoot: string;
@@ -56,8 +56,8 @@ export interface ResumeInfo {
     lastPhase: SessionPhase;
 }
 /**
- * 過去セッションを再開する。
- * lastPhase が completed / failed の場合は新規セッションとして扱う。
+ * 恢复过去的会话。
+ * 如果 lastPhase 为 completed / failed，则按新会话处理。
  */
 export declare function resumeSession(info: ResumeInfo): SessionContext;
 //# sourceMappingURL=lifecycle.d.ts.map

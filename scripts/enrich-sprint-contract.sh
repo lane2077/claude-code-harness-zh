@@ -1,6 +1,6 @@
 #!/bin/bash
 # enrich-sprint-contract.sh
-# sprint-contract.json に Reviewer 観点の追記を加え、必要なら承認状態にする。
+# 给 sprint-contract.json 追加 Reviewer 视角的信息，并在需要时把状态改为已批准。
 
 set -euo pipefail
 

@@ -1,196 +1,196 @@
-# 典型的なワークフロー例
+# 典型工作流示例
 
-2エージェントワークフローの実際の流れ。
+展示双代理工作流的实际推进方式。
 
 ---
 
-## 例1: 新機能開発
+## 示例 1：新功能开发
 
-### Phase 1: PM（Cursor）がタスクを作成
+### Phase 1：PM（Cursor）创建任务
 
 ```markdown
 # Plans.md
 
-## 🟡 未着手のタスク
+## 🟡 未开始的任务
 
-- [ ] ユーザープロフィール編集機能 `pm:依頼中`
-  - 名前、メール、アバター画像の編集
-  - バリデーション付き
-  - 変更履歴の保存
+- [ ] 用户资料编辑功能 `pm:依赖中`
+  - 编辑姓名、邮箱、头像
+  - 带校验
+  - 保存修改记录
 ```
 
-**PM の発言**: 「Claude Code にプロフィール編集機能をお願いします」
+**PM 的发言**: “请让 Claude Code 实现资料编辑功能。”
 
 ---
 
-### Phase 2: Claude Code が作業開始
+### Phase 2：Claude Code 开始工作
 
 ```bash
-# Claude Code で実行
+# 在 Claude Code 中执行
 /work
 ```
 
-**Claude Code の作業**:
-1. Plans.md を読み込み
-2. `pm:依頼中` タスクを検出
-3. マーカーを `cc:WIP` に更新
-4. 実装開始
-5. `/harness-review` で品質レビュー
-6. 指摘があれば修正 → 再レビュー（ループ、最大3回）
+**Claude Code 的工作**:
+1. 读取 `Plans.md`
+2. 检测 `pm:依赖中` 任务
+3. 将标记更新为 `cc:WIP`
+4. 开始实现
+5. 用 `/harness-review` 做质量评审
+6. 如有问题则修复并再次评审（循环，最多 3 次）
 7. Review OK → Auto-commit
 
 ```markdown
-# Plans.md（更新後）
+# Plans.md（更新后）
 
-## 🔴 進行中のタスク
+## 🔴 进行中的任务
 
-- [ ] ユーザープロフィール編集機能 `cc:WIP`
-  - 名前、メール、アバター画像の編集
-  - バリデーション付き
-  - 変更履歴の保存
-  - 関連ファイル:
+- [ ] 用户资料编辑功能 `cc:WIP`
+  - 编辑姓名、邮箱、头像
+  - 带校验
+  - 保存修改记录
+  - 相关文件:
     - `src/components/ProfileForm.tsx`
     - `src/lib/api/profile.ts`
 ```
 
 ---
 
-### Phase 3: Claude Code が完了報告（2-Agent のみ）
+### Phase 3：Claude Code 汇报完成（仅 2-Agent）
 
-Review OK かつ Auto-commit 完了後、2-Agent モードでは `/handoff-to-cursor` を実行して PM に報告する。
+当 Review OK 且 Auto-commit 完成后，在 2-Agent 模式下执行 `/handoff-to-cursor` 向 PM 汇报。
 
-> **Solo モードでは handoff は不要** — Review OK → Auto-commit で /work は完了。
+> **Solo 模式下不需要 handoff**，Review OK → Auto-commit 后 `/work` 就算完成。
 
 ```bash
-# Claude Code で実行（2-Agent モードのみ）
+# 在 Claude Code 中执行（仅 2-Agent 模式）
 /handoff-to-cursor
 ```
 
-**生成されるレポート**:
+**生成的报告**:
 
 ```markdown
-## 📋 完了報告: ユーザープロフィール編集機能
+## 📋 完成汇报：用户资料编辑功能
 
-### 実装内容
-- ProfileForm コンポーネント作成
-- プロフィール API エンドポイント
-- Zod によるバリデーション
-- 変更履歴テーブル追加
+### 实现内容
+- 创建 ProfileForm 组件
+- 新增资料 API 端点
+- 使用 Zod 做校验
+- 新增修改历史表
 
-### 変更ファイル
+### 变更文件
 - src/components/ProfileForm.tsx (+150 lines)
 - src/lib/api/profile.ts (+80 lines)
 - src/lib/validations/profile.ts (+25 lines)
 - prisma/schema.prisma (+10 lines)
 
-### レビュー結果
-✅ harness-review APPROVE（Critical/High 指摘なし）
+### 评审结果
+✅ harness-review APPROVE（无 Critical/High 问题）
 
-### テスト結果
-✅ 全テスト合格 (12/12)
+### 测试结果
+✅ 全部测试通过 (12/12)
 
-### 次のアクション
-- [ ] staging 環境で動作確認
-- [ ] デザインレビュー
+### 下一步动作
+- [ ] 在 staging 环境验证
+- [ ] 做设计评审
 ```
 
 ---
 
-### Phase 4: PM が確認
+### Phase 4：PM 确认
 
 ```markdown
-# Plans.md（PM 更新後）
+# Plans.md（PM 更新后）
 
-## 🟢 完了タスク
+## 🟢 已完成任务
 
-- [x] ユーザープロフィール編集機能 `pm:確認済` (2024-01-15)
+- [x] 用户资料编辑功能 `pm:已确认` (2024-01-15)
 ```
 
 ---
 
-## 例2: バグ修正の緊急対応
+## 示例 2：紧急 Bug 修复
 
-### PM からの緊急依頼
+### PM 发来的紧急请求
 
 ```markdown
-## 🟡 未着手のタスク
+## 🟡 未开始的任务
 
-- [ ] 🔥 【緊急】ログインエラー修正 `pm:依頼中`
-  - 症状: 特定ユーザーがログインできない
-  - エラー: "Invalid token format"
-  - 優先度: 最優先
+- [ ] 🔥【紧急】修复登录错误 `pm:依赖中`
+  - 症状：部分用户无法登录
+  - 错误："Invalid token format"
+  - 优先级：最高
 ```
 
-### Claude Code の対応
+### Claude Code 的处理
 
-1. `/work` で着手
-2. エラーログ調査
-3. 原因特定・修正
-4. テスト追加
-5. `/harness-review` でレビュー（指摘あれば修正→再レビュー）
+1. 用 `/work` 开始处理
+2. 排查错误日志
+3. 定位原因并修复
+4. 补充测试
+5. 用 `/harness-review` 评审（有问题就修复后再评审）
 6. Review OK → Auto-commit
-7. `/handoff-to-cursor` で完了報告（2-Agent のみ。Solo では省略）
+7. 用 `/handoff-to-cursor` 汇报完成（仅 2-Agent；Solo 可省略）
 
 ---
 
-## 例3: CI 失敗時の自動修正
+## 示例 3：CI 失败时自动修复
 
-### CI が失敗
+### CI 失败
 
 ```
 GitHub Actions: ❌ Build failed
 - TypeScript error in src/utils/date.ts:45
 ```
 
-### Claude Code の自動対応
+### Claude Code 的自动处理
 
-1. エラー検出
-2. 型エラー修正
-3. 再コミット・プッシュ
+1. 检测错误
+2. 修复类型错误
+3. 重新提交并推送
 
-**3回失敗した場合**:
+**如果失败 3 次**：
 
 ```markdown
-## ⚠️ CI エスカレーション
+## ⚠️ CI 升级处理
 
-3回修正を試みましたが解決できませんでした。
+已尝试修复 3 次，但仍无法解决。
 
-### 試した修正
-1. 型アノテーション追加 → 失敗
-2. 型定義ファイル更新 → 失敗
-3. tsconfig 調整 → 失敗
+### 已尝试的修复
+1. 增加类型注解 → 失败
+2. 更新类型定义文件 → 失败
+3. 调整 tsconfig → 失败
 
-### 推定原因
-外部ライブラリの型定義が古い可能性
+### 推测原因
+外部库的类型定义可能过旧
 
-### 推奨アクション
-- [ ] @types/xxx を最新版に更新
-- [ ] ライブラリ自体のバージョン確認
+### 建议动作
+- [ ] 更新 `@types/xxx` 到最新版
+- [ ] 检查库本身的版本
 ```
 
 ---
 
-## 例4: 並列タスク実行
+## 示例 4：并行执行任务
 
-### 複数タスクがある場合
+### 当存在多个任务时
 
 ```markdown
-## 🟡 未着手のタスク
+## 🟡 未开始的任务
 
-- [ ] ヘッダーコンポーネントのリファクタリング `cc:TODO`
-- [ ] フッターコンポーネントのリファクタリング `cc:TODO`
-- [ ] テスト追加: ユーティリティ関数 `cc:TODO`
+- [ ] Header 组件重构 `cc:TODO`
+- [ ] Footer 组件重构 `cc:TODO`
+- [ ] 为工具函数补测试 `cc:TODO`
 ```
 
-### /work 実行時
+### 执行 `/work` 时
 
-Claude Code が並列実行可能か判断:
-- 独立したタスク → 並列実行
-- 依存関係あり → 直列実行
+Claude Code 会判断是否适合并行执行：
+- 相互独立的任务 → 并行执行
+- 有依赖关系 → 串行执行
 
 ```
-🚀 並列実行開始
-├─ Agent 1: ヘッダーリファクタリング
-├─ Agent 2: フッターリファクタリング
-└─ Agent 3: テスト追加
+🚀 开始并行执行
+├─ Agent 1: Header 重构
+├─ Agent 2: Footer 重构
+└─ Agent 3: 补测试
 ```

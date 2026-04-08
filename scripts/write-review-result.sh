@@ -1,6 +1,6 @@
 #!/bin/bash
 # write-review-result.sh
-# さまざまな review 出力を review-result.v1 に正規化し、後方互換の review-approved.json も更新する。
+# 将各种 review 输出规范化为 review-result.v1，并同时更新向后兼容的 review-approved.json。
 
 set -euo pipefail
 
@@ -42,14 +42,14 @@ jq -n \
     else
       item + {severity: (item.severity // severity)}
     end;
-  # companion verdict 正規化: approve→APPROVE, needs-attention→REQUEST_CHANGES
+  # 规范化 companion verdict: approve→APPROVE, needs-attention→REQUEST_CHANGES
   def normalize_verdict(v):
     if v == "approve" then "APPROVE"
     elif v == "needs-attention" then "REQUEST_CHANGES"
     else v
     end;
-  # companion findings[] → gaps[] マッピング（引数で入力を受け取る）
-  # companion findings → gaps（critical/high のみブロッキング）
+  # companion findings[] → gaps[] 映射（从输入中接收参数）
+  # companion findings → gaps（仅 critical/high 视为阻塞）
   def findings_to_gaps(input):
     as_array(input.findings) | map({
       severity: .severity,
@@ -59,7 +59,7 @@ jq -n \
       line_end: (.line_end // null),
       recommendation: (.recommendation // "")
     }) | map(select(.severity | IN("critical","high")));
-  # companion findings → followups（medium/low は非ブロッキング）
+  # companion findings → followups（medium/low 为非阻塞）
   def findings_to_followups(input):
     as_array(input.findings) | map({
       severity: .severity,
@@ -131,7 +131,7 @@ jq -n \
       dual_review: ($in.dual_review // null)
     }' > "$OUTPUT_FILE"
 
-# blocking gaps がある場合は verdict を REQUEST_CHANGES に強制
+# 如果存在阻塞型 gaps，则强制将 verdict 设为 REQUEST_CHANGES
 BLOCKING_GAPS="$(jq '[.gaps[] | select(.severity == "critical" or .severity == "high" or .severity == "major")] | length' "$OUTPUT_FILE" 2>/dev/null || echo 0)"
 if [ "$BLOCKING_GAPS" -gt 0 ]; then
   jq '.verdict = "REQUEST_CHANGES"' "$OUTPUT_FILE" > "${OUTPUT_FILE}.tmp" && mv "${OUTPUT_FILE}.tmp" "$OUTPUT_FILE"

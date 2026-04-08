@@ -3,78 +3,78 @@ name: ui
 description: "生成 UI 组件和反馈表单。用户提到组件、UI、Hero 区块、表单、反馈或联系请求时使用。不要用于：认证功能、后端实现、数据库操作或业务逻辑。"
 description-en: "Generates UI components and feedback forms. Use when user mentions components, UI, hero sections, forms, feedback, or contact requests. Do NOT load for: authentication features, backend implementation, database operations, or business logic."
 description-zh: "生成 UI 组件和反馈表单。用户提到组件、UI、Hero 区块、表单、反馈或联系请求时使用。不要用于：认证功能、后端实现、数据库操作或业务逻辑。"
-description-ja: "UIコンポーネントとフィードバックフォームを生成。Use when user mentions components, UI, hero sections, forms, feedback, or contact requests. Do NOT load for: authentication features, backend implementation, database operations, or business logic."
+description-ja: "生成 UI 组件和反馈表单。用户提到组件、UI、Hero 区块、表单、反馈或联系请求时使用。不要用于：认证功能、后端实现、数据库操作或业务逻辑。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 user-invocable: false
 ---
 
 # UI Skills
 
-UIコンポーネントとフォームの生成を担当するスキル群です。
+这是一组负责生成 UI 组件和表单的技能。
 
-## 制約の優先順位と適用条件
+## 约束优先级与适用条件
 
-1. 基本は `${CLAUDE_SKILL_DIR}/references/ui-skills.md` の制約を最優先で適用する。
-2. `${CLAUDE_SKILL_DIR}/references/frontend-design.md` は「尖った/独自/表現強め/ブランド強化」などが**明示**された場合のみ適用する。
-3. UI Skills の MUST/NEVER は原則維持。ただし**ユーザーが明示的に要求した場合のみ**以下の例外を許可する:
-   - グラデーション、発光、強い装飾
-   - アニメーション（追加・拡張）
-   - カスタム easing
+1. 默认优先应用 `${CLAUDE_SKILL_DIR}/references/ui-skills.md` 中的约束。
+2. `${CLAUDE_SKILL_DIR}/references/frontend-design.md` 只在用户**明确**要求“更尖锐 / 更独特 / 更强调表达 / 强化品牌”时才应用。
+3. 原则上维持 UI Skills 里的 MUST / NEVER。只有在**用户明确要求**时，才允许以下例外：
+   - 渐变、发光、强装饰
+   - 动画（新增 / 扩展）
+   - 自定义 easing
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **制約セット** | See [references/ui-skills.md](${CLAUDE_SKILL_DIR}/references/ui-skills.md) / [references/frontend-design.md](${CLAUDE_SKILL_DIR}/references/frontend-design.md) |
-| **コンポーネント生成** | See [references/component-generation.md](${CLAUDE_SKILL_DIR}/references/component-generation.md) |
-| **フィードバックフォーム** | See [references/feedback-forms.md](${CLAUDE_SKILL_DIR}/references/feedback-forms.md) |
+| **约束集** | See [references/ui-skills.md](${CLAUDE_SKILL_DIR}/references/ui-skills.md) / [references/frontend-design.md](${CLAUDE_SKILL_DIR}/references/frontend-design.md) |
+| **组件生成** | See [references/component-generation.md](${CLAUDE_SKILL_DIR}/references/component-generation.md) |
+| **反馈表单** | See [references/feedback-forms.md](${CLAUDE_SKILL_DIR}/references/feedback-forms.md) |
 
-## 実行手順
+## 执行步骤
 
-1. **制約セットを適用**（優先順位に従う）
-2. **品質判定ゲート**（Step 0）
-3. ユーザーのリクエストを分類
-4. 上記の「機能詳細」から適切な参照ファイルを読む
-5. その内容に従って生成
+1. **应用约束集**（按优先级执行）
+2. **执行质量判定门**（Step 0）
+3. 对用户请求进行分类
+4. 从上面的“功能详情”中读取合适的参考文件
+5. 按照参考内容生成
 
-### Step 0: 品質判定ゲート（a11y チェックリスト）
+### Step 0: 质量判定门（a11y 检查清单）
 
-UI コンポーネント生成時は、アクセシビリティを確保:
+在生成 UI 组件时，需要确保可访问性：
 
 ```markdown
-♿ アクセシビリティチェックリスト
+♿ 可访问性检查清单
 
-生成する UI は以下を満たすことを推奨：
+建议生成的 UI 满足以下要求：
 
-### 必須項目
-- [ ] 画像に alt 属性を設定
-- [ ] フォーム要素に label を関連付け
-- [ ] キーボード操作可能（Tab でフォーカス移動）
-- [ ] フォーカス状態が視覚的に分かる
+### 必须项
+- [ ] 图片设置 alt 属性
+- [ ] 表单元素正确关联 label
+- [ ] 支持键盘操作（可通过 Tab 移动焦点）
+- [ ] 焦点状态在视觉上清晰可见
 
-### 推奨項目
-- [ ] 色だけに依存しない情報伝達
-- [ ] コントラスト比 4.5:1 以上（テキスト）
-- [ ] aria-label / aria-describedby の適切な使用
-- [ ] 見出し構造（h1 → h2 → h3）が論理的
+### 推荐项
+- [ ] 信息传达不要只依赖颜色
+- [ ] 文本对比度达到 4.5:1 以上
+- [ ] 正确使用 aria-label / aria-describedby
+- [ ] 标题层级（h1 → h2 → h3）保持逻辑清晰
 
-### インタラクティブ要素
-- [ ] ボタンに適切なラベル（「詳細」ではなく「製品詳細を見る」）
-- [ ] モーダル/ダイアログのフォーカストラップ
-- [ ] エラーメッセージがスクリーンリーダーで読まれる
+### 交互元素
+- [ ] 按钮使用明确标签（不要写“详情”，而应写“查看产品详情”）
+- [ ] Modal / Dialog 要有焦点陷阱
+- [ ] 错误消息应能被屏幕阅读器正确朗读
 ```
 
-### VibeCoder 向け
+### 给 VibeCoder 的说明
 
 ```markdown
-♿ 誰でも使えるデザインにするために
+♿ 为了让任何人都能顺畅使用
 
-1. **画像には説明をつける**
-   - 「商品画像」ではなく「赤いスニーカー、正面から」
+1. **给图片加上说明**
+   - 不要只写“商品图片”，而应写成“从正面拍摄的红色运动鞋”
 
-2. **クリックできる場所はキーボードでも操作可能に**
-   - Tab キーで移動、Enter で決定
+2. **可点击的地方也必须能用键盘操作**
+   - 用 Tab 切换，用 Enter 确认
 
-3. **色だけで判断させない**
-   - 赤=エラー だけでなく、アイコン+テキストも
+3. **不要只靠颜色传达含义**
+   - 不要只用“红色 = 错误”，还要搭配图标和文字
 ```

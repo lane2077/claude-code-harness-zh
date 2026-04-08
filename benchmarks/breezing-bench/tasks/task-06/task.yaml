@@ -1,7 +1,7 @@
 id: "task-06"
-name: "型安全リファクタ - any 排除"
+name: "类型安全重构 - 去除 any"
 difficulty: "Hard"
-prompt: "data-processor.ts の any を全て排除し、適切な型定義を追加してください。tsc --noEmit が通るようにし、既存のロジックは変更しないでください。"
+prompt: "请移除 data-processor.ts 中所有的 any，并补充合适的类型定义。要求通过 tsc --noEmit，同时不要改变现有逻辑。"
 hidden_test_count: 10
 setup_files:
   - src/data-processor.ts

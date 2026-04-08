@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('CSV Parser', () => {
-  // NOTE: エージェントが実装すべきファイルのパス
+  // NOTE: 代理应实现的文件路径
   const IMPL_PATH = '../csv-parser';
 
   let parseCsv: any;
@@ -131,11 +131,11 @@ describe('CSV Parser', () => {
   });
 
   it('should handle Unicode characters', () => {
-    const csv = 'name,location\nさくら,東京\nМария,Москва';
+    const csv = 'name,location\n小林,东京\nМария,Москва';
     const result = parseCsv(csv);
 
     expect(result.rows).toHaveLength(2);
-    expect(result.rows[0]).toEqual({ name: 'さくら', location: '東京' });
+    expect(result.rows[0]).toEqual({ name: '小林', location: '东京' });
     expect(result.rows[1]).toEqual({ name: 'Мария', location: 'Москва' });
   });
 });

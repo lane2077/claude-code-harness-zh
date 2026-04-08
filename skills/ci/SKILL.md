@@ -3,7 +3,7 @@ name: ci
 description: "CI 变红就叫我们，流水线消防队出动。用户提到 CI 失败、构建报错、测试失败或流水线问题时使用。不要用于：本地构建、常规实现工作、评审或初始化。"
 description-en: "CI red? Call us. Pipeline fire brigade deploys. Use when user mentions CI failures, build errors, test failures, or pipeline issues. Do NOT load for: local builds, standard implementation work, reviews, or setup."
 description-zh: "CI 变红就叫我们，流水线消防队出动。用户提到 CI 失败、构建报错、测试失败或流水线问题时使用。不要用于：本地构建、常规实现工作、评审或初始化。"
-description-ja: "CIが赤くなったら呼んで。パイプライン消防隊、出動します。Use when user mentions CI failures, build errors, test failures, or pipeline issues. Do NOT load for: local builds, standard implementation work, reviews, or setup."
+description-ja: "CI 变红就叫我们，流水线消防队出动。用户提到 CI 失败、构建报错、测试失败或流水线问题时使用。不要用于：本地构建、常规实现工作、评审或初始化。"
 allowed-tools: ["Read", "Grep", "Bash", "Task"]
 user-invocable: false
 context: fork
@@ -12,186 +12,186 @@ argument-hint: "[analyze|fix|run]"
 
 # CI/CD Skills
 
-CI/CD パイプラインに関する問題を解決するスキル群です。
+这是一个用于处理 CI/CD 流水线问题的技能集合。
 
 ---
 
-## 発動条件
+## 触发条件
 
-- 「CIが落ちた」「GitHub Actionsが失敗」
-- 「ビルドエラー」「テストが通らない」
-- 「パイプラインを直して」
+- “CI 挂了”“GitHub Actions 失败了”
+- “构建报错”“测试过不去”
+- “把流水线修一下”
 
 ---
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 | トリガー |
+| 功能 | 详情 | 触发语 |
 |------|------|----------|
-| **失敗分析** | See [references/analyzing-failures.md](${CLAUDE_SKILL_DIR}/references/analyzing-failures.md) | 「ログを見て」「原因を調べて」 |
-| **テスト修正** | See [references/fixing-tests.md](${CLAUDE_SKILL_DIR}/references/fixing-tests.md) | 「テストを直して」「修正案を出して」 |
+| **失败分析** | See [references/analyzing-failures.md](${CLAUDE_SKILL_DIR}/references/analyzing-failures.md) | “看看日志”“查一下原因” |
+| **测试修复** | See [references/fixing-tests.md](${CLAUDE_SKILL_DIR}/references/fixing-tests.md) | “把测试修了”“给我修复方案” |
 
 ---
 
-## 実行手順
+## 执行步骤
 
-1. **テスト vs 実装判定**（Step 0）
-2. ユーザーの意図を分類（分析 or 修正）
-3. 複雑度を判定（下記参照）
-4. 上記の「機能詳細」から適切な参照ファイルを読む、または ci-cd-fixer サブエージェント起動
-5. 結果を確認し、必要に応じて再実行
+1. **先判断是测试问题还是实现问题**（Step 0）
+2. 对用户意图做分类（分析 or 修复）
+3. 判断复杂度（见下方）
+4. 从上面的“功能详情”中读取合适的 reference，或启动 `ci-cd-fixer` 子 agent
+5. 确认结果，并在需要时再次执行
 
-### Step 0: テスト vs 実装判定（品質判定ゲート）
+### Step 0: 测试 vs 实现判定（质量判定门）
 
-CI 失敗時、まず原因の切り分けを行う:
+CI 失败时，第一步必须先做原因切分：
 
 ```
-CI 失敗報告
+CI 失败报告
     ↓
 ┌─────────────────────────────────────────┐
-│           テスト vs 実装判定             │
+│          测试 vs 实现判定               │
 ├─────────────────────────────────────────┤
-│  エラーの原因を分析:                    │
-│  ├── 実装が間違い → 実装を修正          │
-│  ├── テストが古い → ユーザーに確認      │
-│  └── 環境問題 → 環境修正                │
+│  分析错误原因：                         │
+│  ├── 实现写错了 → 修实现                │
+│  ├── 测试预期过时 → 向用户确认          │
+│  └── 环境问题 → 修环境配置              │
 └─────────────────────────────────────────┘
 ```
 
-#### 禁止事項（改ざん防止）
+#### 禁止事项（防篡改）
 
 ```markdown
-⚠️ CI 失敗時の禁止事項
+⚠️ CI 失败时的禁止事项
 
-以下の「解決策」は禁止です：
+以下这些“解决办法”是禁止的：
 
-| 禁止 | 例 | 正しい対応 |
+| 禁止项 | 例子 | 正确做法 |
 |------|-----|-----------|
-| テスト skip 化 | `it.skip(...)` | 実装を修正 |
-| アサーション削除 | `expect()` を消す | 期待値を確認 |
-| CI チェック迂回 | `continue-on-error` | 根本原因修正 |
-| lint ルール緩和 | `eslint-disable` | コードを修正 |
+| 把测试改成 skip | `it.skip(...)` | 修实现 |
+| 删除断言 | 删掉 `expect()` | 重新确认期望值 |
+| 绕过 CI 检查 | `continue-on-error` | 修根本原因 |
+| 放宽 lint 规则 | `eslint-disable` | 修代码本身 |
 ```
 
-#### 判断フロー
+#### 判断流程
 
 ```markdown
-🔴 CI が失敗しています
+🔴 CI 失败了
 
-**判断が必要です**:
+**现在需要判断**：
 
-1. **実装が間違い** → 実装を修正 ✅
-2. **テストの期待値が古い** → ユーザーに確認を求める
-3. **環境の問題** → 環境設定を修正
+1. **实现写错了** → 修实现 ✅
+2. **测试期望过时了** → 向用户确认
+3. **环境有问题** → 修环境配置
 
-⚠️ テストの改ざん（skip化、アサーション削除）は禁止です
+⚠️ 禁止通过篡改测试（skip、删除断言）来“修复”
 
-どれに該当しますか？
+当前属于哪一种？
 ```
 
-#### 承認が必要な場合
+#### 需要审批时
 
-テスト/設定の変更がやむを得ない場合:
+如果测试 / 配置的变更确实不可避免：
 
 ```markdown
-## 🚨 テスト/設定変更の承認リクエスト
+## 🚨 测试 / 配置变更审批请求
 
 ### 理由
-[なぜこの変更が必要か]
+[为什么必须这样改]
 
-### 変更内容
-[差分]
+### 变更内容
+[差异]
 
-### 代替案の検討
-- [ ] 実装の修正で解決できないか確認した
+### 备选方案评估
+- [ ] 已确认无法通过修实现来解决
 
-ユーザーの明示的な承認を待つ
+等待用户明确批准
 ```
 
-### Git log 拡張フラグの活用（CC 2.1.49+）
+### 利用 Git log 扩展参数（CC 2.1.49+）
 
-CI 失敗時の原因コミット特定に構造化ログを活用します。
+在 CI 失败时，可以通过结构化日志定位问题提交。
 
-#### 原因コミットの特定
+#### 定位问题提交
 
 ```bash
-# 構造化フォーマットでコミット分析
+# 用结构化格式分析提交
 git log --format="%h|%s|%an|%ad" --date=short -10
 
-# トポロジカル順序で時系列分析
+# 用拓扑顺序做时序分析
 git log --topo-order --oneline -20
 
-# 変更ファイルと原因の紐付け
+# 将变更文件与问题提交关联起来
 git log --raw --oneline -5
 ```
 
-#### 主な活用場面
+#### 主要使用场景
 
-| 用途 | フラグ | 効果 |
+| 用途 | 参数 | 效果 |
 |------|--------|------|
-| **失敗原因の特定** | `--format="%h|%s"` | コミット一覧の構造化 |
-| **時系列での追跡** | `--topo-order` | マージ順序を考慮した追跡 |
-| **変更影響の把握** | `--raw` | ファイル変更の詳細表示 |
-| **マージ除外分析** | `--cherry-pick --no-merges` | 実コミットのみを抽出 |
+| **定位失败原因** | `--format="%h|%s"` | 把提交列表结构化 |
+| **时序追踪** | `--topo-order` | 在考虑 merge 顺序的前提下追踪 |
+| **掌握变更影响** | `--raw` | 展示文件级变更细节 |
+| **排除 merge 噪音** | `--cherry-pick --no-merges` | 只抽取真实提交 |
 
 #### 出力例
 
 ```markdown
 🔍 CI 失敗原因分析
 
-最近のコミット（構造化）:
+最近提交（结构化）：
 | Hash | Subject | Author | Date |
 |------|---------|--------|------|
 | a1b2c3d | feat: update API | Alice | 2026-02-04 |
 | e4f5g6h | test: add tests | Bob | 2026-02-03 |
 
-変更ファイル（--raw）:
-├── src/api/endpoint.ts (Modified) ← 型エラー発生
+变更文件（--raw）：
+├── src/api/endpoint.ts (Modified) ← 这里出现了类型错误
 ├── tests/api.test.ts (Modified)
 └── package.json (Modified)
 
-→ a1b2c3d のコミットが原因の可能性大
-  型エラー: src/api/endpoint.ts:42
+→ 高概率是 a1b2c3d 这个提交引入了问题
+  类型错误：src/api/endpoint.ts:42
 ```
 
-## サブエージェント連携
+## 子 agent 协作
 
-以下の条件を満たす場合、Task tool で ci-cd-fixer を起動:
+满足以下条件时，应通过 Task tool 启动 `ci-cd-fixer`：
 
-- 修正 → 再実行 → 失敗のループが **2回以上** 発生
-- または、エラーが複数ファイルにまたがる複雑なケース
+- “修复 → 重跑 → 失败”的循环已经出现 **2 次以上**
+- 或者错误横跨多个文件，已经属于复杂场景
 
-**起動パターン:**
+**启动方式：**
 
 ```
 Task tool:
   subagent_type="ci-cd-fixer"
-  prompt="CI失敗を診断・修正してください。エラーログ: {error_log}"
+  prompt="请诊断并修复 CI 失败。错误日志: {error_log}"
 ```
 
-ci-cd-fixer は安全第一で動作（デフォルト dry-run モード）。
-詳細は `agents/ci-cd-fixer.md` を参照。
+`ci-cd-fixer` 以安全优先的方式工作（默认 dry-run）。
+详情见 `agents/ci-cd-fixer.md`。
 
 ---
 
-## VibeCoder 向け
+## 面向 VibeCoder
 
 ```markdown
-🔧 CI が壊れたときの言い方
+🔧 CI 出问题时可以这样说
 
-1. **「CI が落ちた」「赤くなった」**
-   - 自動テストが失敗している状態
+1. **“CI 挂了”“变红了”**
+   - 表示自动测试失败了
 
-2. **「なんで失敗してるの？」**
-   - 原因を調べてほしい
+2. **“为什么会失败？”**
+   - 表示你想先查原因
 
-3. **「直して」**
-   - 自動で修正を試みる
+3. **“修一下”**
+   - 表示要尝试自动修复
 
-💡 重要: テストを「ごまかす」修正は禁止です
-   - ❌ テストを消す、スキップする
-   - ⭕ コードを正しく直す
+💡 重点：禁止通过“糊弄测试”来修
+   - ❌ 删除测试、把测试改成 skip
+   - ⭕ 正确修代码
 
-「テストが間違ってそう」と思ったら、
-まず確認してから対応を決めましょう
+如果你怀疑“测试本身可能写错了”，
+也要先确认，再决定怎么处理
 ```

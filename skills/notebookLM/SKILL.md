@@ -3,92 +3,92 @@ name: notebookLM
 description: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
 description-en: "Generate NotebookLM YAML and slides. Document craftsman shows skill. Use when user mentions NotebookLM, YAML, slides, or presentations. Do NOT load for: implementation work, code fixes, reviews, or deployments."
 description-zh: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
-description-ja: "NotebookLM用YAMLやスライドを生成。ドキュメント職人の腕の見せ所。Use when user mentions NotebookLM, YAML, slides, or presentations. Do NOT load for: implementation work, code fixes, reviews, or deployments."
+description-ja: "生成 NotebookLM YAML 和幻灯片。用户提到 NotebookLM、YAML、幻灯片或演示材料时使用。不要用于：实现工作、代码修复、评审或部署。"
 allowed-tools: ["Read", "Write", "Edit"]
 argument-hint: "[yaml|slides]"
 ---
 
 # NotebookLM Skill
 
-ドキュメント生成を担当するスキル群です。
+这是一组负责文档生成的技能。
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
 | **NotebookLM YAML** | See [references/notebooklm-yaml.md](${CLAUDE_SKILL_DIR}/references/notebooklm-yaml.md) |
-| **スライド YAML** | See [references/notebooklm-slides.md](${CLAUDE_SKILL_DIR}/references/notebooklm-slides.md) |
+| **幻灯片 YAML** | See [references/notebooklm-slides.md](${CLAUDE_SKILL_DIR}/references/notebooklm-slides.md) |
 
-## 実行手順
+## 执行步骤
 
-1. ユーザーのリクエストを分類
-2. 上記の「機能詳細」から適切な参照ファイルを読む
-3. その内容に従って生成
+1. 对用户请求进行分类
+2. 从上面的“功能详情”中读取合适的参考文件
+3. 按照参考文件的要求生成内容
 
 ---
 
-## 🔧 PDF ページ範囲読み取り（Claude Code 2.1.49+）
+## 🔧 PDF 页面范围读取（Claude Code 2.1.49+）
 
-大型 PDF を効率的に扱うための機能です。
+用于高效处理大型 PDF。
 
-### ページ範囲指定で読み取り
+### 按页面范围读取
 
 ```javascript
-// ページ範囲指定で読み取り
+// 按页面范围读取
 Read({ file_path: "docs/spec.pdf", pages: "1-10" })
 
-// 目次だけ確認
+// 只查看目录
 Read({ file_path: "docs/manual.pdf", pages: "1-3" })
 
-// 特定のセクションのみ
+// 只读取指定章节
 Read({ file_path: "docs/api-reference.pdf", pages: "25-45" })
 ```
 
-### ユースケース別の推奨アプローチ
+### 各类场景的推荐做法
 
-| ケース | 推奨読み取り方法 | 理由 |
+| 场景 | 推荐读取方式 | 原因 |
 |--------|----------------|------|
-| **100ページ超のPDF** | 目次(1-3) → 関連章のみ | トークン消費を最小化 |
-| **仕様書レビュー** | セクション単位で範囲指定 | 必要な部分のみ精読 |
-| **APIドキュメント** | エンドポイント一覧(目次)から開始 | 全体構造を把握してから詳細へ |
-| **学術論文** | Abstract + 結論 → 本文 | 要点を先に把握 |
-| **技術マニュアル** | 目次 + トラブルシューティング章 | 実用的な部分を優先 |
+| **100 页以上 PDF** | 目录（1-3 页）→ 只读相关章节 | 最小化 token 消耗 |
+| **规格书评审** | 按章节指定范围 | 只精读必要部分 |
+| **API 文档** | 从接口目录（目录页）开始 | 先理解整体结构再看细节 |
+| **学术论文** | Abstract + 结论 → 正文 | 先抓重点 |
+| **技术手册** | 目录 + 故障排查章节 | 优先看更实用的内容 |
 
-### NotebookLM YAML 生成時の活用例
+### 生成 NotebookLM YAML 时的用法示例
 
 ```markdown
-大型PDF（300ページの技術仕様書）からYAMLを生成する場合：
+如果要从大型 PDF（300 页技术规格书）中生成 YAML：
 
-1. **目次を読む**（1-5ページ）
+1. **先读目录**（1-5 页）
    Read({ file_path: "spec.pdf", pages: "1-5" })
-   → 章立てを把握
+   → 了解章节结构
 
-2. **各章の冒頭を読む**（各章の最初の2ページ）
+2. **读各章开头**（每章前 2 页）
    Read({ file_path: "spec.pdf", pages: "10-11" })  // 第1章
    Read({ file_path: "spec.pdf", pages: "45-46" })  // 第2章
-   → 各章の概要を把握
+   → 了解各章概要
 
-3. **重要セクションを精読**
-   Read({ file_path: "spec.pdf", pages: "78-95" })  // APIリファレンス
-   → 詳細な内容を抽出
+3. **精读重点章节**
+   Read({ file_path: "spec.pdf", pages: "78-95" })  // API 参考文档
+   → 提取详细内容
 
-この方法で、300ページすべてを読むことなく効率的にYAMLを生成できます。
+用这种方式，不必读完整个 300 页，也能高效生成 YAML。
 ```
 
-### ベストプラクティス
+### 最佳实践
 
-| 原則 | 説明 |
+| 原则 | 说明 |
 |------|------|
-| **段階的読み込み** | 目次 → 概要 → 詳細の順に読む |
-| **関連ページのみ** | タスクに必要なページだけ指定 |
-| **トークン節約** | 全ページ読み込みは最終手段 |
-| **構造理解優先** | 目次で全体像を把握してから詳細へ |
+| **分阶段读取** | 按“目录 → 概要 → 细节”的顺序阅读 |
+| **只读相关页面** | 只指定任务真正需要的页面 |
+| **节省 token** | 全页读取应作为最后手段 |
+| **优先理解结构** | 先通过目录把握整体，再进入细节 |
 
-### 従来の方法との比較
+### 与传统方法对比
 
-| 方法 | トークン消費 | 処理時間 | 精度 |
+| 方法 | Token 消耗 | 处理时间 | 精度 |
 |------|------------|---------|------|
-| **全ページ読み込み**（300ページ） | ~150,000 | 長い | 高 |
-| **ページ範囲指定**（必要な30ページ） | ~15,000 | 短い | 高 |
+| **读取全部页面**（300 页） | ~150,000 | 长 | 高 |
+| **按范围读取**（需要的 30 页） | ~15,000 | 短 | 高 |
 
-→ **90%のトークン削減と処理時間短縮が可能**
+→ **可节省约 90% 的 token，并显著缩短处理时间**

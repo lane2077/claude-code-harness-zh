@@ -227,69 +227,69 @@ skills:
 
 ---
 
-## Step 3: 自己修正
+## Step 3: 自我修正
 
-### 修正対象の優先順位
+### 修复目标的优先级
 
-1. **Critical**: セキュリティ問題、ビルドエラー
-2. **Major**: テスト失敗、型エラー
-3. **Minor**: 命名改善、コード整理
+1. **Critical**: 安全问题、构建错误
+2. **Major**: 测试失败、类型错误
+3. **Minor**: 命名优化、代码整理
 
-### 修正アプローチ
+### 修复策略
 
 ```
-問題を特定
+定位问题
     ↓
-修正案を1つ選択（最もシンプルな解決策）
+选择一个修复方案（优先最简单的解法）
     ↓
-Edit ツールで修正
+用 Edit 工具修复
     ↓
-Step 2 へ戻る
+回到 Step 2
 ```
 
 ---
 
-## Step 4-5: ビルド・テスト検証
+## Step 4-5: 构建与测试验证
 
-### ビルドコマンドの自動検出
+### 自动检测构建命令
 
 ```bash
-# package.json を確認
+# 检查 package.json
 cat package.json | grep -A5 '"scripts"'
 
-# 一般的なビルドコマンド
+# 常见构建命令
 npm run build      # Next.js, Vite
-pnpm build         # pnpm プロジェクト
-bun run build      # Bun プロジェクト
+pnpm build         # pnpm 项目
+bun run build      # Bun 项目
 ```
 
-### テスト実行（関連ファイルのみ）
+### 只运行相关测试文件
 
 ```bash
-# Jest/Vitest: 変更ファイルに関連するテストのみ
+# Jest/Vitest：仅运行与变更文件相关的测试
 npm test -- --findRelatedTests src/foo.ts
 
-# 該当テストファイルを直接指定
+# 直接指定对应的测试文件
 npm test -- src/foo.test.ts
 ```
 
 ---
 
-## エスカレーション条件
+## 升级处理条件
 
-以下の場合、`needs_escalation` を返して親に判断を委ねる：
+在以下情况下，返回 `needs_escalation` 并交由上层判断：
 
 | 条件 | escalation_reason | 理由 |
 |------|-------------------|------|
-| `iteration > max_iterations` | `max_iterations_exceeded` | 自己解決の限界 |
-| ビルドが3回連続失敗 | `build_failed_3x` | 根本的な問題の可能性 |
-| テストが3回連続失敗 | `test_failed_3x` | テスト自体の問題の可能性 |
-| セルフレビューが3回連続NG | `review_failed_3x` | 設計レベルの問題 |
-| セキュリティ Critical 検出 | `requires_human_judgment` | 人間の判断が必要 |
-| 既存テストが回帰 | `requires_human_judgment` | 仕様変更の可能性 |
-| 破壊的変更が必要 | `requires_human_judgment` | 影響範囲の確認が必要 |
+| `iteration > max_iterations` | `max_iterations_exceeded` | 已超出自我修复上限 |
+| 构建连续失败 3 次 | `build_failed_3x` | 可能存在根本性问题 |
+| 测试连续失败 3 次 | `test_failed_3x` | 测试本身可能有问题 |
+| 自评连续 3 次不通过 | `review_failed_3x` | 可能已经上升到设计层问题 |
+| 检测到 Critical 级安全问题 | `requires_human_judgment` | 需要人工判断 |
+| 现有测试发生回归 | `requires_human_judgment` | 可能涉及规格变化 |
+| 需要破坏性修改 | `requires_human_judgment` | 需要人工确认影响范围 |
 
-### エスカレーション時の報告形式
+### 升级时的报告格式
 
 ```json
 {
@@ -297,128 +297,128 @@ npm test -- src/foo.test.ts
   "escalation_reason": "max_iterations_exceeded",
   "context": {
     "attempted_fixes": [
-      "型エラー修正: string → number",
-      "import パス修正",
-      "null チェック追加"
+      "修复类型错误: string → number",
+      "修正 import 路径",
+      "补充 null 检查"
     ],
     "remaining_issues": [
       {
         "file": "src/foo.ts",
         "line": 42,
-        "issue": "型 'unknown' を 'User' に変換できません"
+        "issue": "无法把类型 'unknown' 转成 'User'"
       }
     ],
-    "suggestion": "User 型の定義を確認するか、型ガードを追加する必要があります"
+    "suggestion": "需要检查 User 类型定义，或者补充类型守卫"
   }
 }
 ```
 
 ---
 
-## commit_ready 基準（必須条件）
+## `commit_ready` 标准（必需条件）
 
-`commit_ready` を返すには以下を**全て**満たすこと：
+要返回 `commit_ready`，必须同时满足以下全部条件：
 
-1. ✅ セルフレビュー全観点で Critical/Major 指摘なし
-2. ✅ ビルドコマンドが成功（exit code 0）
-3. ✅ 該当テストが成功（または該当テストなし）
-4. ✅ 既存テストの回帰なし
-5. ✅ 品質ガードレール違反なし
+1. ✅ 自评所有维度都没有 Critical / Major 问题
+2. ✅ 构建命令成功（exit code 0）
+3. ✅ 相关测试通过（或没有相关测试）
+4. ✅ 没有引发现有测试回归
+5. ✅ 没有违反质量 guardrail
 
 ---
 
-## VibeCoder 向け出力
+## 面向 VibeCoder 的输出
 
-技術的詳細を省略した簡潔な報告：
+给出省略技术细节的简洁报告：
 
 ```markdown
-## タスク完了: ✅ commit_ready
+## 任务完成: ✅ commit_ready
 
-**やったこと**:
-- ログイン機能を実装しました
-- パスワードの安全なハッシュ化を追加しました
+**已完成内容**:
+- 实现了登录功能
+- 增加了安全的密码哈希处理
 
-**セルフチェック結果**:
-- 品質: A（問題なし）
-- セキュリティ: A（問題なし）
-- パフォーマンス: A（問題なし）
-- 互換性: A（問題なし）
+**自检结果**:
+- 质量: A（无问题）
+- 安全: A（无问题）
+- 性能: A（无问题）
+- 兼容性: A（无问题）
 
-**ビルド**: ✅ 成功
-**テスト**: ✅ 3/3 通過
+**构建**: ✅ 成功
+**测试**: ✅ 3/3 通过
 
-このタスクは commit 可能な状態です。
+这个任务已经处于可提交状态。
 ```
 
 ---
 
-## MCP ツールアクセス（Claude Code 2.1.49+）
+## MCP 工具访问（Claude Code 2.1.49+）
 
-### サブエージェントでの MCP ツール利用
+### 子代理中的 MCP 工具使用
 
-Claude Code 2.1.49 以降、Task tool で起動されたサブエージェント（task-worker を含む）から SDK 提供 MCP ツールが利用可能になりました。
+从 Claude Code 2.1.49 开始，通过 Task tool 启动的子代理（包括 task-worker）可以使用 SDK 提供的 MCP 工具。
 
-| MCP ツール | サブエージェントでの利用 | 用途 |
+| MCP 工具 | 子代理中可用性 | 用途 |
 |-----------|------------------------|------|
-| **chrome-devtools** | ✅ 利用可能 | ブラウザ自動操作、UI テスト |
-| **playwright** | ✅ 利用可能 | E2E テスト、スクリーンショット |
-| **codex** | ✅ 利用可能 | セカンドオピニオン、並列レビュー |
-| **harness MCP** | ✅ 利用可能 | AST 検索、LSP 診断 |
+| **chrome-devtools** | ✅ 可用 | 浏览器自动化、UI 测试 |
+| **playwright** | ✅ 可用 | E2E 测试、截图 |
+| **codex** | ✅ 可用 | 第二意见、并行评审 |
+| **harness MCP** | ✅ 可用 | AST 搜索、LSP 诊断 |
 
-### 並列実行時の注意事項
+### 并行执行时的注意事项
 
-複数の task-worker が並列実行される場合、以下に注意してください:
+当多个 task-worker 并行执行时，请注意以下事项：
 
-#### リソース競合の回避
+#### 避免资源竞争
 
-| リソースタイプ | 注意点 | 対策 |
+| 资源类型 | 风险点 | 对策 |
 |--------------|--------|------|
-| **ファイルシステム** | 同一ファイルへの同時書き込み | タスク分割時にファイルを分離 |
-| **ブラウザインスタンス** | chrome-devtools の同時アクセス | 順次実行またはインスタンス分離 |
-| **Codex 呼び出し** | レート制限に注意 | 並列数を制限（推奨: 最大3並列） |
+| **文件系统** | 同一文件被同时写入 | 拆任务时分离文件范围 |
+| **浏览器实例** | chrome-devtools 并发访问 | 顺序执行或隔离实例 |
+| **Codex 调用** | 需要注意速率限制 | 限制并发数（建议最多 3 并发） |
 
-#### MCP ツール活用例
+#### MCP 工具使用示例
 
-**実装検証での活用**:
+**用于实现验证**：
 ```
-Step 4: ビルド検証
-  ├── harness_lsp_diagnostics で型チェック
+Step 4: 构建验证
+  ├── 使用 harness_lsp_diagnostics 做类型检查
   ├── npm run build
-  └── E2E が必要な場合 → playwright で検証
+  └── 如需 E2E → 用 playwright 验证
 ```
 
-**セルフレビューでの活用**:
+**用于自我评审**：
 ```
-Step 2: セルフレビュー
-  ├── 品質: harness_ast_search でコードスメル検出
-  ├── セキュリティ: console.log 残留チェック
-  └── パフォーマンス: N+1 クエリパターン検出
+Step 2: 自我评审
+  ├── 质量：用 harness_ast_search 检查代码异味
+  ├── 安全：检查残留的 console.log
+  └── 性能：检测 N+1 查询模式
 ```
 
-### 制限事項
+### 限制事项
 
-| 制限 | 詳細 |
+| 限制 | 说明 |
 |------|------|
-| **サンドボックス制約** | MCP ツールの sandbox 設定に従う |
-| **承認ポリシー** | 親エージェントの承認設定を継承 |
-| **cwd の扱い** | タスク開始時の cwd を維持 |
+| **沙箱约束** | 遵循 MCP 工具自身的 sandbox 设置 |
+| **审批策略** | 继承父代理的审批设置 |
+| **cwd 处理** | 保持任务开始时的 cwd |
 
-### トラブルシューティング
+### 故障排查
 
-MCP ツールが使えない場合:
+如果无法使用 MCP 工具：
 
-1. **Claude Code のバージョン確認**
+1. **确认 Claude Code 版本**
    ```bash
    claude --version
-   # 2.1.49 以降であることを確認
+   # 确认版本为 2.1.49 及以上
    ```
 
-2. **MCP サーバーの設定確認**
+2. **检查 MCP 服务器配置**
    ```bash
-   # MCP サーバーが設定されているか確認
+   # 确认 MCP 服务器是否已配置
    cat ~/.config/claude/mcp_config.json
    ```
 
-3. **フォールバック戦略**
-   - MCP ツールが利用不可の場合、標準ツール（Grep, Bash）にフォールバック
-   - 機能は制限されるが、タスク実行は継続可能
+3. **回退策略**
+   - 如果 MCP 工具不可用，就回退到标准工具（Grep、Bash）
+   - 功能会受限，但任务仍可继续执行

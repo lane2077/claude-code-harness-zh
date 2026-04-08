@@ -56,8 +56,8 @@ if [ "$SUBCOMMAND" = "task" ]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   EFFORT_SCRIPT="${SCRIPT_DIR}/calculate-effort.sh"
 
-  # 既に --effort フラグが指定されている場合、または --resume-last の場合はスキップ
-  # --resume-last は継続プロンプト（「続きをやって」等）が入るため effort 計算が不正確になる
+  # 如果已经显式指定 --effort，或使用了 --resume-last，则跳过
+  # --resume-last 会包含延续型提示（例如“继续做”），因此 effort 计算会不准确
   EFFORT_ALREADY_SET=0
   for arg in "$@"; do
     if [ "$arg" = "--effort" ] || echo "$arg" | grep -qE '^--effort='; then
@@ -71,60 +71,60 @@ if [ "$SUBCOMMAND" = "task" ]; then
   done
 
   if [ "$EFFORT_ALREADY_SET" -eq 0 ]; then
-    # タスク説明を引数から抽出（最後の非フラグ引数）
-    # Boolean フラグ（値を取らない）: --write, --resume-last, --json, --full-auto, --ephemeral, --oss, --skip-git-repo-check
-    # 値付きフラグ（次の引数を消費）: --base, --effort, --model, -m, -i, --image, -c, --config, -C, --cd, --add-dir, --output-schema, -o, --output-last-message, --color, --enable, --disable, --local-provider
-    # 未知の --* フラグ → 安全側で値付き（次引数を消費）として扱う
+    # 从参数中提取任务描述（最后一个非 flag 参数）
+    # Boolean flag（不接值）: --write, --resume-last, --json, --full-auto, --ephemeral, --oss, --skip-git-repo-check
+    # 带值 flag（会消费下一个参数）: --base, --effort, --model, -m, -i, --image, -c, --config, -C, --cd, --add-dir, --output-schema, -o, --output-last-message, --color, --enable, --disable, --local-provider
+    # 未知的 --* flag → 出于安全考虑按“带值”处理（消费下一个参数）
     TASK_DESC=""
     EXPECT_VALUE=""
     for arg in "${@:2}"; do
       if [ -n "$EXPECT_VALUE" ]; then
-        # 前のフラグの値なのでスキップ
+        # 这是前一个 flag 的值，跳过
         EXPECT_VALUE=""
         continue
       fi
       case "$arg" in
         --write|--resume-last|--json|--full-auto|--ephemeral|--oss|--skip-git-repo-check|--dangerously-bypass-approvals-and-sandbox|--background|--resume|--fresh)
-          # 値を取らない boolean フラグ → スキップするだけ
+          # 不接值的 boolean flag → 直接跳过
           ;;
         --base|--effort|--model|-m|-i|--image|-c|--config|-C|--cd|--add-dir|--output-schema|-o|--output-last-message|--color|--enable|--disable|--local-provider)
-          # 明示的に値を取るフラグ
+          # 显式接值的 flag
           EXPECT_VALUE="$arg"
           ;;
         --*)
-          # 未知のフラグ → 安全側で値付きとして扱う（誤って次引数を TASK_DESC にしない）
+          # 未知 flag → 出于安全考虑按带值处理（避免误把下一参数当成 TASK_DESC）
           EXPECT_VALUE="$arg"
           ;;
         *)
-          # 非フラグ引数 = タスク説明
+          # 非 flag 参数 = 任务描述
           TASK_DESC="$arg"
           ;;
       esac
     done
 
-    # effort を計算
+    # 计算 effort
     COMPUTED_EFFORT=""
     if [ -f "$EFFORT_SCRIPT" ]; then
       if [ -n "$TASK_DESC" ]; then
         COMPUTED_EFFORT=$(bash "$EFFORT_SCRIPT" "$TASK_DESC" 2>/dev/null || true)
       elif [ ! -t 0 ]; then
-        # stdin が利用可能（パイプ）: 内容を読み取って effort を計算
+        # stdin 可用（管道输入）：读取内容并计算 effort
         STDIN_CONTENT=$(cat)
         if [ -n "$STDIN_CONTENT" ]; then
           COMPUTED_EFFORT=$(echo "$STDIN_CONTENT" | bash "$EFFORT_SCRIPT" 2>/dev/null || true)
-          # stdin を再セットアップ（here-string 経由で companion に渡す）
+          # 重新设置 stdin（通过 here-string 传给 companion）
           exec node "$COMPANION" "$@" --effort "${COMPUTED_EFFORT:-medium}" <<< "$STDIN_CONTENT"
         fi
-        # stdin が空の場合（</dev/null 等）はフォールスルーして通常フローへ
+        # 如果 stdin 为空（如 </dev/null），则回落到常规流程
       fi
     fi
 
-    # フォールバック: 環境変数 CODEX_EFFORT → medium
+    # 回退：环境变量 CODEX_EFFORT → medium
     if [ -z "$COMPUTED_EFFORT" ]; then
       COMPUTED_EFFORT="${CODEX_EFFORT:-medium}"
     fi
 
-    # companion がサポートする effort レベルのみ渡す
+    # 仅传递 companion 支持的 effort 级别
     case "$COMPUTED_EFFORT" in
       none|minimal|low|medium|high|xhigh) ;;
       *) COMPUTED_EFFORT="medium" ;;

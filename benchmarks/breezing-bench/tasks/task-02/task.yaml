@@ -1,7 +1,7 @@
 id: "task-02"
-name: "マルチファイル CRUD - TODO API"
+name: "多文件 CRUD - TODO API"
 difficulty: "Medium"
-prompt: "types.ts のインターフェースに従って、TodoStore の実装を作成してください。create, getById, getAll, update, delete の全メソッドを実装してください。"
+prompt: "请按照 types.ts 中的接口定义实现 TodoStore。需要完整实现 create、getById、getAll、update、delete 这几个方法。"
 hidden_test_count: 15
 setup_files:
   - src/types.ts

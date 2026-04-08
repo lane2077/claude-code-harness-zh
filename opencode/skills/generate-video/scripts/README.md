@@ -217,8 +217,8 @@ node scripts/validate-scenario.js schemas/examples/scenario-example.json
 
 ### validate-video.js
 
-完全なビデオスクリプト JSON を E2E でバリデーションします。
-Critical エラーは停止、Warning はログ出力して続行。
+对完整的视频脚本 JSON 执行 E2E 校验。
+Critical 错误会立即停止，Warning 只记录日志并继续。
 
 **Usage:**
 ```bash
@@ -271,7 +271,7 @@ node scripts/validate-video.js schemas/examples/video-script-example.json
 
 ### load-assets.js
 
-アセット（背景、効果音、フォント、画像）の読み込みとユーザー上書き対応。
+负责加载资源（背景、音效、字体、图片），并支持用户覆盖默认资源。
 
 **Priority System:**
 1. User assets: `~/.harness/video/assets/`
@@ -338,12 +338,12 @@ npm test -- asset-loader.test.js
 
 ## Future Scripts (Phase 3+)
 
-今後追加予定のスクリプト：
+计划后续加入的脚本：
 
-- `merge-scenes.js` - シーン JSON マージ
-- `optimize-assets.js` - アセット最適化
-- `generate-thumbnails.js` - サムネイル自動生成
-- `render-video.js` - ビデオレンダリング (Phase 8)
+- `merge-scenes.js` - 合并场景 JSON
+- `optimize-assets.js` - 优化资源
+- `generate-thumbnails.js` - 自动生成缩略图
+- `render-video.js` - 视频渲染（Phase 8）
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # plans-issue-bridge.sh
-# Plans.md から GitHub Issue 連携用の dry-run payload を生成する。
+# 从 Plans.md 生成用于 GitHub Issue 联动的 dry-run payload。
 
 set -euo pipefail
 

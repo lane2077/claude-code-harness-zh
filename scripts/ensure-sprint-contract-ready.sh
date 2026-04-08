@@ -1,6 +1,6 @@
 #!/bin/bash
 # ensure-sprint-contract-ready.sh
-# Worker 着手前に sprint-contract が approved か確認する。
+# 在 Worker 开始前检查 sprint-contract 是否已 approved。
 
 set -euo pipefail
 

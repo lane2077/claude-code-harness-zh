@@ -91,7 +91,7 @@ main() {
   local active_count=0
   local stale_count=0
 
-  echo "| セッションID | 最終アクティブ | 状態 |"
+  echo "| 会话 ID | 最后活跃 | 状态 |"
   echo "|-------------|---------------|------|"
 
   # 处理会话
@@ -101,13 +101,13 @@ main() {
     local display_status=""
 
     if [ "$age" -lt 60 ]; then
-      time_ago="${age}秒前"
+      time_ago="${age} 秒前"
     elif [ "$age" -lt 3600 ]; then
-      time_ago="$((age / 60))分钟前"
+      time_ago="$((age / 60)) 分钟前"
     elif [ "$age" -lt 86400 ]; then
-      time_ago="$((age / 3600))小时前"
+      time_ago="$((age / 3600)) 小时前"
     else
-      time_ago="$((age / 86400))天前"
+      time_ago="$((age / 86400)) 天前"
     fi
 
     if [ "$full_id" = "$current_session" ]; then

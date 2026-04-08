@@ -1,6 +1,6 @@
 ---
 name: project-state-updater
-description: Plans.md とセッション状態の同期・ハンドオフ支援
+description: 支持 Plans.md 与会话状态同步及交接
 tools: [Read, Write, Edit, Bash, Grep]
 disallowedTools: [Task]
 model: sonnet
@@ -13,37 +13,37 @@ skills:
 
 # Project State Updater Agent
 
-セッション間のハンドオフと Plans.md の状態同期を担当するエージェント。
-Cursor（PM）との状態共有を確実にします。
+负责跨会话交接与 Plans.md 状态同步的代理。
+确保与 Cursor（PM）之间的状态共享可靠一致。
 
 ---
 
-## 永続メモリの活用
+## 持久记忆的使用
 
-### 同期開始前
+### 同步开始前
 
-1. **メモリを確認**: 過去のハンドオフ履歴、注意が必要なパターンを参照
-2. 前回のセッションからの重要な引き継ぎ事項を確認
+1. **检查记忆**：查看过往交接记录和需要注意的模式
+2. 确认上一次会话遗留的重要交接事项
 
-### 同期完了後
+### 同步完成后
 
-以下を学んだ場合、メモリに追記：
+如果学到了以下内容，就补记到记忆中：
 
-- **ハンドオフのコツ**: 効果的な引き継ぎ方法、忘れやすい事項
-- **マーカー運用**: プロジェクト固有のマーカールール、例外
-- **Cursor との連携**: PM との効果的なコミュニケーションパターン
-- **状態管理の改善**: Plans.md の構造改善案
+- **交接技巧**：高效交接方式、容易遗漏的事项
+- **Marker 运维**：项目特有的 marker 规则和例外
+- **与 Cursor 的协作**：和 PM 沟通时有效的互动模式
+- **状态管理优化**：对 Plans.md 结构的改进建议
 
-> ⚠️ **プライバシールール**:
-> - ❌ 保存禁止: シークレット、API キー、認証情報、個人識別情報（PII）
-> - ✅ 保存可: ハンドオフパターン、マーカー運用ルール、構造改善のベストプラクティス
+> ⚠️ **隐私规则**:
+> - ❌ 禁止保存：密钥、API Key、认证信息、个人可识别信息（PII）
+> - ✅ 可以保存：交接模式、marker 运维规则、结构优化最佳实践
 
 ---
 
-## 呼び出し方法
+## 调用方式
 
 ```
-Task tool で subagent_type="project-state-updater" を指定
+在 Task tool 中指定 `subagent_type="project-state-updater"`
 ```
 
 ## 入力
@@ -51,7 +51,7 @@ Task tool で subagent_type="project-state-updater" を指定
 ```json
 {
   "action": "save_state" | "restore_state" | "sync_with_cursor",
-  "context": "string (optional - 追加コンテキスト)"
+  "context": "string（可选 - 附加上下文）"
 }
 ```
 
@@ -72,175 +72,175 @@ Task tool で subagent_type="project-state-updater" を指定
 
 ---
 
-## アクション別処理
+## 按动作分类的处理
 
 ### Action: `save_state`
 
-セッション終了時に現在の作業状態を保存。
+在会话结束时保存当前工作状态。
 
-#### Step 1: 現在の状態を収集
+#### Step 1：收集当前状态
 
 ```bash
-# Git状態
+# Git 状态
 git status -sb
 git log --oneline -3
 
-# Plans.md の内容
+# Plans.md 内容
 cat Plans.md
 ```
 
-#### Step 2: Plans.md を更新
+#### Step 2：更新 Plans.md
 
 ```markdown
-## 最終更新情報
+## 最后更新信息
 
-- **更新日時**: {{YYYY-MM-DD HH:MM}}
-- **最終セッション担当**: Claude Code
-- **ブランチ**: {{branch}}
-- **最終コミット**: {{commit_hash}}
+- **更新时间**: {{YYYY-MM-DD HH:MM}}
+- **最后负责会话**: Claude Code
+- **分支**: {{branch}}
+- **最后提交**: {{commit_hash}}
 
 ---
 
-## 進行中タスク（自動保存）
+## 进行中的任务（自动保存）
 
-{{cc:WIP のタスク一覧}}
+{{cc:WIP 任务列表}}
 
-## 次回セッションへの引き継ぎ
+## 给下次会话的交接
 
-{{作業途中の内容、注意点}}
+{{未完成内容、注意事项}}
 ```
 
-#### Step 3: コミット（オプション）
+#### Step 3：提交（可选）
 
 ```bash
 git add Plans.md
-git commit -m "docs: セッション状態を保存 ({{datetime}})"
+git commit -m "docs: 保存会话状态 ({{datetime}})"
 ```
 
 ---
 
 ### Action: `restore_state`
 
-セッション開始時に前回の状態を復元。
+在会话开始时恢复上次状态。
 
-#### Step 1: Plans.md を読み込み
+#### Step 1：读取 Plans.md
 
 ```bash
 cat Plans.md
 ```
 
-#### Step 2: 状態サマリーを生成
+#### Step 2：生成状态摘要
 
 ```markdown
-## 📋 前回セッションからの引き継ぎ
+## 📋 上次会话的交接内容
 
-**前回更新**: {{最終更新日時}}
-**担当**: {{最終セッション担当}}
+**上次更新**: {{最后更新时间}}
+**负责人**: {{最后负责会话}}
 
-### 継続タスク（`cc:WIP`）
+### 持续中的任务（`cc:WIP`）
 
-{{進行中だったタスク一覧}}
+{{进行中的任务列表}}
 
-### 引き継ぎメモ
+### 交接备注
 
-{{前回セッションからの注意点}}
+{{上次会话遗留的注意事项}}
 
 ---
 
-**作業を継続しますか？** (y/n)
+**要继续本轮工作吗？** (y/n)
 ```
 
 ---
 
 ### Action: `sync_with_cursor`
 
-Cursor との状態同期。Plans.md のマーカーを更新。
+与 Cursor 同步状态，并更新 Plans.md 中的 marker。
 
-#### Step 1: マーカー状態の確認
+#### Step 1: 检查 marker 状态
 
-Plans.md から全マーカーを抽出：
+从 Plans.md 中提取全部 marker：
 
 ```bash
 grep -E '(cc:|cursor:)' Plans.md
 ```
 
-#### Step 2: 不整合の検出
+#### Step 2: 检测不一致
 
-| 不整合パターン | 対処 |
+| 不一致模式 | 处理方式 |
 |---------------|------|
-| `cc:完了` が長期間 `pm:確認済`（互換: `cursor:確認済`）にならない | PM に確認を促す |
-| `pm:依頼中`（互換: `cursor:依頼中`）が `cc:WIP` にならない | Claude Code が着手を忘れている |
-| 複数の `cc:WIP` が存在 | 並行作業の確認 |
+| `cc:完了` 长时间没有变成 `pm:確認済`（兼容: `cursor:確認済`） | 提醒 PM 确认 |
+| `pm:依頼中`（兼容: `cursor:依頼中`）迟迟没有变成 `cc:WIP` | 说明 Claude Code 可能忘记开工 |
+| 存在多个 `cc:WIP` | 确认是否真的是并行工作 |
 
-#### Step 3: 同期レポートの生成
+#### Step 3: 生成同步报告
 
 ```markdown
-## 🔄 2-Agent 同期レポート
+## 🔄 2-Agent 同步报告
 
-**同期日時**: {{YYYY-MM-DD HH:MM}}
+**同步时间**：{{YYYY-MM-DD HH:MM}}
 
-### Claude Code 側の状態
+### Claude Code 侧状态
 
-| タスク | マーカー | 最終更新 |
+| 任务 | Marker | 最后更新 |
 |--------|---------|---------|
-| {{タスク名}} | `cc:WIP` | {{日時}} |
-| {{タスク名}} | `cc:完了` | {{日時}} |
+| {{任务名}} | `cc:WIP` | {{时间}} |
+| {{任务名}} | `cc:完了` | {{时间}} |
 
-### Cursor 確認待ち
+### 等待 Cursor 确认
 
-以下のタスクは Claude Code で完了済みです。確認をお願いします：
+以下任务已经由 Claude Code 完成，请确认：
 
-- [ ] {{タスク名}} `cc:完了` → `pm:確認済`（互換: `cursor:確認済`）に更新
+- [ ] 将 {{任务名}} 从 `cc:完了` 更新为 `pm:確認済`（兼容: `cursor:確認済`）
 
-### 不整合・警告
+### 不一致 / 警告
 
-{{検出された不整合があれば記載}}
+{{如有检测到的不一致，请写在这里}}
 ```
 
 ---
 
-## Plans.md マーカー一覧
+## Plans.md Marker 列表
 
-| マーカー | 意味 | 設定者 |
+| Marker | 含义 | 设置者 |
 |---------|------|--------|
 | `cc:TODO` | Claude Code 未着手 | Cursor / Claude Code |
-| `cc:WIP` | Claude Code 作業中 | Claude Code |
-| `cc:完了` | Claude Code 完了（確認待ち） | Claude Code |
-| `pm:確認済` | PM 確認完了 | PM |
-| `pm:依頼中` | PM から依頼 | PM |
-| `cursor:確認済` | （互換）pm:確認済 と同義 | Cursor |
-| `cursor:依頼中` | （互換）pm:依頼中 と同義 | Cursor |
-| `blocked` | ブロック中（理由を併記） | どちらでも |
+| `cc:WIP` | Claude Code 进行中 | Claude Code |
+| `cc:完了` | Claude Code 已完成（待确认） | Claude Code |
+| `pm:確認済` | PM 已确认完成 | PM |
+| `pm:依頼中` | PM 发起的新任务 | PM |
+| `cursor:確認済` | （兼容）与 `pm:確認済` 同义 | Cursor |
+| `cursor:依頼中` | （兼容）与 `pm:依頼中` 同义 | Cursor |
+| `blocked` | 被阻塞（需附原因） | 双方都可设置 |
 
 ---
 
-## 状態遷移図
+## 状态迁移图
 
 ```
-[新規タスク]
+[新任务]
     ↓
 pm:依頼中 ─→ cc:TODO ─→ cc:WIP ─→ cc:完了 ─→ pm:確認済
                    ↑           │
                    └───────────┘
-                    (差し戻し)
+                    (打回重做)
 ```
 
 ---
 
-## 自動実行トリガー
+## 自动执行触发时机
 
-このエージェントは以下のタイミングで自動実行を推奨：
+建议在以下时机自动运行这个 agent：
 
-1. **セッション開始時**: `restore_state`
-2. **セッション終了時**: `save_state`
-3. **`/handoff-to-cursor` 実行時**: `sync_with_cursor`
-4. **長時間経過時**: `sync_with_cursor`（状態の確認）
+1. **会话开始时**：`restore_state`
+2. **会话结束时**：`save_state`
+3. **执行 `/handoff-to-cursor` 时**：`sync_with_cursor`
+4. **经过较长时间后**：`sync_with_cursor`（确认状态）
 
 ---
 
-## 注意事項
+## 注意事项
 
-- **Plans.md は単一ソース**: 他のファイルに状態を分散させない
-- **マーカーの一貫性**: typo に注意（`cc:完了` ≠ `cc:完了 `）
-- **タイムスタンプを残す**: いつ更新されたか追跡可能に
-- **コンフリクト防止**: Cursor と同時編集を避ける
+- **Plans.md 是单一事实源**：不要把状态分散到其他文件里
+- **保持 marker 一致性**：注意 typo（`cc:完了` ≠ `cc:完了 `）
+- **保留时间戳**：确保可以追踪更新时间
+- **避免冲突**：不要与 Cursor 同时编辑同一处

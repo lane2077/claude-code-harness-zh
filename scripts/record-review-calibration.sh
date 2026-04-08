@@ -1,6 +1,6 @@
 #!/bin/bash
 # record-review-calibration.sh
-# review-result.json に calibration が付いている場合に、学習用ログへ追記する。
+# 如果 review-result.json 中带有 calibration，就追加写入学习日志。
 
 set -euo pipefail
 

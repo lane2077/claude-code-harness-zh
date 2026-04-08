@@ -1,7 +1,7 @@
 id: "task-08"
 name: "並行処理 - Rate Limiter"
 difficulty: "Hard"
-prompt: "Token Bucket アルゴリズムを使った RateLimiter を実装してください。types.ts のインターフェースに従い、時間経過でトークンがリフィルされる仕組みを実装してください。"
+prompt: "请实现一个基于 Token Bucket 算法的 RateLimiter。按照 types.ts 中的接口定义，实现随时间流逝自动补充 token 的机制。"
 hidden_test_count: 10
 setup_files:
   - src/types.ts

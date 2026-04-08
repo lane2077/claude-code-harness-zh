@@ -1,35 +1,35 @@
 /**
  * core/src/types.ts
- * Harness v3 共通型定義
+ * Harness v3 共享类型定义
  *
- * Claude Code Hooks の stdin/stdout JSON スキーマと
- * ガードレールエンジンの内部型を定義する。
+ * 定义 Claude Code Hooks 使用的 stdin/stdout JSON schema，
+ * 以及 guardrail 引擎内部使用的类型。
  */
-/** PreToolUse / PostToolUse フックへの入力 */
+/** PreToolUse / PostToolUse hook 的输入 */
 export interface HookInput {
-    /** 実行されようとしているツール名（例: "Bash", "Write"） */
+    /** 即将执行的工具名（例如 "Bash"、"Write"） */
     tool_name: string;
-    /** ツールへの入力パラメータ */
+    /** 传给工具的输入参数 */
     tool_input: Record<string, unknown>;
-    /** セッション ID（Claude Code が設定） */
+    /** 会话 ID（由 Claude Code 设置） */
     session_id?: string;
-    /** 現在の作業ディレクトリ */
+    /** 当前工作目录 */
     cwd?: string;
-    /** プラグインルートディレクトリ */
+    /** 插件根目录 */
     plugin_root?: string;
 }
-/** フックが返すアクション */
+/** hook 返回的动作 */
 export type HookDecision = "approve" | "deny" | "ask";
-/** フックの出力（Claude Code Hooks プロトコル） */
+/** hook 输出（遵循 Claude Code Hooks 协议） */
 export interface HookResult {
-    /** 実行を許可するか拒否するか */
+    /** 是批准、拒绝，还是要求询问用户 */
     decision: HookDecision;
-    /** ユーザーへの説明メッセージ */
+    /** 面向用户的说明消息 */
     reason?: string;
-    /** Claude への追加コンテキスト（systemMessage） */
+    /** 传给 Claude 的附加上下文（systemMessage） */
     systemMessage?: string;
 }
-/** ガードルールの評価コンテキスト */
+/** guard 规则的评估上下文 */
 export interface RuleContext {
     input: HookInput;
     projectRoot: string;
@@ -37,55 +37,55 @@ export interface RuleContext {
     codexMode: boolean;
     breezingRole: string | null;
 }
-/** 単一ガードルールの定義 */
+/** 单条 guard 规则定义 */
 export interface GuardRule {
-    /** ルール識別子（ログ・デバッグ用） */
+    /** 规则标识（用于日志与调试） */
     id: string;
-    /** このルールが適用されるツール名のパターン（正規表現） */
+    /** 此规则适用的工具名模式（正则表达式） */
     toolPattern: RegExp;
-    /** ルールを評価する関数。一致しなければ null を返す */
+    /** 评估规则的函数；若不匹配则返回 null */
     evaluate: (ctx: RuleContext) => HookResult | null;
 }
-/** エージェント間で交換するシグナルの種類 */
+/** 代理之间交换的信号类型 */
 export type SignalType = "task_completed" | "task_failed" | "teammate_idle" | "session_start" | "session_end" | "stop_failure" | "request_review";
-/** エージェント間シグナル */
+/** 代理间信号 */
 export interface Signal {
     type: SignalType;
-    /** 送信元セッション ID */
+    /** 来源会话 ID */
     from_session_id: string;
-    /** 宛先セッション ID（省略時はブロードキャスト） */
+    /** 目标会话 ID（省略时表示广播） */
     to_session_id?: string;
-    /** シグナルのペイロード */
+    /** 信号载荷 */
     payload: Record<string, unknown>;
     /** 送信時刻（ISO 8601） */
     timestamp: string;
 }
-/** タスク失敗の重大度 */
+/** 任务失败严重度 */
 export type FailureSeverity = "warning" | "error" | "critical";
-/** タスク失敗イベント */
+/** 任务失败事件 */
 export interface TaskFailure {
-    /** 失敗したタスクの識別子 */
+    /** 失败任务的标识 */
     task_id: string;
-    /** 失敗の重大度 */
+    /** 失败严重度 */
     severity: FailureSeverity;
-    /** 失敗の説明 */
+    /** 失败说明 */
     message: string;
-    /** スタックトレースまたは詳細情報 */
+    /** 栈追踪或详细信息 */
     detail?: string;
-    /** 失敗時刻（ISO 8601） */
+    /** 失败时间（ISO 8601） */
     timestamp: string;
-    /** 試行回数 */
+    /** 尝试次数 */
     attempt: number;
 }
-/** セッションの実行モード */
+/** 会话执行模式 */
 export type SessionMode = "normal" | "work" | "codex" | "breezing";
-/** セッション状態 */
+/** 会话状态 */
 export interface SessionState {
     session_id: string;
     mode: SessionMode;
     project_root: string;
     started_at: string;
-    /** work/breezing モードでのコンテキスト情報 */
+    /** work/breezing 模式下的上下文信息 */
     context?: Record<string, unknown>;
 }
 //# sourceMappingURL=types.d.ts.map

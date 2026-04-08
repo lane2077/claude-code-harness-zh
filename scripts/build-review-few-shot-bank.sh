@@ -1,6 +1,6 @@
 #!/bin/bash
 # build-review-few-shot-bank.sh
-# review-calibration.jsonl から few-shot 用バンクを生成する。
+# 从 review-calibration.jsonl 生成 few-shot 用样例库。
 
 set -euo pipefail
 

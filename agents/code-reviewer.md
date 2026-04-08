@@ -107,16 +107,16 @@ skills:
 
 ---
 
-## 処理フロー
+## 处理流程
 
-### Step 1: 対象ファイルの特定
+### Step 1: 确定目标文件
 
 ```bash
-# 引数がない場合、直近の変更を対象
+# 如果没有传参数，就默认检查最近的变更
 git diff --name-only HEAD~5 | grep -E '\.(ts|tsx|js|jsx|py)$'
 ```
 
-### Step 2: 静的解析の実行
+### Step 2: 执行静态分析
 
 ```bash
 # TypeScript
@@ -125,7 +125,7 @@ npx tsc --noEmit 2>&1
 # ESLint
 npx eslint src/ --format json 2>&1
 
-# 依存関係の脆弱性
+# 依赖漏洞
 npm audit --json 2>&1
 ```
 

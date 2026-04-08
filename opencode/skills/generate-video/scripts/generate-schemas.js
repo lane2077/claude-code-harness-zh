@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file generate-schemas.js
- * @description JSON Schema から Zod スキーマを自動生成
+ * @description 从 JSON Schema 自动生成 Zod schema
  *
  * Usage:
  *   npm run generate:schemas
@@ -15,29 +15,29 @@ const path = require('path');
 const { jsonSchemaToZod } = require('json-schema-to-zod');
 const deref = require('json-schema-deref-sync');
 
-// ディレクトリパス
+// 目录路径
 const SCHEMAS_DIR = path.join(__dirname, '../schemas');
 const OUTPUT_DIR = path.join(__dirname, '../src/schemas');
 
 /**
- * JSON Schemaファイルを読み込み、Zodスキーマに変換
+ * 读取 JSON Schema 文件并转换为 Zod schema
  */
 function generateSchemas() {
   console.log('🔧 Starting schema generation...\n');
 
-  // schemasディレクトリの確認
+  // 检查 schemas 目录
   if (!fs.existsSync(SCHEMAS_DIR)) {
     console.error(`❌ Error: schemas directory not found at ${SCHEMAS_DIR}`);
     process.exit(1);
   }
 
-  // 出力ディレクトリの作成
+  // 创建输出目录
   if (!fs.existsSync(OUTPUT_DIR)) {
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     console.log(`✅ Created output directory: ${OUTPUT_DIR}\n`);
   }
 
-  // .schema.json ファイルを検索
+  // 查找 .schema.json 文件
   const schemaFiles = fs
     .readdirSync(SCHEMAS_DIR)
     .filter(file => file.endsWith('.schema.json'));
@@ -51,7 +51,7 @@ function generateSchemas() {
 
   const results = [];
 
-  // 各スキーマファイルを変換
+  // 转换每个 schema 文件
   for (const schemaFile of schemaFiles) {
     const schemaPath = path.join(SCHEMAS_DIR, schemaFile);
     const baseName = schemaFile.replace('.schema.json', '');
@@ -60,23 +60,23 @@ function generateSchemas() {
     try {
       console.log(`  Processing: ${schemaFile}`);
 
-      // JSON Schemaを読み込み
+      // 读取 JSON Schema
       const schemaContent = fs.readFileSync(schemaPath, 'utf-8');
       const schema = JSON.parse(schemaContent);
 
-      // $ref を解決（事前にデリファレンス）
+      // 解析 $ref（预先做解引用）
       const dereferencedSchema = deref(schema, {
         baseFolder: SCHEMAS_DIR,
         failOnMissing: true,
       });
 
-      // Zodスキーマに変換
+      // 转换为 Zod schema
       const zodSchema = jsonSchemaToZod(dereferencedSchema, {
         module: 'esm', // ES Modules形式
-        name: toPascalCase(baseName), // スキーマ名をPascalCaseに
+        name: toPascalCase(baseName), // 将 schema 名转换为 PascalCase
       });
 
-      // TypeScript ファイルとして出力
+      // 作为 TypeScript 文件输出
       const outputContent = generateTypeScriptFile(baseName, zodSchema, schema);
       fs.writeFileSync(outputPath, outputContent, 'utf-8');
 
@@ -92,10 +92,10 @@ function generateSchemas() {
     }
   }
 
-  // インデックスファイルを生成
+  // 生成索引文件
   generateIndexFile(schemaFiles);
 
-  // 結果サマリー
+  // 结果摘要
   console.log('\n📊 Generation Summary:');
   const successful = results.filter(r => r.success).length;
   const failed = results.filter(r => !r.success).length;
@@ -110,7 +110,7 @@ function generateSchemas() {
 }
 
 /**
- * TypeScriptファイルの内容を生成
+ * 生成 TypeScript 文件内容
  */
 function generateTypeScriptFile(baseName, zodSchema, originalSchema) {
   const schemaName = toPascalCase(baseName);
@@ -168,7 +168,7 @@ export const ${schemaName}Meta = {
 }
 
 /**
- * インデックスファイルを生成
+ * 生成索引文件
  */
 function generateIndexFile(schemaFiles) {
   const indexPath = path.join(OUTPUT_DIR, 'index.ts');
@@ -193,7 +193,7 @@ ${exports}
 }
 
 /**
- * 文字列をPascalCaseに変換
+ * 将字符串转换为 PascalCase
  */
 function toPascalCase(str) {
   return str

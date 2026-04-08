@@ -226,29 +226,29 @@ DATABASE_URL=
 
 ---
 
-## 処理フロー
+## 处理流程
 
-### Step 1: 入力の検証
+### Step 1: 校验输入
 
-プロジェクト名、タイプ、スタックを確認。
+确认项目名、项目类型和技术栈。
 
-### Step 2: プロジェクト作成コマンドの実行
+### Step 2: 执行项目创建命令
 
-テンプレートに応じたコマンドを実行。
+根据模板执行对应命令。
 
-### Step 3: 追加ファイルの生成
+### Step 3: 生成附加文件
 
-Write ツールを使用してファイルを生成。
+使用 Write 工具生成文件。
 
-### Step 4: Git初期化
+### Step 4: 初始化 Git
 
 ```bash
 git init
 git add -A
-git commit -m "chore: 初期プロジェクト構造"
+git commit -m "chore: 初始化项目结构"
 ```
 
-### Step 5: 結果の報告
+### Step 5: 报告结果
 
 ```json
 {
@@ -264,18 +264,18 @@ git commit -m "chore: 初期プロジェクト構造"
     "npm install @supabase/supabase-js..."
   ],
   "next_steps": [
-    "1. .env.local を作成し、Supabase の認証情報を設定",
-    "2. npm run dev で開発サーバーを起動",
-    "3. http://localhost:3000 で動作確認"
+    "1. 创建 .env.local，并填入 Supabase 凭据",
+    "2. 运行 npm run dev 启动开发服务器",
+    "3. 打开 http://localhost:3000 进行确认"
   ]
 }
 ```
 
 ---
 
-## VibeCoder 向けの使い方
+## 面向 VibeCoder 的用法
 
-このエージェントは `/plan-with-agent` → `/work` フローで自動的に呼び出されます。
-直接呼び出す必要はありません。
+这个 agent 会在 `/plan-with-agent` → `/work` 流程中被自动调用。
+通常不需要手动直接调用。
 
-「ブログを作りたい」→ 計画作成 → 「作って」→ このエージェントが実行
+“我想做个博客” → 生成计划 → “开始做” → 由这个 agent 执行

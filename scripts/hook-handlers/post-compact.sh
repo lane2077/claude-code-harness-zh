@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # post-compact.sh
-# PostCompact フックハンドラ
-# コンテキストコンパクション完了後に発火（PreCompact の対）
-# WIP タスクがある場合は PreCompact が保存した状態を復元し、systemMessage として注入する
-# structured handoff artifact があれば、そちらを優先して高信号の要点を再注入する
+# PostCompact hook handler
+# 在上下文压缩完成后触发（与 PreCompact 配对）
+# 若存在 WIP 任务，则恢复 PreCompact 保存的状态并注入为 systemMessage
+# 如果存在结构化交接产物，则优先用它重新注入高信号摘要
 #
 # Input: stdin JSON from Claude Code hooks
 # Output: JSON with optional systemMessage for context re-injection
@@ -11,33 +11,33 @@
 
 set -euo pipefail
 
-# === 設定 ===
+# === 配置 ===
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# path-utils.sh の読み込み
+# 加载 path-utils.sh
 if [ -f "${PARENT_DIR}/path-utils.sh" ]; then
   source "${PARENT_DIR}/path-utils.sh"
 fi
 
-# プロジェクトルートを検出
+# 检测项目根目录
 PROJECT_ROOT="${PROJECT_ROOT:-$(detect_project_root 2>/dev/null || pwd)}"
 
-# ファイルパス
+# 文件路径
 STATE_DIR="${PROJECT_ROOT}/.claude/state"
 COMPACTION_LOG="${STATE_DIR}/compaction-events.jsonl"
 PLANS_FILE="${PROJECT_ROOT}/Plans.md"
 HANDOFF_ARTIFACT="${STATE_DIR}/handoff-artifact.json"
 PRECOMPACT_SNAPSHOT="${STATE_DIR}/precompact-snapshot.json"
 
-# === ユーティリティ関数 ===
+# === 工具函数 ===
 
 ensure_state_dir() {
   mkdir -p "${STATE_DIR}" 2>/dev/null || true
   chmod 700 "${STATE_DIR}" 2>/dev/null || true
 }
 
-# JSONL ローテーション（500 行超過時に 400 行に切り詰め）
+# JSONL 轮转（超过 500 行时裁剪到 400 行）
 rotate_jsonl() {
   local file="$1"
   local _lines
@@ -52,7 +52,7 @@ get_timestamp() {
   date -u +"%Y-%m-%dT%H:%M:%SZ"
 }
 
-# Plans.md から WIP タスクを抽出してサマリーを生成
+# 从 Plans.md 提取 WIP 任务并生成摘要
 get_wip_summary() {
   if [ ! -f "${PLANS_FILE}" ]; then
     return 0
@@ -79,14 +79,14 @@ except Exception:
     pass
 " "${PLANS_FILE}" 2>/dev/null)" || wip_lines=""
   else
-    # python3 がない場合は grep でフォールバック
+    # 没有 python3 时回退到 grep
     wip_lines="$(grep -E 'cc:WIP|cc:TODO' "${PLANS_FILE}" 2>/dev/null | head -20)" || wip_lines=""
   fi
 
   printf '%s' "${wip_lines}"
 }
 
-# PreCompact スナップショットからコンテキストを復元
+# 从 PreCompact 快照中恢复上下文
 get_handoff_artifact_path() {
   if [ -f "${HANDOFF_ARTIFACT}" ]; then
     printf '%s' "${HANDOFF_ARTIFACT}"
@@ -273,33 +273,33 @@ except Exception:
   printf '%s' "${context}"
 }
 
-# === stdin から JSON ペイロードを読み取り ===
+# === 从 stdin 读取 JSON 载荷 ===
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)"
 fi
 
-# ペイロードが空の場合はスキップ
+# 载荷为空时跳过
 if [ -z "${INPUT}" ]; then
   echo '{"decision":"approve","reason":"PostCompact: no payload"}'
   exit 0
 fi
 
-# === コンパクション後のコンテキスト再注入 ===
+# === 在压缩后重新注入上下文 ===
 ensure_state_dir
 TS="$(get_timestamp)"
 
-# WIP タスクサマリーを取得
+# 获取 WIP 任务摘要
 WIP_SUMMARY="$(get_wip_summary)"
 
-# structured handoff artifact を優先して復元
+# 优先恢复 structured handoff artifact
 HANDOFF_ARTIFACT_PATH="$(get_handoff_artifact_path)"
 STRUCTURED_HANDOFF_CONTEXT="$(get_structured_handoff_context "${HANDOFF_ARTIFACT_PATH}")"
 
-# 互換用の薄いスナップショット復元
+# 兼容旧格式的轻量快照恢复
 PRECOMPACT_CONTEXT="$(get_precompact_context)"
 
-# === イベント記録 ===
+# === 记录事件 ===
 log_entry=""
 if command -v jq >/dev/null 2>&1; then
   log_entry="$(jq -nc \
@@ -327,10 +327,10 @@ if [ -n "${log_entry}" ]; then
   rotate_jsonl "${COMPACTION_LOG}"
 fi
 
-# === レスポンス生成 ===
+# === 生成响应 ===
 
-# systemMessage を構築
-# PreCompact が保存した WIP 情報を復元し、圧縮後もモデルがタスク状態を把握できるようにする
+# 构建 systemMessage
+# 恢复 PreCompact 保存的 WIP 信息，让模型在压缩后仍能掌握任务状态
 SYSTEM_MESSAGE=""
 
 if [ -z "${STRUCTURED_HANDOFF_CONTEXT}" ] && [ -n "${WIP_SUMMARY}" ]; then
@@ -359,7 +359,7 @@ ${PRECOMPACT_CONTEXT}"
   fi
 fi
 
-# additionalContext がある場合はレスポンスに含める（既存テスト・消費者が .additionalContext を読む）
+# 如果有 additionalContext，就放进响应里（现有测试和消费者会读取 .additionalContext）
 if [ -n "${SYSTEM_MESSAGE}" ]; then
   if command -v jq >/dev/null 2>&1; then
     jq -nc \
@@ -367,7 +367,7 @@ if [ -n "${SYSTEM_MESSAGE}" ]; then
       --arg ctx "${SYSTEM_MESSAGE}" \
       '{"decision":"approve","reason":$reason,"additionalContext":$ctx}'
   else
-    # jq がない場合のフォールバック
+    # jq 不可用时的回退方案
     _escaped_msg="${SYSTEM_MESSAGE//\\/\\\\}"
     _escaped_msg="${_escaped_msg//\"/\\\"}"
     _escaped_msg="${_escaped_msg//$'\n'/\\n}"

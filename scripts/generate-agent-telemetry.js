@@ -148,9 +148,9 @@ function extractEventRole(entry) {
 }
 
 function findWorktreeStateDirs(repoRoot) {
-  // Breezing では Worker/Reviewer が別の git worktree で動くため、
-  // 各 worktree の .claude/state にもテレメトリが分散する。
-  // git worktree list で全 worktree を列挙し、state ディレクトリを収集する。
+  // 在 Breezing 模式下，Worker / Reviewer 会运行在不同的 git worktree 中，
+  // 因此各个 worktree 的 .claude/state 里也会分散保存 telemetry。
+  // 这里通过 git worktree list 枚举全部 worktree，并收集各自的 state 目录。
   const dirs = [];
   try {
     const { execFileSync } = require('child_process');
@@ -167,7 +167,7 @@ function findWorktreeStateDirs(repoRoot) {
       }
     }
   } catch {
-    // git worktree list が失敗する場合は無視
+    // 若 git worktree list 执行失败，则忽略
   }
   return dirs;
 }
@@ -178,14 +178,14 @@ function buildReport(stateDir) {
   const usageFile = path.join(stateDir, 'harness-usage.json');
   const eventsFile = path.join(stateDir, 'session.events.jsonl');
 
-  // worktree 分散テレメトリも集約
+  // 同时聚合分散在 worktree 中的 telemetry
   const repoRoot = path.resolve(stateDir, '..', '..');
   const extraStateDirs = findWorktreeStateDirs(repoRoot).filter((d) => d !== stateDir);
 
   const buckets = {};
   const roleSet = new Set(['worker', 'reviewer', 'lead']);
 
-  // メインと worktree の statusline を結合
+  // 合并主目录与 worktree 中的 statusline
   const allStatuslineFiles = [statuslineFile, ...extraStateDirs.map((d) => path.join(d, 'statusline-telemetry.jsonl'))];
   const statuslines = allStatuslineFiles.flatMap((f) => readJsonLines(f));
   for (const entry of statuslines) {
@@ -227,9 +227,9 @@ function buildReport(stateDir) {
       const metrics = record.metrics || {};
       bucket.trace_count += 1;
       bucket.token_count += toNumber(metrics.tokenCount);
-      // duration は statusline で既にカウント済みの可能性があるため、
-      // statusline_count > 0 の場合は trace からの duration 加算をスキップ
-      // （statusline の方がサンプリング粒度が細かく正確）
+      // duration 可能已经在 statusline 中统计过，
+      // 因此当 statusline_count > 0 时，跳过从 trace 再次叠加 duration
+      // （因为 statusline 的采样粒度更细、更准确）
       if (bucket.statusline_count === 0) {
         bucket.duration_ms += toNumber(metrics.duration);
       }
@@ -244,11 +244,11 @@ function buildReport(stateDir) {
     });
   }
 
-  // メインと worktree の usage を結合
+  // 合并主目录与 worktree 中的 usage
   const allUsageFiles = [usageFile, ...extraStateDirs.map((d) => path.join(d, 'harness-usage.json'))];
   const mergedUsages = allUsageFiles.map((f) => readJson(f)).filter(Boolean);
   const usage = mergedUsages[0] || {};
-  // worktree の usage を最初の usage に結合
+  // 将 worktree 的 usage 合并到第一份 usage 中
   for (let i = 1; i < mergedUsages.length; i++) {
     const extra = mergedUsages[i];
     if (extra?.agents) {
@@ -289,7 +289,7 @@ function buildReport(stateDir) {
     }
   }
 
-  // メインと worktree の events を結合
+  // 合并主目录与 worktree 中的 events
   const allEventsFiles = [eventsFile, ...extraStateDirs.map((d) => path.join(d, 'session.events.jsonl'))];
   const events = allEventsFiles.flatMap((f) => readJsonLines(f));
   let retryEvents = 0;

@@ -3,82 +3,82 @@ name: auth
 description: "实现认证与支付功能，支持 Clerk、Supabase Auth 和 Stripe。用户提到登录、认证、支付、订阅或 Stripe 时使用。不要用于：通用 UI 工作、数据库设计或非认证类功能。"
 description-en: "Implements authentication and payment features using Clerk, Supabase Auth, or Stripe. Use when user mentions login, authentication, payments, subscriptions, or Stripe. Do NOT load for: general UI work, database design, or non-auth features."
 description-zh: "实现认证与支付功能，支持 Clerk、Supabase Auth 和 Stripe。用户提到登录、认证、支付、订阅或 Stripe 时使用。不要用于：通用 UI 工作、数据库设计或非认证类功能。"
-description-ja: "認証と決済機能を実装。Clerk、Supabase Auth、Stripeに対応。Use when user mentions login, authentication, payments, subscriptions, or Stripe. Do NOT load for: general UI work, database design, or non-auth features."
+description-ja: "实现认证与支付功能，支持 Clerk、Supabase Auth 和 Stripe。用户提到登录、认证、支付、订阅或 Stripe 时使用。不要用于：通用 UI 工作、数据库设计或非认证类功能。"
 allowed-tools: ["Read", "Write", "Edit", "Bash"]
 user-invocable: false
 ---
 
 # Auth Skills
 
-認証と決済機能の実装を担当するスキル群です。
+这是一个负责实现认证与支付功能的技能集合。
 
-## 機能詳細
+## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **認証機能** | See [references/authentication.md](${CLAUDE_SKILL_DIR}/references/authentication.md) |
-| **決済機能** | See [references/payments.md](${CLAUDE_SKILL_DIR}/references/payments.md) |
+| **认证功能** | See [references/authentication.md](${CLAUDE_SKILL_DIR}/references/authentication.md) |
+| **支付功能** | See [references/payments.md](${CLAUDE_SKILL_DIR}/references/payments.md) |
 
-## 実行手順
+## 执行步骤
 
-1. **品質判定ゲート**（Step 0）
-2. ユーザーのリクエストを分類(認証 or 決済)
-3. 上記の「機能詳細」から適切な参照ファイルを読む
-4. その内容に従って実装
+1. **质量判定门**（Step 0）
+2. 将用户请求分类（认证 or 支付）
+3. 从上面的“功能详情”里读取对应 reference
+4. 按照 reference 内容实现
 
-### Step 0: 品質判定ゲート（セキュリティチェックリスト）
+### Step 0: 质量判定门（安全检查清单）
 
-認証・決済機能は常にセキュリティリスクが高いため、作業開始前に必ず以下を表示:
+认证和支付功能始终属于高安全风险项，因此开始工作前必须先展示以下内容：
 
 ```markdown
-🔐 セキュリティチェックリスト
+🔐 安全检查清单
 
-この作業はセキュリティ上重要です。以下を確認してください：
+这项工作在安全上非常重要，请确认以下内容：
 
-### 認証関連
-- [ ] パスワードはハッシュ化（bcrypt/argon2）
-- [ ] セッション管理は安全か（HTTPOnly Cookie）
-- [ ] CSRF 対策は実装されているか
-- [ ] レート制限（ブルートフォース対策）
+### 认证相关
+- [ ] 密码已哈希化（bcrypt/argon2）
+- [ ] 会话管理是否安全（HTTPOnly Cookie）
+- [ ] 是否实现了 CSRF 防护
+- [ ] 是否有限速（防暴力破解）
 
-### 決済関連
-- [ ] 機密情報（カード番号等）をサーバーに保存しない
-- [ ] Stripe/決済プロバイダの SDK を正しく使用
-- [ ] Webhook の署名検証
-- [ ] 金額改ざん防止（サーバー側で金額を確定）
+### 支付相关
+- [ ] 不在服务器保存敏感信息（卡号等）
+- [ ] 正确使用 Stripe / 支付服务商 SDK
+- [ ] 校验 Webhook 签名
+- [ ] 防止金额被篡改（由服务端确定金额）
 
-### 共通
-- [ ] エラーメッセージが詳細すぎないか（情報漏洩防止）
-- [ ] ログに機密情報を出力していないか
+### 通用
+- [ ] 错误信息是否过于详细（避免泄露信息）
+- [ ] 日志中是否输出了敏感信息
 ```
 
-### セキュリティ重要度表示
+### 安全严重度提示
 
 ```markdown
-⚠️ 注意レベル: 🔴 高
+⚠️ 风险等级: 🔴 高
 
-この機能は以下のリスクがあります：
-- 認証情報の漏洩
-- 不正アクセス
-- 決済の不正操作
+这个功能存在以下风险：
+- 认证信息泄露
+- 未授权访问
+- 支付被恶意操作
 
-専門家によるレビューを推奨します。
+建议由熟悉安全的人员进行评审。
 ```
 
-### VibeCoder 向け
+### 给 VibeCoder 的说明
 
 ```markdown
-🔐 安全にログイン・決済機能を作るために
+🔐 为了安全地实现登录和支付功能
 
-1. **パスワードは「ハッシュ化」する**
-   - 元のパスワードを復元できない形で保存
-   - 万が一データが漏れても安全
+1. **密码必须做“哈希化”**
+   - 以不可逆方式保存原始密码
+   - 即使数据泄露也更安全
 
-2. **カード情報はサーバーに保存しない**
-   - Stripe などの専用サービスに任せる
-   - 自分のサーバーには一切保存しない
+2. **不要把卡片信息保存在服务器里**
+   - 交给 Stripe 这类专门服务处理
+   - 自己的服务器不要保存任何卡信息
 
-3. **エラーメッセージは曖昧に**
-   - 「パスワードが違います」ではなく「認証に失敗しました」
-   - 悪意ある人にヒントを与えない
+3. **错误信息要保持模糊**
+   - 不要说“密码错了”，而应说“认证失败”
+   - 不要给恶意用户额外提示
 ```

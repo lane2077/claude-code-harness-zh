@@ -32,8 +32,8 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
-// NOTE: Express は使わず、純粋な関数ベースの API ハンドラを実装すること
-// (テスト容易性のため)
+// NOTE: 不要使用 Express，而是实现纯函数式 API handler
+// （便于测试）
 export interface BookStore {
   create(input: CreateBookInput): Book;
   getById(id: string): Book | undefined;

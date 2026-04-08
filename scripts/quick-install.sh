@@ -3,10 +3,10 @@
 # Claude Harness Quick Install Script
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/Chachamaru127/claude-code-harness/main/scripts/quick-install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/lane2077/claude-code-harness-zh/main/scripts/quick-install.sh | bash
 #
 # Or with dev tools:
-#   curl -fsSL https://raw.githubusercontent.com/Chachamaru127/claude-code-harness/main/scripts/quick-install.sh | bash -s -- --with-dev-tools
+#   curl -fsSL https://raw.githubusercontent.com/lane2077/claude-code-harness-zh/main/scripts/quick-install.sh | bash -s -- --with-dev-tools
 #
 
 set -e
@@ -62,11 +62,11 @@ echo
 
 # Add to marketplace
 echo "  Adding from marketplace..."
-claude /plugin marketplace add Chachamaru127/claude-code-harness 2>/dev/null || true
+claude /plugin marketplace add https://github.com/lane2077/claude-code-harness-zh 2>/dev/null || true
 
 # Install
 echo "  Installing plugin..."
-claude /plugin install claude-code-harness@claude-code-harness-marketplace 2>/dev/null || {
+claude /plugin install claude-code-harness-zh@claude-code-harness-zh-marketplace 2>/dev/null || {
   echo -e "${YELLOW}Note: Plugin may already be installed or requires manual installation.${NC}"
 }
 
@@ -132,5 +132,5 @@ if [ "$WITH_DEV_TOOLS" = false ]; then
   echo
 fi
 
-echo "Documentation: https://github.com/Chachamaru127/claude-code-harness"
+echo "Documentation: https://github.com/lane2077/claude-code-harness-zh"
 echo

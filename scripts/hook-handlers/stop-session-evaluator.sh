@@ -1,10 +1,10 @@
 #!/bin/bash
 # stop-session-evaluator.sh
-# Stop フックのセッション完了評価
+# Stop hook 的会话完成评估
 #
-# prompt type の代替として、確実に有効な JSON を出力する command type フック。
-# セッション状態を検査し、停止を許可 or ブロックの判定を行う。
-# CC 2.1.47+: stdin から last_assistant_message を読み取り session.json に記録する。
+# 作为 prompt type 的替代方案，使用 command type hook 可靠输出有效 JSON。
+# 它会检查会话状态，并判断是允许停止还是阻止停止。
+# CC 2.1.47+：会从 stdin 读取 last_assistant_message，并记录到 session.json。
 #
 # Input:  stdin (JSON: { stop_hook_active, transcript_path, last_assistant_message, ... })
 # Output: {"ok": true} or {"ok": false, "reason": "..."}
@@ -16,12 +16,12 @@ set +e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# path-utils.sh の読み込み
+# 读取 path-utils.sh
 if [ -f "${PARENT_DIR}/path-utils.sh" ]; then
   source "${PARENT_DIR}/path-utils.sh"
 fi
 
-# detect_project_root が定義されているか確認してから呼び出す
+# 先确认 detect_project_root 已定义，再调用
 if declare -F detect_project_root > /dev/null 2>&1; then
   PROJECT_ROOT="${PROJECT_ROOT:-$(detect_project_root 2>/dev/null || pwd)}"
 else
@@ -30,13 +30,13 @@ fi
 
 STATE_FILE="${PROJECT_ROOT}/.claude/state/session.json"
 
-# jq がなければ即座に ok を返す（安全なフォールバック）
+# 如果没有 jq，则立刻返回 ok（安全回退）
 if ! command -v jq &> /dev/null; then
   echo '{"ok":true}'
   exit 0
 fi
 
-# ポータブル timeout 検出
+# 检测可移植的 timeout
 _TIMEOUT=""
 if command -v timeout > /dev/null 2>&1; then
   _TIMEOUT="timeout"
@@ -44,27 +44,27 @@ elif command -v gtimeout > /dev/null 2>&1; then
   _TIMEOUT="gtimeout"
 fi
 
-# stdin から Hook ペイロードを読み取る（サイズ制限 + タイムアウト付き）
+# 从 stdin 读取 Hook payload（带大小限制 + 超时）
 PAYLOAD=""
 if [ -t 0 ]; then
-  # stdin が TTY の場合はスキップ（テスト実行時等）
+  # 如果 stdin 是 TTY，则跳过（例如测试执行时）
   :
 else
   if [ -n "$_TIMEOUT" ]; then
     PAYLOAD=$($_TIMEOUT 5 head -c 65536 2>/dev/null || true)
   else
-    # timeout 未搭載: dd でバイト数上限を保証（POSIX 標準）
+    # 未安装 timeout：用 dd 保证字节上限（POSIX 标准）
     PAYLOAD=$(dd bs=65536 count=1 2>/dev/null || true)
   fi
 fi
 
-# last_assistant_message のメタデータを session.json に記録（内容はハッシュ化）
+# 将 last_assistant_message 的元数据记录到 session.json（内容本身只保留哈希）
 if [ -n "$PAYLOAD" ] && [ -f "$STATE_FILE" ]; then
   LAST_MSG=$(echo "$PAYLOAD" | jq -r '.last_assistant_message // ""' 2>/dev/null || true)
   if [ -n "$LAST_MSG" ] && [ "$LAST_MSG" != "null" ]; then
-    # メッセージ長とハッシュのみ記録（平文内容は保存しない）
+    # 仅记录消息长度和哈希（不保存明文）
     MSG_LENGTH=${#LAST_MSG}
-    # ポータブルハッシュ: shasum (macOS) / sha256sum (Linux) / fallback
+    # 可移植哈希：shasum (macOS) / sha256sum (Linux) / fallback
     if command -v shasum > /dev/null 2>&1; then
       MSG_HASH=$(printf '%s' "$LAST_MSG" | shasum -a 256 | cut -c1-16)
     elif command -v sha256sum > /dev/null 2>&1; then
@@ -85,22 +85,22 @@ if [ -n "$PAYLOAD" ] && [ -f "$STATE_FILE" ]; then
   fi
 fi
 
-# 状態ファイルがなければ即座に ok を返す
+# 如果没有状态文件，则立即返回 ok
 if [ ! -f "$STATE_FILE" ]; then
   echo '{"ok":true}'
   exit 0
 fi
 
-# セッション状態を検査
+# 检查会话状态
 SESSION_STATE=$(jq -r '.state // "unknown"' "$STATE_FILE" 2>/dev/null)
 
-# 既に停止処理済みなら即座に ok
+# 如果已经完成停止处理，则立即返回 ok
 if [ "$SESSION_STATE" = "stopped" ]; then
   echo '{"ok":true}'
   exit 0
 fi
 
-# デフォルト: 停止を許可
-# ユーザーが明示的に Stop を押した場合、基本的に停止を許可する
+# 默认：允许停止
+# 当用户显式点击 Stop 时，原则上应允许停止
 echo '{"ok":true}'
 exit 0

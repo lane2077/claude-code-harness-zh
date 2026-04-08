@@ -2,9 +2,9 @@
 # permission-denied-handler.sh
 # PermissionDenied hook handler (v2.1.89+)
 #
-# auto mode classifier がコマンドを拒否した際に発火。
-# 拒否イベントを telemetry に記録し、Breezing モードでは Lead への通知を含む。
-# {retry: true} を返すことで、モデルにリトライ可能であることを伝えられる。
+# 当 auto mode classifier 拒绝命令时触发。
+# 会把拒绝事件记录到 telemetry；在 Breezing 模式下还会通知 Lead。
+# 通过返回 `{retry: true}`，可以告知模型该操作允许重试。
 #
 # Input:  stdin (JSON: { tool, input, denied_reason, session_id, agent_id, ... })
 # Output: JSON (systemMessage for awareness, optional retry hint)
@@ -15,19 +15,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# path-utils.sh の読み込み
+# 读取 path-utils.sh
 if [ -f "${PARENT_DIR}/path-utils.sh" ]; then
   source "${PARENT_DIR}/path-utils.sh"
 fi
 
-# プロジェクトルートを検出
+# 检测项目根目录
 if declare -F detect_project_root > /dev/null 2>&1; then
   PROJECT_ROOT="${PROJECT_ROOT:-$(detect_project_root 2>/dev/null || pwd)}"
 else
   PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
 fi
 
-# ステートディレクトリ（CLAUDE_PLUGIN_DATA 使用時はプロジェクト別にスコープ）
+# 状态目录（使用 CLAUDE_PLUGIN_DATA 时按项目隔离）
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   _project_hash="$(printf '%s' "${PROJECT_ROOT}" | { shasum -a 256 2>/dev/null || sha256sum 2>/dev/null || echo "default  -"; } | cut -c1-12)"
   [ -z "${_project_hash}" ] && _project_hash="default"
@@ -37,7 +37,7 @@ else
 fi
 LOG_FILE="${STATE_DIR}/permission-denied.jsonl"
 
-# === ユーティリティ関数 ===
+# === 工具函数 ===
 
 ensure_state_dir() {
   local state_parent
@@ -56,7 +56,7 @@ ensure_state_dir() {
   return 0
 }
 
-# JSONL ローテーション（500 行超過時に 400 行に切り詰め）
+# JSONL 轮转（超过 500 行时截断到 400 行）
 rotate_jsonl() {
   local file="$1"
 
@@ -73,23 +73,23 @@ rotate_jsonl() {
   fi
 }
 
-# === stdin から入力を読み取り ===
+# === 从 stdin 读取输入 ===
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)" || true
 fi
 
-# ペイロードが空の場合はスキップ
+# 如果 payload 为空则跳过
 if [ -z "${INPUT}" ]; then
   exit 0
 fi
 
-# === ステートディレクトリの確保 ===
+# === 确保状态目录存在 ===
 if ! ensure_state_dir; then
   exit 0
 fi
 
-# === 拒否情報を抽出 ===
+# === 提取拒绝信息 ===
 TOOL_NAME="unknown"
 DENIED_REASON="unknown"
 SESSION_ID="unknown"
@@ -126,7 +126,7 @@ fi
 
 TIMESTAMP="$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date +"%Y-%m-%dT%H:%M:%SZ")"
 
-# === JSONL にログ記録 ===
+# === 写入 JSONL 日志 ===
 log_entry=""
 if command -v jq > /dev/null 2>&1; then
   log_entry="$(jq -nc \
@@ -162,21 +162,21 @@ if [ -n "${log_entry}" ]; then
   rotate_jsonl "${LOG_FILE}"
 fi
 
-# === Breezing Worker の場合: Lead への通知 + retry 指示 ===
-# Worker が拒否された場合、Lead に状況を伝えて代替手段を検討させる
-# retry: true を返すことで、モデルがリトライ可能であることを伝える
-_notification_text="[PermissionDenied] Worker のツール ${TOOL_NAME} が auto mode で拒否されました。理由: ${DENIED_REASON}。代替アプローチを検討するか、必要なら手動承認してください。"
+# === Breezing Worker 场景: 通知 Lead + 返回 retry 指示 ===
+# 当 Worker 被拒绝时，把情况通知给 Lead，以便评估替代方案
+# 通过返回 retry: true 告诉模型这次操作允许重试
+_notification_text="[PermissionDenied] Worker 的工具 ${TOOL_NAME} 在 auto mode 下被拒绝。原因: ${DENIED_REASON}。请评估替代方案，或在必要时进行手动批准。"
 _is_worker=false
 if [ "${AGENT_TYPE}" = "worker" ] || [ "${AGENT_TYPE}" = "task-worker" ] || echo "${AGENT_TYPE}" | grep -qE ':worker$'; then
   _is_worker=true
 
-  # broadcast ファイルに書き込み（Lead セッションが読み取れるように）
+  # 写入 broadcast 文件，供 Lead 会话读取
   _broadcast_script="${SCRIPT_DIR}/../session-broadcast.sh"
   if [ -f "${_broadcast_script}" ]; then
     bash "${_broadcast_script}" "${_notification_text}" >/dev/null 2>&1 || true
   fi
 
-  # retry: true + systemMessage を返す
+  # 返回 retry: true + systemMessage
   if command -v jq > /dev/null 2>&1; then
     jq -nc \
       --arg msg "${_notification_text}" \
@@ -186,12 +186,12 @@ if [ "${AGENT_TYPE}" = "worker" ] || [ "${AGENT_TYPE}" = "task-worker" ] || echo
   fi
 fi
 
-# Worker 以外の場合はそのまま通過（retry しない — ユーザーに判断を委ねる）
+# 非 Worker 情况直接放行（不重试，交由用户判断）
 if [ "${_is_worker}" = "false" ]; then
   echo '{"decision":"approve","reason":"PermissionDenied logged"}'
 fi
 
-# stderr にも出力（デバッグ用）
+# 同时输出到 stderr（便于调试）
 echo "[PermissionDenied] agent=${AGENT_ID} type=${AGENT_TYPE} tool=${TOOL_NAME} reason=${DENIED_REASON}" >&2
 
 exit 0

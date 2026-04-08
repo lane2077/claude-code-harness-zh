@@ -1,14 +1,14 @@
 /**
  * core/src/guardrails/rules.ts
- * Harness v3 宣言的ガードルールテーブル
+ * Harness v3 声明式 guard 规则表
  *
- * pretooluse-guard.sh の全ルールを TypeScript 型安全な宣言的テーブルとして移植。
- * 各 GuardRule は条件 (toolPattern + evaluate) とアクション (HookResult) のペア。
+ * 将 pretooluse-guard.sh 的全部规则迁移为具备 TypeScript 类型安全的声明式表。
+ * 每个 GuardRule 都是一组“条件（toolPattern + evaluate）+ 动作（HookResult）”。
  */
 // ============================================================
-// ヘルパー関数
+// 辅助函数
 // ============================================================
-/** ファイルパスが保護されたパスに該当するか判定 */
+/** 判断文件路径是否命中受保护路径 */
 function isProtectedPath(filePath) {
     const protected_patterns = [
         /^\.git\//,
@@ -29,36 +29,36 @@ function isProtectedPath(filePath) {
     ];
     return protected_patterns.some((p) => p.test(filePath));
 }
-/** ファイルパスがプロジェクトルート配下にあるか判定 */
+/** 判断文件路径是否位于项目根目录下 */
 function isUnderProjectRoot(filePath, projectRoot) {
     const root = projectRoot.endsWith("/") ? projectRoot : `${projectRoot}/`;
     return filePath.startsWith(root) || filePath === projectRoot;
 }
-/** Bash コマンド文字列から危険な rm -rf パターンを検出 */
+/** 从 Bash 命令字符串中检测危险的 rm -rf 模式 */
 function hasDangerousRmRf(command) {
-    // -rf または -fr フラグを含む rm コマンドを検出
-    // 注意: rm -f（-r なし）は対象外
+    // 检测包含 -rf 或 -fr 标记的 rm 命令
+    // 注意：rm -f（不含 -r）不在范围内
     if (/\brm\s+(?:[^\s]*\s+)*-(?=[^-]*r)[rf]+\b/.test(command))
         return true;
     if (/\brm\s+--recursive\b/.test(command))
         return true;
     return false;
 }
-/** git push --force パターンを検出 */
+/** 检测 git push --force 模式 */
 function hasForcePush(command) {
     return /\bgit\s+push\b.*--force(?:-with-lease)?\b/.test(command) ||
         /\bgit\s+push\b.*-f\b/.test(command);
 }
-/** sudo の使用を検出 */
+/** 检测 sudo 的使用 */
 function hasSudo(command) {
     return /(?:^|\s)sudo\s/.test(command);
 }
 // ============================================================
-// ガードルールテーブル
+// Guard 规则表
 // ============================================================
 export const GUARD_RULES = [
     // ------------------------------------------------------------------
-    // R01: sudo ブロック（Bash）
+    // R01: 阻止 sudo（Bash）
     // ------------------------------------------------------------------
     {
         id: "R01:no-sudo",
@@ -71,12 +71,12 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "deny",
-                reason: "sudo の使用は禁止されています。必要な場合はユーザーに手動実行を依頼してください。",
+                reason: "禁止使用 sudo。如确有必要，请请求用户手动执行。",
             };
         },
     },
     // ------------------------------------------------------------------
-    // R02: 保護パスへの書き込みブロック（Write / Edit / Bash）
+    // R02: 阻止写入受保护路径（Write / Edit / Bash）
     // ------------------------------------------------------------------
     {
         id: "R02:no-write-protected-paths",
@@ -89,12 +89,12 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "deny",
-                reason: `保護されたパスへの書き込みは禁止されています: ${filePath}`,
+                reason: `禁止写入受保护路径: ${filePath}`,
             };
         },
     },
     // ------------------------------------------------------------------
-    // R03: Bash での保護パスへの書き込みブロック（echo redirect / tee 等）
+    // R03: 阻止通过 Bash 向受保护路径写入（如 echo redirect / tee）
     // ------------------------------------------------------------------
     {
         id: "R03:no-bash-write-protected-paths",
@@ -103,8 +103,8 @@ export const GUARD_RULES = [
             const command = ctx.input.tool_input["command"];
             if (typeof command !== "string")
                 return null;
-            // echo > .env, tee .git/config 等を検出
-            // '>>' / '>' の後にスペースを挟んで保護パスが続くパターンも検出
+            // 检测 echo > .env、tee .git/config 等情况
+            // 同时检测 '>>' / '>' 后接受保护路径的模式
             const writePatterns = [
                 /(?:>>?|tee)\s+\S*\.env\b/,
                 /(?:>>?|tee)\s+\S*\.env\./,
@@ -118,12 +118,12 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "deny",
-                reason: "保護されたファイルへのシェル書き込みは禁止されています。",
+                reason: "禁止通过 shell 向受保护文件写入。",
             };
         },
     },
     // ------------------------------------------------------------------
-    // R04: プロジェクト外への書き込み確認（work モード時はスキップ）
+    // R04: 写入项目外路径时要求确认（work 模式下跳过）
     // ------------------------------------------------------------------
     {
         id: "R04:confirm-write-outside-project",
@@ -132,22 +132,22 @@ export const GUARD_RULES = [
             const filePath = ctx.input.tool_input["file_path"];
             if (typeof filePath !== "string")
                 return null;
-            // 相対パスはプロジェクト内とみなす
+            // 相对路径视为项目内路径
             if (!filePath.startsWith("/"))
                 return null;
             if (isUnderProjectRoot(filePath, ctx.projectRoot))
                 return null;
-            // work モード時は確認をスキップ
+            // work 模式下跳过确认
             if (ctx.workMode)
                 return null;
             return {
                 decision: "ask",
-                reason: `プロジェクトルート外への書き込みです: ${filePath}\n許可しますか？`,
+                reason: `即将写入项目根目录外路径: ${filePath}\n是否允许？`,
             };
         },
     },
     // ------------------------------------------------------------------
-    // R05: rm -rf 確認（work モードでバイパス可）
+    // R05: rm -rf 需要确认（work 模式可绕过）
     // ------------------------------------------------------------------
     {
         id: "R05:confirm-rm-rf",
@@ -158,17 +158,17 @@ export const GUARD_RULES = [
                 return null;
             if (!hasDangerousRmRf(command))
                 return null;
-            // work モードでバイパスが許可されている場合はスキップ
+            // 如果 work 模式允许绕过，则跳过
             if (ctx.workMode)
                 return null;
             return {
                 decision: "ask",
-                reason: `危険な削除コマンドを検出しました:\n${command}\n実行しますか？`,
+                reason: `检测到危险删除命令:\n${command}\n是否执行？`,
             };
         },
     },
     // ------------------------------------------------------------------
-    // R06: git push --force ブロック（work モード時も例外なし）
+    // R06: 阻止 git push --force（即便在 work 模式也不例外）
     // ------------------------------------------------------------------
     {
         id: "R06:no-force-push",
@@ -181,19 +181,19 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "deny",
-                reason: "git push --force は禁止されています。履歴を破壊する操作は許可されません。",
+                reason: "禁止执行 git push --force。不允许破坏历史的操作。",
             };
         },
     },
     // ------------------------------------------------------------------
-    // R07: Codex モード時の Write/Edit ブロック
-    // Claude は PM 役 — 実装は Codex Worker に委譲
+    // R07: 在 Codex 模式下阻止 Write/Edit
+    // Claude 作为 PM 角色 —— 实现应委派给 Codex Worker
     // ------------------------------------------------------------------
     {
         id: "R07:codex-mode-no-write",
         toolPattern: /^(?:Write|Edit|MultiEdit)$/,
         evaluate(ctx) {
-            // Write / Edit / MultiEdit のみ対象（Bash は除外）
+            // 仅针对 Write / Edit / MultiEdit（不含 Bash）
             if (!["Write", "Edit", "MultiEdit"].includes(ctx.input.tool_name)) {
                 return null;
             }
@@ -201,12 +201,12 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "deny",
-                reason: "Codex モード中は Claude が直接ファイルを書き込めません。実装は Codex Worker (codex exec) に委譲してください。",
+                reason: "在 Codex 模式中，Claude 不能直接写文件。请把实现委派给 Codex Worker（codex exec）。",
             };
         },
     },
     // ------------------------------------------------------------------
-    // R08: Breezing ロールガード — reviewer は Write/Edit 不可
+    // R08: Breezing 角色 guard —— reviewer 不能执行 Write/Edit
     // ------------------------------------------------------------------
     {
         id: "R08:breezing-reviewer-no-write",
@@ -214,12 +214,12 @@ export const GUARD_RULES = [
         evaluate(ctx) {
             if (ctx.breezingRole !== "reviewer")
                 return null;
-            // Bash は読み取り専用コマンドのみ許可（ブロックはスクリプト側で判断）
+            // Bash 仅允许只读命令（具体阻止逻辑由脚本侧判断）
             if (ctx.input.tool_name === "Bash") {
                 const command = ctx.input.tool_input["command"];
                 if (typeof command !== "string")
                     return null;
-                // git commit / git push / rm / mv 等を禁止
+                // 禁止 git commit / git push / rm / mv 等操作
                 const prohibited = [
                     /\bgit\s+(?:commit|push|reset|checkout|merge|rebase)\b/,
                     /\brm\s+/,
@@ -231,12 +231,12 @@ export const GUARD_RULES = [
             }
             return {
                 decision: "deny",
-                reason: `Breezing reviewer ロールはファイル書き込みおよびデータ変更コマンドを実行できません。`,
+                reason: `Breezing reviewer 角色不能执行文件写入或数据变更命令。`,
             };
         },
     },
     // ------------------------------------------------------------------
-    // R09: 機密情報を含むファイルへのアクセス制限（Read のみ警告）
+    // R09: 限制访问可能含有机密信息的文件（Read 仅警告）
     // ------------------------------------------------------------------
     {
         id: "R09:warn-secret-file-read",
@@ -250,14 +250,14 @@ export const GUARD_RULES = [
                 return null;
             return {
                 decision: "approve",
-                systemMessage: `警告: 機密情報が含まれる可能性のあるファイルを読み取っています: ${filePath}`,
+                systemMessage: `警告: 正在读取可能包含机密信息的文件: ${filePath}`,
             };
         },
     },
 ];
 /**
- * 全ルールを順番に評価し、最初にマッチしたルールの HookResult を返す。
- * どのルールもマッチしない場合は approve を返す。
+ * 按顺序评估全部规则，并返回第一个命中的 HookResult。
+ * 如果没有任何规则命中，则返回 approve。
  */
 export function evaluateRules(ctx) {
     const toolName = ctx.input.tool_name;

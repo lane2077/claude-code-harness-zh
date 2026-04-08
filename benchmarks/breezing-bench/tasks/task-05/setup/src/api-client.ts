@@ -9,7 +9,7 @@ export interface ApiClientOptions {
   retries?: number;
 }
 
-// エラー処理なしの素朴な実装
+// 没有错误处理的朴素实现
 export class ApiClient {
   constructor(private options: ApiClientOptions) {}
 

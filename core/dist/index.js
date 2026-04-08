@@ -1,16 +1,16 @@
 /**
  * core/src/index.ts
- * Harness v3 コアエンジン エントリポイント
+ * Harness v3 核心引擎入口
  *
- * stdin から JSON を読み込み、フックタイプに応じてルーティングし、
- * stdout に JSON レスポンスを返す基本パイプライン。
+ * 从 stdin 读取 JSON，根据 hook 类型路由，
+ * 并把 JSON 响应写到 stdout 的基础流水线。
  *
  * 使用方法:
  *   echo '{"tool_name":"Bash","tool_input":{...}}' | node dist/index.js pre-tool
  *   echo '{"tool_name":"Write","tool_input":{...}}' | node dist/index.js post-tool
  */
 /**
- * stdin を全読みして文字列を返す
+ * 读取全部 stdin 内容并返回字符串
  */
 async function readStdin() {
     const chunks = [];
@@ -20,7 +20,7 @@ async function readStdin() {
     return Buffer.concat(chunks).toString("utf-8");
 }
 /**
- * stdin JSON をパースして HookInput を取得する
+ * 将 stdin JSON 解析为 HookInput
  */
 function parseInput(raw) {
     const parsed = JSON.parse(raw);
@@ -49,32 +49,32 @@ function parseInput(raw) {
     return result;
 }
 /**
- * フックタイプに応じてハンドラへルーティングする
- * 各 Phase で実装が追加される拡張ポイント
+ * 按 hook 类型路由到对应 handler
+ * 这是各 Phase 增加实现时的主要扩展点
  */
 async function route(hookType, input) {
     switch (hookType) {
         case "pre-tool": {
-            // Phase 17.1 で core/guardrails/pre-tool.ts に実装予定
+            // 在 Phase 17.1 中实现于 core/guardrails/pre-tool.ts
             const { evaluatePreTool } = await import("./guardrails/pre-tool.js");
             return evaluatePreTool(input);
         }
         case "post-tool": {
-            // Phase 17.1 で core/guardrails/post-tool.ts に実装予定
+            // 在 Phase 17.1 中实现于 core/guardrails/post-tool.ts
             const { evaluatePostTool } = await import("./guardrails/post-tool.js");
             return evaluatePostTool(input);
         }
         case "permission": {
             const { evaluatePermission, formatPermissionOutput } = await import("./guardrails/permission.js");
             const permResult = evaluatePermission(input);
-            // PermissionRequest は hookSpecificOutput 形式で出力する必要があるため
-            // formatPermissionOutput で変換し、main() の JSON.stringify をバイパスするために
-            // systemMessage に最終 JSON を格納して返す
+            // PermissionRequest 需要以 hookSpecificOutput 形式输出，
+            // 因此这里用 formatPermissionOutput 转换，
+            // 并把最终 JSON 放进 systemMessage，以便绕过 main() 的 JSON.stringify 路径
             const permJson = formatPermissionOutput(permResult);
             return { decision: permResult.decision, systemMessage: permJson };
         }
         default: {
-            // 未知のフックタイプは安全側（approve）で返す
+            // 未知 hook 类型走安全侧默认值（approve）
             return {
                 decision: "approve",
                 reason: `Unknown hook type: ${String(hookType)}`,
@@ -83,7 +83,7 @@ async function route(hookType, input) {
     }
 }
 /**
- * エラーを HookResult 形式に変換する
+ * 将错误转换为 HookResult 形式
  */
 function errorToResult(err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -93,7 +93,7 @@ function errorToResult(err) {
     };
 }
 /**
- * メイン関数: stdin → parse → route → stdout
+ * 主流程：stdin → parse → route → stdout
  */
 async function main() {
     const hookType = (process.argv[2] ?? "pre-tool");
@@ -101,7 +101,7 @@ async function main() {
     try {
         const raw = await readStdin();
         if (!raw.trim()) {
-            // 空入力は安全に approve
+            // 空输入安全回退为 approve
             result = { decision: "approve", reason: "Empty input" };
         }
         else {
@@ -112,7 +112,7 @@ async function main() {
     catch (err) {
         result = errorToResult(err);
     }
-    // permission フック時は systemMessage に最終 JSON が格納されている
+    // permission hook 时，systemMessage 中已经包含最终 JSON
     if (hookType === "permission" && result.systemMessage !== undefined) {
         process.stdout.write(result.systemMessage + "\n");
     }

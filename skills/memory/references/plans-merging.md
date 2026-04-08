@@ -1,73 +1,73 @@
 ---
 name: merge-plans
-description: "Plans.md のマージ更新を行うスキル（ユーザータスクを保持）。複数のPlans.mdを統合する必要がある場合に使用します。"
+description: "用于合并更新 Plans.md 的技能（保留用户任务）。当需要整合多个 Plans.md 时使用。"
 allowed-tools: ["Read", "Write", "Edit"]
 ---
 
 # Merge Plans Skill
 
-既存の Plans.md を更新する際に、ユーザーのタスクデータを保持しながら
-テンプレートの構造を適用するスキル。
+更新现有 `Plans.md` 时，在保留用户任务数据的前提下
+应用模板结构的技能。
 
 ---
 
-## 目的
+## 目标
 
-- ユーザーのタスク（🔴🟡🟢📦セクション）を保持
-- テンプレートの構造・マーカー定義を更新
-- 最終更新情報を更新
+- 保留用户任务（🔴🟡🟢📦 各区块）
+- 更新模板结构与标记定义
+- 更新最后更新时间信息
 
 ---
 
-## Plans.md の構造
+## Plans.md 结构
 
 ```markdown
-# Plans.md - タスク管理
+# Plans.md - 任务管理
 
-> **プロジェクト**: {{PROJECT_NAME}}
-> **最終更新**: {{DATE}}
+> **项目**: {{PROJECT_NAME}}
+> **最后更新**: {{DATE}}
 > **更新者**: Claude Code
 
 ---
 
-## 🔴 進行中のタスク        ← ユーザーデータ（保持）
+## 🔴 进行中的任务        ← 用户数据（保留）
 
-## 🟡 未着手のタスク        ← ユーザーデータ（保持）
+## 🟡 未开始的任务        ← 用户数据（保留）
 
-## 🟢 完了タスク            ← ユーザーデータ（保持）
+## 🟢 已完成任务          ← 用户数据（保留）
 
-## 📦 アーカイブ            ← ユーザーデータ（保持）
+## 📦 归档                ← 用户数据（保留）
 
-## マーカー凡例             ← テンプレートから更新
+## 标记图例              ← 从模板更新
 
-## 最終更新情報             ← 日付を更新
+## 最后更新信息          ← 更新日期
 ```
 
 ---
 
-## マージアルゴリズム
+## 合并算法
 
-### Step 1: セクション分割
+### Step 1: 分段
 
 ```
-既存の Plans.md を以下のセクションに分割:
+将现有 `Plans.md` 拆分为以下区块：
 
-1. ヘッダー部分（# Plans.md ... ---）
-2. 🔴 進行中のタスク（次のセクションまで）
-3. 🟡 未着手のタスク（次のセクションまで）
-4. 🟢 完了タスク（次のセクションまで）
-5. 📦 アーカイブ（次のセクションまで）
-6. マーカー凡例（次のセクションまで）
-7. 最終更新情報（ファイル末尾まで）
+1. 头部区域（`# Plans.md ... ---`）
+2. 🔴 进行中的任务（直到下一个区块）
+3. 🟡 未开始的任务（直到下一个区块）
+4. 🟢 已完成任务（直到下一个区块）
+5. 📦 归档（直到下一个区块）
+6. 标记图例（直到下一个区块）
+7. 最后更新信息（直到文件末尾）
 ```
 
-### Step 2: タスクセクションの抽出
+### Step 2: 提取任务区块
 
 ```bash
 extract_section() {
   local file="$1"
   local start_marker="$2"
-  local end_markers="$3"  # パイプ区切りの終了マーカー
+  local end_markers="$3"  # 用竖线分隔的结束标记
 
   awk -v start="$start_marker" -v ends="$end_markers" '
     BEGIN { in_section = 0; split(ends, end_arr, "|") }
@@ -81,17 +81,17 @@ extract_section() {
   ' "$file"
 }
 
-# 各セクションを抽出
-TASKS_WIP=$(extract_section "$PLANS_FILE" "## 🔴" "## 🟡|## 🟢|## 📦|## マーカー|---")
-TASKS_TODO=$(extract_section "$PLANS_FILE" "## 🟡" "## 🔴|## 🟢|## 📦|## マーカー|---")
-TASKS_DONE=$(extract_section "$PLANS_FILE" "## 🟢" "## 🔴|## 🟡|## 📦|## マーカー|---")
-TASKS_ARCHIVE=$(extract_section "$PLANS_FILE" "## 📦" "## 🔴|## 🟡|## 🟢|## マーカー|---")
+# 提取各区块
+TASKS_WIP=$(extract_section "$PLANS_FILE" "## 🔴" "## 🟡|## 🟢|## 📦|## 标记|---")
+TASKS_TODO=$(extract_section "$PLANS_FILE" "## 🟡" "## 🔴|## 🟢|## 📦|## 标记|---")
+TASKS_DONE=$(extract_section "$PLANS_FILE" "## 🟢" "## 🔴|## 🟡|## 📦|## 标记|---")
+TASKS_ARCHIVE=$(extract_section "$PLANS_FILE" "## 📦" "## 🔴|## 🟡|## 🟢|## 标记|---")
 ```
 
-### Step 3: タスクの検証
+### Step 3: 校验任务
 
 ```bash
-# 空でないことを確認
+# 确认不为空
 count_tasks() {
   echo "$1" | grep -c "^\s*- \[" || echo "0"
 }
@@ -101,135 +101,135 @@ TODO_COUNT=$(count_tasks "$TASKS_TODO")
 DONE_COUNT=$(count_tasks "$TASKS_DONE")
 ARCHIVE_COUNT=$(count_tasks "$TASKS_ARCHIVE")
 
-echo "保持されるタスク:"
-echo "  進行中: $WIP_COUNT"
-echo "  未着手: $TODO_COUNT"
-echo "  完了: $DONE_COUNT"
-echo "  アーカイブ: $ARCHIVE_COUNT"
+echo "将保留的任务："
+echo "  进行中: $WIP_COUNT"
+echo "  未开始: $TODO_COUNT"
+echo "  已完成: $DONE_COUNT"
+echo "  归档: $ARCHIVE_COUNT"
 ```
 
-### Step 4: 新しい Plans.md の生成
+### Step 4: 生成新的 Plans.md
 
 ```markdown
-# Plans.md - タスク管理
+# Plans.md - 任务管理
 
-> **プロジェクト**: {{PROJECT_NAME}}
-> **最終更新**: {{DATE}}
+> **项目**: {{PROJECT_NAME}}
+> **最后更新**: {{DATE}}
 > **更新者**: Claude Code
 
 ---
 
-## 🔴 進行中のタスク
+## 🔴 进行中的任务
 
-<!-- cc:WIP のタスクをここに記載 -->
+<!-- 在这里记录 cc:WIP 的任务 -->
 
 {{TASKS_WIP}}
 
 ---
 
-## 🟡 未着手のタスク
+## 🟡 未开始的任务
 
-<!-- cc:TODO, pm:依頼中（互換: cursor:依頼中） のタスクをここに記載 -->
+<!-- 在这里记录 cc:TODO、pm:依赖中（兼容: cursor:依赖中）的任务 -->
 
 {{TASKS_TODO}}
 
 ---
 
-## 🟢 完了タスク
+## 🟢 已完成任务
 
-<!-- cc:完了, pm:確認済（互換: cursor:確認済） のタスクをここに記載 -->
+<!-- 在这里记录 cc:完成、pm:已确认（兼容: cursor:已确认）的任务 -->
 
 {{TASKS_DONE}}
 
 ---
 
-## 📦 アーカイブ
+## 📦 归档
 
-<!-- 古い完了タスクはここに移動 -->
+<!-- 旧的已完成任务移动到这里 -->
 
 {{TASKS_ARCHIVE}}
 
 ---
 
-## マーカー凡例
+## 标记图例
 
-| マーカー | 意味 |
+| 标记 | 含义 |
 |---------|------|
-| `pm:依頼中` | PM から依頼されたタスク（互換: cursor:依頼中） |
-| `cc:TODO` | Claude Code 未着手 |
-| `cc:WIP` | Claude Code 作業中 |
-| `cc:完了` | Claude Code 完了（確認待ち） |
-| `pm:確認済` | PM 確認完了（互換: cursor:確認済） |
-| `cursor:依頼中` | （互換）pm:依頼中 と同義 |
-| `cursor:確認済` | （互換）pm:確認済 と同義 |
-| `blocked` | ブロック中（理由を併記） |
+| `pm:依赖中` | PM 发起的任务（兼容: cursor:依赖中） |
+| `cc:TODO` | Claude Code 未开始 |
+| `cc:WIP` | Claude Code 处理中 |
+| `cc:完成` | Claude Code 已完成（待确认） |
+| `pm:已确认` | PM 已确认完成（兼容: cursor:已确认） |
+| `cursor:依赖中` | （兼容）与 pm:依赖中 同义 |
+| `cursor:已确认` | （兼容）与 pm:已确认 同义 |
+| `blocked` | 被阻塞（需附带原因） |
 
 ---
 
-## 最終更新情報
+## 最后更新信息
 
-- **更新日時**: {{DATE}}
-- **最終セッション担当**: Claude Code
-- **ブランチ**: main
-- **更新種別**: プラグインアップデート
+- **更新时间**: {{DATE}}
+- **最后负责会话**: Claude Code
+- **分支**: main
+- **更新类型**: 插件更新
 ```
 
 ---
 
-## 空セクションの処理
+## 空区块处理
 
-タスクが空の場合は、デフォルトテキストを挿入:
+如果任务为空，则插入默认文本：
 
 ```markdown
-## 🔴 進行中のタスク
+## 🔴 进行中的任务
 
-<!-- cc:WIP のタスクをここに記載 -->
+<!-- 在这里记录 cc:WIP 的任务 -->
 
-（現在なし）
+（当前无）
 ```
 
 ---
 
-## エラー処理
+## 错误处理
 
-### Plans.md が解析できない場合
+### 无法解析 Plans.md 时
 
 ```bash
 if ! validate_plans_structure "$PLANS_FILE"; then
-  echo "⚠️ Plans.md の構造を解析できませんでした"
-  echo "バックアップを保持し、新規テンプレートを使用します"
+  echo "⚠️ 无法解析 Plans.md 的结构"
+  echo "将保留备份，并改用新模板"
 
-  # バックアップ
+  # 备份
   cp "$PLANS_FILE" "${PLANS_FILE}.bak.$(date +%Y%m%d%H%M%S)"
 
-  # テンプレートを使用
+  # 使用模板
   use_template_instead=true
 fi
 ```
 
-### 必須セクションがない場合
+### 缺少必需区块时
 
-不足しているセクションはテンプレートのデフォルトで補完。
+用模板默认内容补足缺失的区块。
 
 ---
 
-## 出力
+## 输出
 
-| 項目 | 説明 |
+| 项目 | 说明 |
 |------|------|
-| `merge_successful` | マージ成功フラグ |
-| `tasks_wip_count` | 進行中タスク数 |
-| `tasks_todo_count` | 未着手タスク数 |
-| `tasks_done_count` | 完了タスク数 |
-| `tasks_archive_count` | アーカイブタスク数 |
-| `backup_created` | バックアップ作成有無 |
+| `merge_successful` | 合并成功标记 |
+| `tasks_wip_count` | 进行中任务数 |
+| `tasks_todo_count` | 未开始任务数 |
+| `tasks_done_count` | 已完成任务数 |
+| `tasks_archive_count` | 归档任务数 |
+| `backup_created` | 是否创建备份 |
 
 ---
 
-## 使用例
+## 使用示例
 
 ```bash
-# スキルの呼び出し
+# 调用技能
 merge_plans \
   --existing "./Plans.md" \
   --template "$PLUGIN_PATH/templates/Plans.md.template" \
@@ -240,7 +240,7 @@ merge_plans \
 
 ---
 
-## 関連スキル
+## 相关技能
 
-- `update-2agent-files` - 更新フロー全体
-- `generate-workflow-files` - 新規生成
+- `update-2agent-files` - 整体更新流程
+- `generate-workflow-files` - 新建生成

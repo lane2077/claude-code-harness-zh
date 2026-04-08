@@ -1,14 +1,14 @@
 #!/bin/bash
 # skill-child-reminder.sh
-# PostToolUse hook: Skill ツール使用後に子スキルの読み込みをリマインド
+# PostToolUse hook：在使用 Skill 工具后提醒读取子技能
 #
-# Usage: PostToolUse hook から自動実行（matcher="Skill"）
+# 用法：由 PostToolUse hook 自动执行（matcher="Skill"）
 # Input: stdin JSON (Claude Code hooks)
-# Output: リマインダーメッセージ（子スキルがある場合）
+# 输出：提醒消息（仅在存在子技能时）
 
 set +e
 
-# stdin から JSON 入力を読み取る
+# 从 stdin 读取 JSON 输入
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)"
@@ -16,7 +16,7 @@ fi
 
 [ -z "$INPUT" ] && exit 0
 
-# JSON からツール名とスキル名を抽出
+# 从 JSON 中提取工具名和技能名
 TOOL_NAME=""
 SKILL_NAME=""
 
@@ -38,21 +38,21 @@ print(f"SKILL_NAME={shlex.quote(skill_name)}")
 ' 2>/dev/null)"
 fi
 
-# Skill ツール以外はスキップ
+# 非 Skill 工具则跳过
 [ "$TOOL_NAME" != "Skill" ] && exit 0
 [ -z "$SKILL_NAME" ] && exit 0
 
-# プラグインルートを取得
+# 获取插件根目录
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$(dirname "$(realpath "$0")")")}"
 
-# スキル名からカテゴリを抽出（例: "claude-code-harness:impl" → "impl"）
+# 从技能名中提取分类（例："claude-code-harness:impl" → "impl"）
 SKILL_CATEGORY="${SKILL_NAME##*:}"
 
-# 子スキルディレクトリの存在確認
+# 检查子技能目录是否存在
 SKILL_DIR="${PLUGIN_ROOT}/skills/${SKILL_CATEGORY}"
 
 if [ -d "$SKILL_DIR" ]; then
-  # 子スキル（doc.md）の一覧を取得
+  # 获取子技能（doc.md）列表
   CHILD_SKILLS=""
   for child_dir in "$SKILL_DIR"/*/; do
     if [ -f "${child_dir}doc.md" ]; then
@@ -61,18 +61,18 @@ if [ -d "$SKILL_DIR" ]; then
     fi
   done
 
-  # 子スキルがある場合のみリマインダーを出力
+  # 仅在存在子技能时输出提醒
   if [ -n "$CHILD_SKILLS" ]; then
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "📚 Skill Hierarchy Reminder"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
-    echo "「${SKILL_CATEGORY}」スキルには以下の子スキルがあります："
+    echo "“${SKILL_CATEGORY}” 技能包含以下子技能："
     echo ""
     echo -e "$CHILD_SKILLS"
     echo ""
-    echo "⚠️  ユーザーの意図に応じて、該当する doc.md を Read してください。"
+    echo "⚠️ 请根据用户意图读取对应的 doc.md。"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
   fi

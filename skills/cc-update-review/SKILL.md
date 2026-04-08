@@ -3,197 +3,197 @@ name: cc-update-review
 description: "用于 CC 更新集成的质量护栏。会检测只改 Feature Table 文档却没有落实现的情况，并强制要求给出实现方案。仅供内部使用。"
 description-en: "Quality guardrail for CC update integration. Detects doc-only Feature Table additions and requires implementation proposals. Internal use only."
 description-zh: "用于 CC 更新集成的质量护栏。会检测只改 Feature Table 文档却没有落实现的情况，并强制要求给出实现方案。仅供内部使用。"
-description-ja: "CC アプデ統合の品質ガードレール。Feature Table 追加時に「書いただけ」を検出し、実装案を強制出力。内部専用。"
+description-ja: "用于 CC 更新集成的质量护栏。会检测只改 Feature Table 文档却没有落实现的情况，并强制要求给出实现方案。仅供内部使用。"
 user-invocable: false
 allowed-tools: ["Read", "Grep", "Glob"]
 ---
 
-# CC Update Review ガードレール
+# CC Update Review 护栏
 
-Claude Code のアップデート統合時に「Feature Table に書いただけ」を防止する品質ガードレール。
-Feature Table への追加が実装を伴っているかを自動分類し、不足があれば実装案を強制出力する。
+这是一个用于 Claude Code 更新集成时的质量护栏，用来防止“只把内容写进 Feature Table 却没有真正落地实现”。
+它会自动判断 Feature Table 的新增条目是否伴随了实际实现；如果没有，就强制输出实现方案。
 
 ## Quick Reference
 
-以下の状況でこのスキルがトリガーされる:
+这个技能会在以下情况触发：
 
-- **CC アップデート統合 PR** のレビュー時
-- **Feature Table**（`CLAUDE.md` / `docs/CLAUDE-feature-table.md`）に新行が追加された diff を検出した時
-- `/harness-review` が CC 統合 PR と判定した場合の内部呼び出し
+- 在评审 **CC 更新集成 PR** 时
+- 当检测到 **Feature Table**（`CLAUDE.md` / `docs/CLAUDE-feature-table.md`）新增了新条目时
+- 当 `/harness-review` 判断当前 PR 属于 CC 集成 PR 时，作为内部调用触发
 
-トリガー **しない** 状況:
+以下情况 **不会** 触发：
 
-- 通常の実装作業（`/work`）
-- Feature Table 以外のみの変更
-- セットアップ・初期化作業
+- 普通实现工作（`/work`）
+- 只改了 Feature Table 之外的内容
+- setup / 初始化类工作
 
-## 3 カテゴリ分類
+## 3 类分类
 
-Feature Table に追加された各項目を、以下の 3 カテゴリに分類する。
+Feature Table 中新增的每一项，都要被归到以下 3 类之一。
 
-### (A) 実装あり
+### (A) 已有实现
 
-**定義**: Feature Table の追加に対応する hooks / scripts / agents / skills / core の実装変更が同じ PR に含まれている。
+**定义**：与 Feature Table 新增条目对应的 hooks / scripts / agents / skills / core 实现改动，已经包含在同一个 PR 中。
 
-**判定条件**:
-- Feature Table の行で言及されている機能に関連するファイルが変更されている
-- hooks.json、スキル SKILL.md、エージェント .md、scripts/*.sh、core/src/*.ts のいずれかに diff がある
+**判定条件**：
+- Feature Table 中提到的功能，确实对应到相关文件改动
+- hooks.json、技能 SKILL.md、agent `.md`、scripts/*.sh、core/src/*.ts 中至少有一处 diff
 
 **例**:
 
-| Feature Table 追加 | 対応する実装変更 | 判定 |
+| Feature Table 新增项 | 对应实现修改 | 判定 |
 |-------------------|----------------|------|
-| `PostCompact フック` | `hooks/post-compact-handler.sh` 新規作成 | A |
-| `MCP Elicitation 対応` | `hooks.json` に Elicitation イベント追加 + `elicitation-handler.sh` 作成 | A |
-| `Worker maxTurns 制限` | `agents-v3/worker.md` に maxTurns フィールド追加 | A |
+| `PostCompact hook` | 新增 `hooks/post-compact-handler.sh` | A |
+| `MCP Elicitation` 支持 | 在 `hooks.json` 中加入 Elicitation 事件，并新增 `elicitation-handler.sh` | A |
+| `Worker maxTurns` 限制 | 在 `agents-v3/worker.md` 中加入 maxTurns 字段 | A |
 
-**結果**: OK。追加のアクション不要。
+**结果**：OK，不需要额外动作。
 
 ---
 
-### (B) 書いただけ
+### (B) 只写了文档
 
-**定義**: Feature Table にのみ行が追加され、Harness 側の実装変更が一切含まれていない。かつ、CC 自動継承（カテゴリ C）にも該当しない。
+**定义**：只在 Feature Table 中新增了一行，但 Harness 侧完全没有任何实现改动；同时它也不属于 CC 自动继承（类别 C）。
 
-**判定条件**:
-- Feature Table に新行がある
-- 同じ PR 内で hooks / scripts / agents / skills / core に関連する変更がない
-- Harness が独自の付加価値を提供すべき機能である（設定、ワークフロー統合、ガードレール等）
+**判定条件**：
+- Feature Table 中出现了新条目
+- 同一个 PR 里没有任何与 hooks / scripts / agents / skills / core 相关的改动
+- 该功能本应由 Harness 提供独特附加价值（例如配置、工作流集成、guardrail 等）
 
 **例**:
 
-| Feature Table 追加 | 対応する実装変更 | 判定 |
+| Feature Table 新增项 | 对应实现修改 | 判定 |
 |-------------------|----------------|------|
-| `PreCompact フック` | なし（Feature Table のみ） | B |
-| `Agent Teams` | なし（Feature Table のみ） | B |
-| `Desktop Scheduled Tasks` | なし（Feature Table のみ） | B |
+| `PreCompact hook` | 无（只有 Feature Table 变更） | B |
+| `Agent Teams` | 无（只有 Feature Table 变更） | B |
+| `Desktop Scheduled Tasks` | 无（只有 Feature Table 变更） | B |
 
-**結果**: NG。PR をブロックし、実装案の提示を要求する。出力フォーマットは後述。
+**结果**：NG。应阻止 PR，并要求给出实现方案。输出格式见下文。
 
 ---
 
-### (C) CC 自動継承
+### (C) CC 自动继承
 
-**定義**: Claude Code 本体のパフォーマンス改善・バグ修正・内部最適化等で、Harness 側の変更が不要な項目。
+**定义**：属于 Claude Code 本体的性能改进、bug 修复或内部优化，不需要 Harness 侧额外修改。
 
-**判定条件**:
-- CC 本体の修正であり、Harness がラップ・拡張する余地がない
-- パフォーマンス改善、メモリリーク修正、UI 改善等
-- Harness のワークフローに影響を与えない内部変更
+**判定条件**：
+- 这是 CC 本体的修复，Harness 没有额外包装或扩展的空间
+- 属于性能改进、内存泄漏修复、UI 改善等类型
+- 不会影响 Harness 的工作流
 
 **例**:
 
-| Feature Table 追加 | 理由 | 判定 |
+| Feature Table 新增项 | 理由 | 判定 |
 |-------------------|------|------|
-| `Streaming API memory leak fix` | CC 内部のメモリリーク修正。Harness 側の対応不要 | C |
-| `Compaction image retention` | CC がコンパクション時に画像を保持。Harness の変更不要 | C |
-| `Parallel tool call fix` | CC 内部の並列実行修正。自動的に恩恵を受ける | C |
+| `Streaming API memory leak fix` | CC 内部的内存泄漏修复，Harness 无需改动 | C |
+| `Compaction image retention` | CC 在压缩上下文时保留图片，Harness 无需改动 | C |
+| `Parallel tool call fix` | CC 内部的并行执行修复，Harness 会自动受益 | C |
 
-**結果**: OK。ただし Feature Table のカラムに「CC 自動継承」と明記すること。
+**结果**：OK。但要在 Feature Table 的列里明确标注“CC 自动继承”。
 
-## CC アップデート PR チェックリスト
+## CC 更新 PR 检查清单
 
-PR レビュー時に以下を順番に確認する:
+在评审 PR 时，按顺序检查以下内容：
 
 ```
-## CC アップデート統合チェックリスト
+## CC 更新集成检查清单
 
-### 1. Feature Table 差分の抽出
-- [ ] `CLAUDE.md` または `docs/CLAUDE-feature-table.md` の diff から追加行を列挙
+### 1. 提取 Feature Table 差异
+- [ ] 从 `CLAUDE.md` 或 `docs/CLAUDE-feature-table.md` 的 diff 中列出新增条目
 
-### 2. 各項目の分類
-- [ ] 追加された各行について A / B / C を判定
-- [ ] カテゴリ B の項目が 0 件であることを確認
+### 2. 对各项做分类
+- [ ] 把每一条新增项判定为 A / B / C 之一
+- [ ] 确认类别 B 的条目数为 0
 
-### 3. カテゴリ別の確認
-- [ ] (A) 実装あり: 対応する実装ファイルが正しくリンクされているか
-- [ ] (B) 書いただけ: 実装案が提示されているか（0 件でなければ PR ブロック）
-- [ ] (C) CC 自動継承: Feature Table に「CC 自動継承」の明記があるか
+### 3. 按类别逐项确认
+- [ ] (A) 已有实现：对应实现文件是否已正确链接
+- [ ] (B) 只写了文档：是否已经给出实现方案（如果不是 0 件，就应阻止 PR）
+- [ ] (C) CC 自动继承：Feature Table 中是否明确标注了“CC 自动继承”
 
-### 4. CHANGELOG 確認
-- [ ] カテゴリ A の項目が CHANGELOG に「今まで / 今後」形式で記載されているか
-- [ ] カテゴリ C の項目が CHANGELOG で CC 自動継承として記載されているか
+### 4. 检查 CHANGELOG
+- [ ] 类别 A 的条目是否在 CHANGELOG 中按“之前 / 现在”格式记录
+- [ ] 类别 C 的条目是否在 CHANGELOG 中按“CC 自动继承”方式记录
 
-### 分類結果
+### 分类结果
 
-| # | Feature Table 項目 | カテゴリ | 対応ファイル / 備考 |
+| # | Feature Table 条目 | 类别 | 对应文件 / 备注 |
 |---|-------------------|---------|-------------------|
-| 1 | （項目名） | A / B / C | （ファイルパスまたは備考） |
-| 2 | （項目名） | A / B / C | （ファイルパスまたは備考） |
+| 1 | （条目名） | A / B / C | （文件路径或备注） |
+| 2 | （条目名） | A / B / C | （文件路径或备注） |
 ```
 
-## カテゴリ B 検出時の出力フォーマット
+## 检测到类别 B 时的输出格式
 
-カテゴリ B が 1 件以上検出された場合、以下のフォーマットで実装案を出力する。
-**このフォーマットの出力は必須であり、省略は許可されない。**
+如果检测到 1 件以上的类别 B 条目，就必须按以下格式输出实现方案。
+**这个输出格式是强制的，不允许省略。**
 
 ```
-## カテゴリ B 検出: 実装案
+## 检测到类别 B：实现方案
 
-### B-{番号}. {Feature Table の項目名}
+### B-{编号}. {Feature Table 条目名}
 
-**現状**: Feature Table に記載のみ。Harness 側の実装なし。
+**现状**：只写进了 Feature Table，Harness 侧没有实际实现。
 
-**Harness ならではの付加価値**:
-{この機能を Harness がどう活用すべきかの具体的な説明}
+**Harness 独有的附加价值**：
+{具体说明 Harness 应如何利用这个能力}
 
-**実装案**:
+**实现方案**：
 
-| 対象ファイル | 変更内容 |
+| 目标文件 | 变更内容 |
 |------------|---------|
-| `{ファイルパス}` | {具体的な変更内容} |
-| `{ファイルパス}` | {具体的な変更内容} |
+| `{文件路径}` | {具体变更内容} |
+| `{文件路径}` | {具体变更内容} |
 
-**ユーザー体験の改善**:
-- 今まで: {現在のユーザー体験}
-- 今後: {実装後のユーザー体験}
+**用户体验改善**：
+- 之前：{当前用户体验}
+- 现在：{实现后的用户体验}
 
-**実装の優先度**: {高 / 中 / 低}
-**推定工数**: {小 / 中 / 大}
+**实现优先级**：{高 / 中 / 低}
+**预估工作量**：{小 / 中 / 大}
 ```
 
 ### 出力例
 
 ```
-## カテゴリ B 検出: 実装案
+## 检测到类别 B：实现方案
 
 ### B-1. Desktop Scheduled Tasks
 
-**現状**: Feature Table に記載のみ。Harness 側の実装なし。
+**现状**：只写进了 Feature Table，Harness 侧没有实际实现。
 
-**Harness ならではの付加価値**:
-Scheduled Tasks を Harness のワークフローと統合し、定期的な品質チェック・
-ステータス同期・メモリ整理を自動化できる。
+**Harness 独有的附加价值**：
+把 Scheduled Tasks 与 Harness 工作流集成起来，用于自动化定期质量检查、
+状态同步与记忆整理。
 
-**実装案**:
+**实现方案**：
 
-| 対象ファイル | 変更内容 |
+| 目标文件 | 变更内容 |
 |------------|---------|
-| `skills/harness-work/references/scheduled-tasks.md` | スケジュールタスクのテンプレートとガイド |
-| `scripts/setup-scheduled-tasks.sh` | 初期セットアップスクリプト |
-| `hooks/hooks.json` | Cron トリガーの登録 |
+| `skills/harness-work/references/scheduled-tasks.md` | 定时任务模板与指南 |
+| `scripts/setup-scheduled-tasks.sh` | 初始 setup 脚本 |
+| `hooks/hooks.json` | 注册 Cron 触发器 |
 
-**ユーザー体験の改善**:
-- 今まで: ユーザーが手動で定期タスクを実行する必要があった
-- 今後: Harness が自動的に定期品質チェックを実行し、結果を通知する
+**用户体验改善**：
+- 之前：用户必须手动执行定期任务
+- 现在：Harness 会自动执行定期质量检查并通知结果
 
-**実装の優先度**: 中
-**推定工数**: 中
+**实现优先级**：中
+**预估工作量**：中
 ```
 
-## 「付加価値」列の推奨
+## 对“附加价值”列的建议
 
-Feature Table に以下のカラムを追加することを推奨する:
+建议在 Feature Table 中加入下面这列：
 
-| Feature | Skill | Purpose | 付加価値 |
+| Feature | Skill | Purpose | 附加价值 |
 |---------|-------|---------|---------|
-| PostCompact フック | hooks | コンテキスト再注入 | A: 実装あり |
-| Streaming leak fix | all | メモリリーク修正 | C: CC 自動継承 |
+| PostCompact hook | hooks | 上下文重新注入 | A: 已有实现 |
+| Streaming leak fix | all | 内存泄漏修复 | C: CC 自动继承 |
 
-この列により、各項目の分類が一目で確認でき、カテゴリ B の残存を防止できる。
+加上这列后，各条目的分类可以一眼看清，也能避免残留类别 B 项目。
 
-## 関連スキル
+## 相关技能
 
-- `harness-review` - コードレビュー（CC 統合 PR 判定時にこのスキルを内部呼び出し）
-- `harness-work` - 実装作業（カテゴリ B の実装案に基づく作業時）
-- `memory` - SSOT 管理（分類基準の決定記録）
+- `harness-review` - 代码评审（当判定为 CC 集成 PR 时，会内部调用这个技能）
+- `harness-work` - 实现工作（按照类别 B 的实现方案落地时使用）
+- `memory` - SSOT 管理（记录分类标准与决策）

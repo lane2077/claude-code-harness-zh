@@ -1,46 +1,46 @@
 # Video Generation JSON Schemas
 
-JSON Schema definitions for the video generation workflow. These schemas define the structure of scenarios, scenes, and complete video scripts.
+用于视频生成工作流的 JSON Schema 定义。这些 schema 用来约束 scenario、scene 和完整 video script 的结构。
 
-## Schema Files
+## Schema 文件
 
-| Schema | Purpose | Version |
+| Schema | 用途 | 版本 |
 |--------|---------|---------|
-| **scenario.schema.json** | High-level scenario structure with sections | 1.0.0 |
-| **scene.schema.json** | Individual scene definition with content and direction | 1.0.0 |
-| **video-script.schema.json** | Complete video script with metadata and settings | 1.0.0 |
+| **scenario.schema.json** | 带 section 的高层 scenario 结构 | 1.0.0 |
+| **scene.schema.json** | 单个 scene 的定义，包含内容与演出信息 | 1.0.0 |
+| **video-script.schema.json** | 完整视频脚本，包含 metadata 与设置 | 1.0.0 |
 
-## Schema Overview
+## Schema 总览
 
 ```
-Scenario (高レベル構造)
+Scenario（高层结构）
     │
-    ├── Section 1 (イントロ)
+    ├── Section 1（Intro）
     │   ├── Scene 1.1
     │   └── Scene 1.2
     │
-    ├── Section 2 (デモ)
+    ├── Section 2（Demo）
     │   ├── Scene 2.1
     │   ├── Scene 2.2
     │   └── Scene 2.3
     │
-    └── Section 3 (CTA)
+    └── Section 3（CTA）
         └── Scene 3.1
 
 Video Script = Metadata + Scenes + Output Settings
 ```
 
-## Usage
+## 用法
 
-### 1. Basic Validation (No Dependencies)
+### 1. 基础校验（无额外依赖）
 
 ```bash
 node validate-schemas-basic.js
 ```
 
-This performs basic JSON and structure validation without external dependencies.
+在不依赖外部包的情况下，完成基础 JSON 和结构校验。
 
-### 2. Full Validation with ajv
+### 2. 使用 ajv 的完整校验
 
 ```bash
 # Install dependencies first
@@ -50,7 +50,7 @@ npm install ajv ajv-formats
 node validate-schemas.js
 ```
 
-### 3. Programmatic Usage
+### 3. 代码中调用
 
 ```javascript
 const Ajv = require('ajv');
@@ -208,9 +208,9 @@ ffprobe -v error -show_entries format=duration \
   -of default=noprint_wrappers=1:nokey=1 audio.mp3
 ```
 
-## Validation
+## 校验
 
-### Required Fields by Schema
+### 各 schema 的必填字段
 
 **scenario.schema.json**:
 - ✅ title, description, sections, metadata
@@ -224,39 +224,39 @@ ffprobe -v error -show_entries format=duration \
 - ✅ output_settings: width, height, fps
 - ✅ metadata: title, version, created_at
 
-### Common Validation Errors
+### 常见校验错误
 
-| Error | Cause | Solution |
+| 错误 | 原因 | 解决方法 |
 |-------|-------|----------|
-| `Missing required property` | Required field not provided | Add the missing field |
-| `Invalid enum value` | Invalid type/format value | Use allowed enum values |
-| `Pattern mismatch` | ID format incorrect | Use lowercase-with-hyphens |
-| `Invalid date-time` | Timestamp format wrong | Use ISO 8601 format |
-| `Invalid $ref` | Schema reference broken | Ensure scene.schema.json is loaded |
+| `Missing required property` | 缺少必填字段 | 补上字段 |
+| `Invalid enum value` | type/format 值不合法 | 改用允许的 enum 值 |
+| `Pattern mismatch` | ID 格式错误 | 使用 lowercase-with-hyphens |
+| `Invalid date-time` | 时间戳格式错误 | 使用 ISO 8601 |
+| `Invalid $ref` | Schema 引用断裂 | 确保 scene.schema.json 已加载 |
 
-## Examples
+## 示例
 
-All example files are located in the `examples/` directory:
+所有示例文件都位于 `examples/` 目录：
 
 1. **scenario-example.json** - 90-second teaser scenario
 2. **scene-example.json** - Intro scene with effects
 3. **video-script-example.json** - Complete video script
 
-## Integration
+## 集成位置
 
-These schemas are used by:
+这些 schema 会被以下模块使用：
 
-1. **Planner** (planner.md) - Generates scenario and scene structures
-2. **Generator** (generator.md) - Reads video-script.json and renders video
-3. **Validation** - Ensures generated data conforms to expected structure
+1. **Planner** (`planner.md`) - 生成 scenario 与 scene 结构
+2. **Generator** (`generator.md`) - 读取 `video-script.json` 并渲染视频
+3. **Validation** - 确保生成数据符合预期结构
 
-## Version History
+## 版本历史
 
-| Version | Date | Changes |
+| 版本 | 日期 | 变更 |
 |---------|------|---------|
-| 1.0.0 | 2026-02-02 | Initial release with core schemas |
+| 1.0.0 | 2026-02-02 | 核心 schema 首次发布 |
 
-## References
+## 参考资料
 
 - [JSON Schema Draft-07](https://json-schema.org/draft-07/json-schema-release-notes.html)
 - [ajv Documentation](https://ajv.js.org/)

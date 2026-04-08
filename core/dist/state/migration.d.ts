@@ -1,14 +1,14 @@
 /**
  * core/src/state/migration.ts
- * Harness v2 JSON / JSONL → v3 SQLite 移行スクリプト
+ * Harness v2 JSON / JSONL → v3 SQLite 迁移脚本
  *
- * v2 の状態ファイルを v3 SQLite DB に取り込む。
- * 移行対象:
- *   .claude/state/session.json      → sessions テーブル
- *   .claude/state/session.events.jsonl → signals テーブル（task_completed 等）
- *   .claude/work-active.json         → work_states テーブル
+ * 将 v2 的状态文件导入到 v3 SQLite DB。
+ * 迁移对象:
+ *   .claude/state/session.json      → sessions 表
+ *   .claude/state/session.events.jsonl → signals 表（task_completed 等）
+ *   .claude/work-active.json         → work_states 表
  *
- * 冪等設計: 既に移行済みの場合は再実行しても安全。
+ * 幂等设计：如果已经迁移过，则重复执行也安全。
  */
 export interface MigrationResult {
     sessions: number;
@@ -18,11 +18,11 @@ export interface MigrationResult {
     errors: string[];
 }
 /**
- * v2 JSON/JSONL 状態ファイルを v3 SQLite DB に移行する。
+ * 将 v2 JSON/JSONL 状态文件迁移到 v3 SQLite DB。
  *
- * @param projectRoot - プロジェクトルートのパス（デフォルト: process.cwd()）
- * @param dbPath - SQLite DB のパス（デフォルト: <projectRoot>/.harness/state.db）
- * @returns 移行結果
+ * @param projectRoot - 项目根路径（默认: process.cwd()）
+ * @param dbPath - SQLite DB 路径（默认: <projectRoot>/.harness/state.db）
+ * @returns 迁移结果
  */
 export declare function migrate(projectRoot?: string, dbPath?: string): MigrationResult;
 //# sourceMappingURL=migration.d.ts.map

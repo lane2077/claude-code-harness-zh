@@ -55,8 +55,8 @@ resolve_plugin_dir() {
   local repo_root
   repo_root="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-  local marketplace_dir="$HOME/.claude/plugins/marketplaces/claude-code-harness-marketplace"
-  local cache_root="$HOME/.claude/plugins/cache/claude-code-harness-marketplace/claude-code-harness"
+  local marketplace_dir="$HOME/.claude/plugins/marketplaces/claude-code-harness-zh-marketplace"
+  local cache_root="$HOME/.claude/plugins/cache/claude-code-harness-zh-marketplace/claude-code-harness-zh"
   local cache_dir
   cache_dir="$(pick_latest_version_dir "$cache_root" || true)"
 

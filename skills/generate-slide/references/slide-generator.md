@@ -1,38 +1,38 @@
-# Slide Generator - Nano Banana Pro スライド画像生成
+# Slide Generator - Nano Banana Pro 幻灯片图片生成
 
-Nano Banana Pro（Google DeepMind）を使用して、プロジェクト紹介スライド画像を自動生成します。
-
----
-
-## 概要
-
-`/generate-slide` の Step 3 で実行される画像生成ロジックです。
-3つのデザインパターンそれぞれで2枚ずつ生成し、品質チェック後にベスト1枚を選出します。
-
-## 前提条件
-
-- `GOOGLE_AI_API_KEY` 環境変数が設定済み
-- Google AI Studio で Nano Banana Pro（Gemini 3 Pro Image Preview）が有効化済み
+使用 Nano Banana Pro（Google DeepMind）自动生成项目介绍用的幻灯片图片。
 
 ---
 
-## API 仕様
+## 概述
 
-> **共通仕様**: `generate-video/references/image-generator.md` と同一の Nano Banana Pro API を使用。
+这是 `/generate-slide` 在 Step 3 中执行的图片生成逻辑。
+系统会为 3 种设计模式各生成 2 张图片，经过质量检查后选出最佳 1 张。
 
-### エンドポイント
+## 前置条件
+
+- 已设置 `GOOGLE_AI_API_KEY` 环境变量
+- 已在 Google AI Studio 中启用 Nano Banana Pro（Gemini 3 Pro Image Preview）
+
+---
+
+## API 规范
+
+> **通用规范**: 使用与 `generate-video/references/image-generator.md` 相同的 Nano Banana Pro API。
+
+### Endpoint
 
 ```
 POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent
 ```
 
-### 認証
+### 认证
 
 ```bash
 x-goog-api-key: ${GOOGLE_AI_API_KEY}
 ```
 
-### リクエスト形式
+### 请求格式
 
 ```json
 {
@@ -51,7 +51,7 @@ x-goog-api-key: ${GOOGLE_AI_API_KEY}
 }
 ```
 
-### レスポンス形式
+### 响应格式
 
 ```json
 {
@@ -73,32 +73,32 @@ x-goog-api-key: ${GOOGLE_AI_API_KEY}
 
 ---
 
-## デフォルト設定
+## 默认设置
 
-| 設定 | 値 | 説明 |
+| 设置项 | 值 | 说明 |
 |------|-----|------|
-| モデル | `gemini-3-pro-image-preview` | プロ品質（推奨） |
-| アスペクト比 | `16:9` | プレゼンテーション標準 |
-| 解像度 | `2K` | 2048px、標準品質 |
-| responseModalities | `["TEXT", "IMAGE"]` | テキスト説明 + 画像 |
+| 模型 | `gemini-3-pro-image-preview` | 专业质量（推荐） |
+| 宽高比 | `16:9` | 演示文稿标准比例 |
+| 分辨率 | `2K` | 2048px，标准质量 |
+| responseModalities | `["TEXT", "IMAGE"]` | 返回文字说明 + 图片 |
 
-### アスペクト比オプション
+### 宽高比选项
 
-| 比率 | 用途 |
+| 比例 | 用途 |
 |------|------|
-| `16:9` | プレゼン・スクリーン（推奨） |
-| `4:3` | 従来型プレゼン |
-| `1:1` | SNS投稿、アイコン用 |
+| `16:9` | 演示 / 屏幕展示（推荐） |
+| `4:3` | 传统演示文稿 |
+| `1:1` | 社交媒体发布、图标用途 |
 
 ---
 
-## 3つのデザインパターン
+## 3 种设计模式
 
 ### Pattern A: Minimalist
 
-**コンセプト**: 余白とタイポグラフィ主体。洗練された印象。
+**概念**: 以留白和字体层级为主，整体更克制、更精致。
 
-**プロンプトテンプレート**:
+**提示词模板**:
 
 ```
 Create a minimalist project introduction slide for "{project_name}".
@@ -117,7 +117,7 @@ Design style:
 Important: This is a single slide image, not a deck. Focus on clear visual hierarchy with the project name prominent and key value proposition visible.
 ```
 
-**視覚イメージ**:
+**视觉示意**:
 ```
 +------------------------------------------+
 |                                          |
@@ -136,9 +136,9 @@ Important: This is a single slide image, not a deck. Focus on clear visual hiera
 
 ### Pattern B: Infographic
 
-**コンセプト**: データやフローの可視化。情報量が多いが整理されている。
+**概念**: 把数据与流程可视化，信息量较多，但结构必须清晰。
 
-**プロンプトテンプレート**:
+**提示词模板**:
 
 ```
 Create an infographic-style project introduction slide for "{project_name}".
@@ -158,7 +158,7 @@ Design style:
 Important: This is a single slide image. Organize information visually with icons, sections, and clear data hierarchy. Make the project's value immediately understandable through visual structure.
 ```
 
-**視覚イメージ**:
+**视觉示意**:
 ```
 +------------------------------------------+
 |  PROJECT NAME          [icon] [icon]     |
@@ -176,9 +176,9 @@ Important: This is a single slide image. Organize information visually with icon
 
 ### Pattern C: Hero Visual
 
-**コンセプト**: 大きなビジュアルとキャッチコピーでインパクト重視。
+**概念**: 用大视觉和标语拉高冲击力，优先抓住注意力。
 
-**プロンプトテンプレート**:
+**提示词模板**:
 
 ```
 Create a hero-style project introduction slide for "{project_name}".
@@ -197,7 +197,7 @@ Design style:
 Important: This is a single slide image. Prioritize visual impact and emotional resonance. The project name and core value should be immediately visible with a compelling visual backdrop.
 ```
 
-**視覚イメージ**:
+**视觉示意**:
 ```
 +------------------------------------------+
 |                                          |
@@ -215,59 +215,59 @@ Important: This is a single slide image. Prioritize visual impact and emotional 
 
 ---
 
-## プロンプト構成
+## 提示词结构
 
-### 基本構造
+### 基本结构
 
 ```
-[プロジェクト概要] + [デザインスタイル] + [品質指定] + [制約]
+[项目概要] + [设计风格] + [质量要求] + [约束条件]
 ```
 
-### トーン別の修飾語
+### 按语气选择修饰词
 
-| トーン | 修飾語 |
-|--------|--------|
-| テック | `dark theme, code-inspired, terminal aesthetic, neon accents` |
-| カジュアル | `bright colors, friendly, playful, approachable` |
-| コーポレート | `formal, trustworthy, blue tones, clean lines, business` |
-| クリエイティブ | `bold, artistic, gradient, unconventional layout` |
+| 语气 | 修饰词 |
+|------|--------|
+| 科技感 | `dark theme, code-inspired, terminal aesthetic, neon accents` |
+| 轻松感 | `bright colors, friendly, playful, approachable` |
+| 企业感 | `formal, trustworthy, blue tones, clean lines, business` |
+| 创意感 | `bold, artistic, gradient, unconventional layout` |
 
-### 品質向上キーワード
+### 提高质量的关键词
 
-| キーワード | 効果 |
+| 关键词 | 作用 |
+|--------|------|
+| `professional presentation quality` | 提升演示文稿质感 |
+| `clean design` | 减少多余元素 |
+| `2K resolution` | 提高分辨率 |
+| `clear visual hierarchy` | 强化视觉层级 |
+| `modern aesthetic` | 提升现代感 |
+
+### 应避免的提示词写法
+
+| 不推荐模式 | 原因 |
 |-----------|------|
-| `professional presentation quality` | プレゼン品質 |
-| `clean design` | 不要要素の削減 |
-| `2K resolution` | 高解像度 |
-| `clear visual hierarchy` | 視覚的階層 |
-| `modern aesthetic` | 現代的デザイン |
-
-### 避けるべきプロンプト
-
-| NG パターン | 理由 |
-|------------|------|
-| 曖昧な指示 | 「いい感じのスライド」→ 結果が不安定 |
-| 過度に複雑 | 要素が多すぎると品質低下 |
-| 長文テキスト指定 | AI 生成テキストは品質不安定。キーワード程度に留める |
-| 著作権物 | ブランドロゴ等は生成不可 |
+| 模糊指令 | 例如“来一张感觉不错的幻灯片”会导致结果不稳定 |
+| 过度复杂 | 元素太多会拉低质量 |
+| 指定大段长文本 | AI 生成长文本不稳定，尽量控制在关键词层级 |
+| 受版权保护的对象 | 品牌 Logo 等内容通常不适合直接生成 |
 
 ---
 
-## Bash 実行例
+## Bash 执行示例
 
-### 環境変数確認
+### 检查环境变量
 
 ```bash
 test -n "$GOOGLE_AI_API_KEY" && echo "GOOGLE_AI_API_KEY is set" || { echo "GOOGLE_AI_API_KEY is not set"; exit 1; }
 ```
 
-### 出力ディレクトリ作成
+### 创建输出目录
 
 ```bash
 mkdir -p out/slides/selected
 ```
 
-### curl での画像生成
+### 用 `curl` 生成图片
 
 ```bash
 PROMPT='Create a minimalist project introduction slide for "My Project". Clean whitespace-dominant layout, typography-driven, professional presentation quality, 2K resolution.'
@@ -292,13 +292,13 @@ curl -s -X POST \
   }" \
   -o /tmp/slide_response.json
 
-# Base64 デコードして PNG 保存
+# 解码 Base64 并保存为 PNG
 cat /tmp/slide_response.json | jq -r '.candidates[0].content.parts[] | select(.inline_data) | .inline_data.data' | head -1 | base64 -d > out/slides/minimalist_1.png
 ```
 
-> **注意**: 1回のリクエストで1枚の画像が生成されます。2枚必要な場合は2回リクエストを実行してください。
+> **注意**: 一次请求只会生成 1 张图片。如果需要 2 张，就要执行 2 次请求。
 
-### 並列生成（6枚一括）
+### 并行生成（一次生成 6 张）
 
 ```bash
 mkdir -p out/slides/selected
@@ -330,14 +330,14 @@ generate_slide() {
     }" \
     -o "/tmp/slide_${pattern}_${index}.json"
 
-  # Base64 デコード
+  # 解码 Base64
   cat "/tmp/slide_${pattern}_${index}.json" \
     | jq -r '.candidates[0].content.parts[] | select(.inline_data) | .inline_data.data' \
     | head -1 \
     | base64 -d > "out/slides/${pattern}_${index}.png"
 }
 
-# 並列実行（バックグラウンドジョブ）
+# 并行执行（后台任务）
 generate_slide "minimalist" "1" "$MINIMALIST_PROMPT" &
 generate_slide "minimalist" "2" "$MINIMALIST_PROMPT" &
 generate_slide "infographic" "1" "$INFOGRAPHIC_PROMPT" &
@@ -346,70 +346,70 @@ generate_slide "hero" "1" "$HERO_PROMPT" &
 generate_slide "hero" "2" "$HERO_PROMPT" &
 wait
 
-echo "6枚の生成が完了しました"
+echo "6 张图片已生成完成"
 ```
 
 ---
 
-## 再生成時のプロンプト改善戦略
+## 重生成时的提示词改进策略
 
-### 試行ごとの改善
+### 各轮尝试的改进方式
 
-| 試行 | 改善戦略 |
+| 尝试轮次 | 改进策略 |
 |------|---------|
-| 1回目 | 初期プロンプトで生成 |
-| 2回目 | 品質指摘を反映してプロンプト調整（具体的な修飾語を追加） |
-| 3回目 | スタイルを大幅変更、より具体的な構図指示を追加 |
+| 第 1 次 | 用初始提示词生成 |
+| 第 2 次 | 根据质量问题调整提示词，增加更具体的修饰语 |
+| 第 3 次 | 大幅调整风格，并给出更具体的构图指示 |
 
-### 問題カテゴリ別の改善
+### 按问题类型改进
 
-| 問題 | 改善プロンプト追加 |
+| 问题 | 应增加的提示词 |
 |------|-------------------|
-| テキストが読めない | `no text elements, text-free design` を追加 |
-| レイアウトが崩れている | `balanced composition, grid-based layout` を追加 |
-| 情報量が不足 | 具体的な機能名・数値をプロンプトに明記 |
-| プロフェッショナル感が低い | `corporate quality, polished, refined` を追加 |
-| 色が合わない | 具体的な HEX カラーコードを指定 |
+| 文本不可读 | 增加 `no text elements, text-free design` |
+| 布局崩坏 | 增加 `balanced composition, grid-based layout` |
+| 信息量不足 | 在提示词里明确写出功能名和关键数字 |
+| 专业感不足 | 增加 `corporate quality, polished, refined` |
+| 颜色不匹配 | 指定明确的 HEX 色值 |
 
 ---
 
-## エラーハンドリング
+## 错误处理
 
-### API エラー
+### API 错误
 
-| エラーコード | 原因 | 対処 |
+| 错误码 | 原因 | 对应处理 |
 |-------------|------|------|
-| `400` | 不正なプロンプト | プロンプト内容を確認・修正 |
-| `401` | 認証失敗 | API キーを確認 |
-| `429` | レート制限 | 60秒待機して再試行 |
-| `500` | サーバーエラー | 30秒待機して再試行 |
+| `400` | 提示词不合法 | 检查并修正提示词内容 |
+| `401` | 认证失败 | 检查 API Key |
+| `429` | 触发限流 | 等待 60 秒后重试 |
+| `500` | 服务器错误 | 等待 30 秒后重试 |
 
-### jq パースエラー
+### jq 解析错误
 
-レスポンスに画像データが含まれない場合:
+如果响应里没有图片数据：
 
 ```bash
-# レスポンス確認
+# 检查响应
 cat /tmp/slide_response.json | jq '.candidates[0].content.parts | length'
 
-# エラーメッセージ確認
+# 检查错误信息
 cat /tmp/slide_response.json | jq '.error'
 ```
 
 ---
 
-## コスト見積もり
+## 成本估算
 
-### 1回の実行あたり
+### 单次执行成本
 
 ```
-基本: 6枚 x ~$0.06 = ~$0.36（2K解像度）
-最大（全パターンリトライ3回）: 18枚 x ~$0.06 = ~$1.08
+基础：6 张 x ~$0.06 = ~$0.36（2K 分辨率）
+上限（所有模式都重试 3 次）：18 张 x ~$0.06 = ~$1.08
 ```
 
-### 解像度別コスト
+### 按分辨率区分的成本
 
-| 解像度 | 1枚あたり | 6枚（基本） | 18枚（最大） |
+| 分辨率 | 单张成本 | 6 张（基础） | 18 张（上限） |
 |--------|----------|-------------|-------------|
 | `1K` | ~$0.02 | ~$0.12 | ~$0.36 |
 | `2K` | ~$0.06 | ~$0.36 | ~$1.08 |
@@ -417,8 +417,8 @@ cat /tmp/slide_response.json | jq '.error'
 
 ---
 
-## 関連ドキュメント
+## 相关文档
 
-- [slide-quality-check.md](./slide-quality-check.md) — 品質判定ロジック
-- [generate-video/references/image-generator.md](../../generate-video/references/image-generator.md) — API 共通仕様（詳細）
-- [generate-video/references/image-quality-check.md](../../generate-video/references/image-quality-check.md) — 動画用品質判定（参考）
+- [slide-quality-check.md](./slide-quality-check.md) — 质量判定逻辑
+- [generate-video/references/image-generator.md](../../generate-video/references/image-generator.md) — 通用 API 规范（详细版）
+- [generate-video/references/image-quality-check.md](../../generate-video/references/image-quality-check.md) — 视频用质量判定（参考）

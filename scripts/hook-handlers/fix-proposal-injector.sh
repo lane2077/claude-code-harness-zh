@@ -1,7 +1,7 @@
 #!/bin/bash
 # fix-proposal-injector.sh
-# UserPromptSubmit フックで pending な fix proposal を通知し、
-# 承認/却下プロンプトを受けたら Plans.md へ反映する。
+# 在 UserPromptSubmit hook 中提示待处理的 fix proposal，
+# 当收到批准 / 拒绝指令后，把结果同步回 Plans.md。
 
 set +e
 
@@ -231,12 +231,12 @@ path_has_symlink_component_within_root() {
 }
 
 if path_has_symlink_component_within_root "${STATE_DIR}" "${PROJECT_ROOT}" || [ -L "${PENDING_FIX_PROPOSALS_FILE}" ]; then
-  emit_system_message "⚠️ fix proposal state path が symlink のため処理を中止しました。"
+  emit_system_message "⚠️ fix proposal 的 state 路径是 symlink，已中止处理。"
   exit 0
 fi
 
 if [ -e "${PLANS_PATH}" ] && path_has_symlink_component_within_root "${PLANS_PATH}" "${PROJECT_ROOT}"; then
-  emit_system_message "⚠️ Plans.md path が symlink のため fix proposal を反映できません。"
+  emit_system_message "⚠️ Plans.md 路径是 symlink，无法应用 fix proposal。"
   exit 0
 fi
 
@@ -260,16 +260,16 @@ case "${LOWER_LINE}" in
     TARGET_ID="${FIRST_LINE#reject fix }"
     [ "${TARGET_ID}" = "${FIRST_LINE}" ] && TARGET_ID=""
     ;;
-  "yes"|"はい"|"承認")
+  "yes"|"同意"|"批准")
     ACTION="approve"
     ;;
-  "no"|"いいえ"|"却下")
+  "no"|"拒绝"|"否决")
     ACTION="reject"
     ;;
 esac
 
 if [ -n "${ACTION}" ] && [ -z "${TARGET_ID}" ] && [ "${PENDING_COUNT}" != "1" ]; then
-  emit_system_message "⚠️ 未処理の fix proposal が ${PENDING_COUNT} 件あります。approve fix <task_id> または reject fix <task_id> を使って対象を明示してください。"
+  emit_system_message "⚠️ 当前有 ${PENDING_COUNT} 条未处理的 fix proposal。请使用 approve fix <task_id> 或 reject fix <task_id> 明确指定目标。"
   exit 0
 fi
 
@@ -277,7 +277,7 @@ SELECT_STATUS=0
 PROPOSAL_JSON="$(select_proposal_json "${TARGET_ID}")" || SELECT_STATUS=$?
 
 if [ "${SELECT_STATUS}" -eq 2 ] && [ -n "${TARGET_ID}" ]; then
-  emit_system_message "⚠️ 指定された fix proposal が見つかりません: ${TARGET_ID}"
+  emit_system_message "⚠️ 未找到指定的 fix proposal：${TARGET_ID}"
   exit 0
 fi
 
@@ -305,15 +305,15 @@ if [ "${ACTION}" = "approve" ]; then
   case "${APPLY_RESULT}" in
     applied|already_present)
       consume_proposal "${SOURCE_TASK_ID}" >/dev/null 2>&1 || true
-      emit_system_message "✅ fix proposal を反映しました: ${FIX_TASK_ID}\n内容: ${PROPOSAL_SUBJECT}"
+      emit_system_message "✅ 已应用 fix proposal：${FIX_TASK_ID}\n内容：${PROPOSAL_SUBJECT}"
       exit 0
       ;;
     plans_missing)
-      emit_system_message "⚠️ fix proposal を反映できませんでした。Plans.md が見つかりません。"
+      emit_system_message "⚠️ 无法应用 fix proposal，未找到 Plans.md。"
       exit 0
       ;;
     *)
-      emit_system_message "⚠️ fix proposal の反映に失敗しました。対象タスク ${SOURCE_TASK_ID} が Plans.md で見つかりません。"
+      emit_system_message "⚠️ 应用 fix proposal 失败。在 Plans.md 中未找到目标任务 ${SOURCE_TASK_ID}。"
       exit 0
       ;;
   esac
@@ -321,18 +321,18 @@ fi
 
 if [ "${ACTION}" = "reject" ]; then
   consume_proposal "${SOURCE_TASK_ID}" >/dev/null 2>&1 || true
-  emit_system_message "ℹ️ fix proposal を却下しました: ${FIX_TASK_ID}"
+  emit_system_message "ℹ️ 已拒绝 fix proposal：${FIX_TASK_ID}"
   exit 0
 fi
 
-REMINDER="[FIX PROPOSAL] 未処理の修正タスク案があります (${PENDING_COUNT}件)\n"
+REMINDER="[FIX PROPOSAL] 当前有未处理的修复任务提案（${PENDING_COUNT} 条）\n"
 REMINDER="${REMINDER}対象: ${FIX_TASK_ID} — ${PROPOSAL_SUBJECT}\n"
-REMINDER="${REMINDER}失敗カテゴリ: ${FAILURE_CATEGORY}\n"
+REMINDER="${REMINDER}失败类别：${FAILURE_CATEGORY}\n"
 REMINDER="${REMINDER}DoD: ${PROPOSAL_DOD}\n"
 if [ -n "${RECOMMENDED_ACTION}" ]; then
-  REMINDER="${REMINDER}推奨アクション: ${RECOMMENDED_ACTION}\n"
+  REMINDER="${REMINDER}建议动作：${RECOMMENDED_ACTION}\n"
 fi
-REMINDER="${REMINDER}承認: approve fix ${SOURCE_TASK_ID}\n"
-REMINDER="${REMINDER}却下: reject fix ${SOURCE_TASK_ID}"
+REMINDER="${REMINDER}批准：approve fix ${SOURCE_TASK_ID}\n"
+REMINDER="${REMINDER}拒绝：reject fix ${SOURCE_TASK_ID}"
 emit_system_message "${REMINDER}"
 exit 0

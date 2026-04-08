@@ -1,3 +1,3 @@
-ConfigMerger に `mergeWithStrategy(base, override, strategy)` メソッドを追加してください。
-`types.ts` にインターフェース定義があります。
-strategy は 'replace' | 'append' | 'prefer-base' を指定でき、ネストオブジェクトの配列マージ戦略を制御します。
+请为 ConfigMerger 添加 `mergeWithStrategy(base, override, strategy)` 方法。
+`types.ts` 中已有接口定义。
+strategy 允许取值 `'replace' | 'append' | 'prefer-base'`，用于控制嵌套对象中数组的合并策略。

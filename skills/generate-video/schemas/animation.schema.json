@@ -2,56 +2,56 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://claude-code-harness.com/schemas/animation.schema.json",
   "title": "Animation Schema",
-  "description": "アニメーション設定のスキーマ。トランジション、イージング、スプリング物理演算パラメータを定義します。",
+  "description": "动画设置的 schema。用于定义转场、easing 和 spring 物理参数。",
   "version": "1.0.0",
   "type": "object",
   "required": ["type", "duration_ms"],
   "properties": {
     "type": {
       "type": "string",
-      "description": "アニメーションの種類",
+      "description": "动画类型",
       "enum": ["fade", "slide_in", "zoom", "cut", "spring", "rotate", "scale"]
     },
     "duration_ms": {
       "type": "integer",
-      "description": "アニメーションの長さ（ミリ秒）",
+      "description": "动画时长（毫秒）",
       "minimum": 0,
       "maximum": 10000
     },
     "easing": {
       "type": "string",
-      "description": "イージング関数（springタイプの場合は無視される）",
+      "description": "Easing 函数（当类型为 spring 时会忽略）",
       "enum": ["linear", "easeIn", "easeOut", "easeInOut", "easeInQuad", "easeOutQuad", "easeInOutQuad", "easeInCubic", "easeOutCubic", "easeInOutCubic"],
       "default": "easeInOut"
     },
     "spring": {
       "type": "object",
-      "description": "スプリング物理演算パラメータ（typeがspringの場合のみ適用）",
+      "description": "Spring 物理参数（仅在 type=spring 时生效）",
       "properties": {
         "damping": {
           "type": "number",
-          "description": "ダンピング（減衰係数）。値が大きいほど早く止まる",
+          "description": "Damping（阻尼系数）。值越大，停止越快",
           "minimum": 1,
           "maximum": 500,
           "default": 200
         },
         "stiffness": {
           "type": "number",
-          "description": "スティフネス（バネの硬さ）。値が大きいほど反発が強い",
+          "description": "Stiffness（弹簧刚度）。值越大，回弹越强",
           "minimum": 1,
           "maximum": 500,
           "default": 100
         },
         "mass": {
           "type": "number",
-          "description": "質量。値が大きいほど動きが重くなる",
+          "description": "质量。值越大，运动越沉重",
           "minimum": 0.1,
           "maximum": 10,
           "default": 1
         },
         "overshoot_clamping": {
           "type": "boolean",
-          "description": "オーバーシュート（行き過ぎ）を抑制するか",
+          "description": "是否抑制 overshoot（超出目标）",
           "default": false
         }
       },
@@ -59,13 +59,13 @@
     },
     "delay_ms": {
       "type": "integer",
-      "description": "アニメーション開始前の遅延（ミリ秒）",
+      "description": "动画开始前的延迟（毫秒）",
       "minimum": 0,
       "default": 0
     },
     "from": {
       "type": "object",
-      "description": "アニメーション開始時の値",
+      "description": "动画起始值",
       "properties": {
         "opacity": {
           "type": "number",
@@ -74,27 +74,27 @@
         },
         "x": {
           "type": "number",
-          "description": "X座標オフセット（ピクセル）"
+          "description": "X 坐标偏移（像素）"
         },
         "y": {
           "type": "number",
-          "description": "Y座標オフセット（ピクセル）"
+          "description": "Y 坐标偏移（像素）"
         },
         "scale": {
           "type": "number",
-          "description": "スケール値",
+          "description": "缩放值",
           "minimum": 0
         },
         "rotate": {
           "type": "number",
-          "description": "回転角度（度数法）"
+          "description": "旋转角度（度）"
         }
       },
       "additionalProperties": false
     },
     "to": {
       "type": "object",
-      "description": "アニメーション終了時の値",
+      "description": "动画结束值",
       "properties": {
         "opacity": {
           "type": "number",
@@ -103,31 +103,31 @@
         },
         "x": {
           "type": "number",
-          "description": "X座標オフセット（ピクセル）"
+          "description": "X 坐标偏移（像素）"
         },
         "y": {
           "type": "number",
-          "description": "Y座標オフセット（ピクセル）"
+          "description": "Y 坐标偏移（像素）"
         },
         "scale": {
           "type": "number",
-          "description": "スケール値",
+          "description": "缩放值",
           "minimum": 0
         },
         "rotate": {
           "type": "number",
-          "description": "回転角度（度数法）"
+          "description": "旋转角度（度）"
         }
       },
       "additionalProperties": false
     },
     "interpolate": {
       "type": "object",
-      "description": "Remotion interpolate関数の詳細設定",
+      "description": "Remotion interpolate 函数的详细设置",
       "properties": {
         "input_range": {
           "type": "array",
-          "description": "入力範囲（フレーム数の配列）",
+          "description": "输入范围（帧数数组）",
           "items": {
             "type": "number"
           },
@@ -135,7 +135,7 @@
         },
         "output_range": {
           "type": "array",
-          "description": "出力範囲（値の配列）",
+          "description": "输出范围（值数组）",
           "items": {
             "type": "number"
           },
@@ -143,13 +143,13 @@
         },
         "extrapolate_left": {
           "type": "string",
-          "description": "範囲外（左）の補外方法",
+          "description": "范围外（左侧）的补外方式",
           "enum": ["clamp", "extend", "identity"],
           "default": "clamp"
         },
         "extrapolate_right": {
           "type": "string",
-          "description": "範囲外（右）の補外方法",
+          "description": "范围外（右侧）的补外方式",
           "enum": ["clamp", "extend", "identity"],
           "default": "clamp"
         }
@@ -158,22 +158,22 @@
     },
     "loop": {
       "type": "object",
-      "description": "ループ設定（オプション）",
+      "description": "循环设置（可选）",
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "ループを有効にするか",
+          "description": "是否启用循环",
           "default": false
         },
         "count": {
           "type": "integer",
-          "description": "ループ回数（0で無限ループ）",
+          "description": "循环次数（0 表示无限循环）",
           "minimum": 0,
           "default": 0
         },
         "reverse": {
           "type": "boolean",
-          "description": "往復ループ（前進→後退）にするか",
+          "description": "是否使用往返循环（前进→后退）",
           "default": false
         }
       },

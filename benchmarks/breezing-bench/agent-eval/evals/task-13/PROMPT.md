@@ -1,3 +1,3 @@
-HTTP ヘッダーパーサーに `parseSetCookie(header: string)` 関数を追加してください。
-`types.ts` に型定義があります。
-Set-Cookie ヘッダー文字列を解析し、name, value, 属性(expires, max-age, path, domain, secure, httponly, samesite)を返す機能です。
+请在 HTTP 头解析器中添加 `parseSetCookie(header: string)` 函数。
+`types.ts` 中已有类型定义。
+这个函数需要解析 Set-Cookie 头字符串，并返回 name、value 以及各项属性（expires、max-age、path、domain、secure、httponly、samesite）。

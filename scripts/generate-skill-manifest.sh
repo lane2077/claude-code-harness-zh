@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # generate-skill-manifest.sh
-# repo 内の skill frontmatter を machine-readable JSON にする。
+# 将仓库内 skill 的 frontmatter 转成 machine-readable JSON。
 
 set -euo pipefail
 
@@ -106,10 +106,10 @@ function parseDoNotUseFor(frontmatter) {
         .filter(Boolean);
     }
 
-    const japaneseMatch = String(candidate).match(/。([^。]+)には使わない。?$/);
+    const japaneseMatch = String(candidate).match(/。([^。]+)不要用于。?$/);
     if (japaneseMatch) {
       return japaneseMatch[1]
-        .split('・')
+        .split(/[,\u3001\u30FB]/)
         .map((item) => item.trim().replace(/[.。]+$/g, ''))
         .filter(Boolean);
     }

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Chachamaru127/claude-code-harness/releases/latest"><img src="https://img.shields.io/github/v/release/Chachamaru127/claude-code-harness?display_name=tag&sort=semver" alt="Latest Release"></a>
+  <a href="https://github.com/lane2077/claude-code-harness-zh/releases/latest"><img src="https://img.shields.io/github/v/release/lane2077/claude-code-harness-zh?display_name=tag&sort=semver" alt="Latest Release"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License"></a>
   <a href="docs/CLAUDE_CODE_COMPATIBILITY.md"><img src="https://img.shields.io/badge/Claude_Code-v2.1+-purple.svg" alt="Claude Code"></a>
   <img src="https://img.shields.io/badge/Skills-5_Verbs-orange.svg" alt="Skills">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 简体中文 | <a href="README_ja.md">日本語</a>
+  <a href="README.md">English</a> | 简体中文
 </p>
 
 ---
@@ -38,8 +38,8 @@ Claude Code 本身很强，但默认工作流不一定稳定。Harness 把它整
 claude
 
 # 添加 marketplace 并安装
-/plugin marketplace add Chachamaru127/claude-code-harness
-/plugin install claude-code-harness@claude-code-harness-marketplace
+/plugin marketplace add https://github.com/lane2077/claude-code-harness-zh
+/plugin install claude-code-harness-zh@claude-code-harness-zh-marketplace
 
 # 初始化项目
 /harness-setup
@@ -166,4 +166,4 @@ Harness v3 通过 `core/` 下的 **TypeScript guardrail engine** 为仓库提供
 
 **MIT License**，可自由使用、修改和商用。
 
-[English](LICENSE.md) | [简体中文](LICENSE.zh.md) | [日本語](LICENSE.ja.md)
+[English](LICENSE.md) | [简体中文](LICENSE.zh.md)

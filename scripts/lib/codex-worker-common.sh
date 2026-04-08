@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
 # codex-worker-common.sh
-# Codex Worker スクリプト共通ライブラリ
+# Codex Worker 脚本公共库
 #
 # Usage: source "$SCRIPT_DIR/lib/codex-worker-common.sh"
 #
 
-# 二重読み込み防止
+# 防止重复加载
 if [[ -n "${_CODEX_WORKER_COMMON_LOADED:-}" ]]; then
     return 0
 fi
@@ -22,7 +22,7 @@ readonly BLUE='\033[0;34m'
 readonly NC='\033[0m'
 
 # ============================================
-# ログ関数
+# 日志函数
 # ============================================
 log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
@@ -40,7 +40,7 @@ now_utc() {
     date -u +%Y-%m-%dT%H:%M:%SZ
 }
 
-# ISO8601 UTC をエポック秒に変換（macOS/Linux 互換）
+# 将 ISO8601 UTC 转为 Unix 时间戳秒（兼容 macOS/Linux）
 parse_utc_to_epoch() {
     local ts="$1"
     local ts_no_z="${ts%Z}"
@@ -55,21 +55,21 @@ parse_utc_to_epoch() {
         return 0
     fi
 
-    # フォールバック
+    # 回退
     echo 0
 }
 
 # ============================================
-# ハッシュ計算（クロスプラットフォーム）
+# 哈希计算（跨平台）
 # ============================================
 
-# SHA256 ハッシュ計算
+# 计算 SHA256 哈希
 # Usage:
-#   calculate_sha256 "input string" [chars]   # 引数から
-#   echo "input" | calculate_sha256 "" [chars] # stdin から
+#   calculate_sha256 "input string" [chars]    # 从参数
+#   echo "input" | calculate_sha256 "" [chars] # 从 stdin
 calculate_sha256() {
     local input="${1:-}"
-    local chars="${2:-64}"  # デフォルト: 全64文字
+    local chars="${2:-64}"  # 默认：完整 64 位
 
     # shasum (macOS / Linux with coreutils)
     if command -v shasum &>/dev/null; then
@@ -91,21 +91,21 @@ calculate_sha256() {
         return 0
     fi
 
-    log_error "SHA256 コマンドが見つかりません (shasum / sha256sum)"
+    log_error "未找到 SHA256 命令 (shasum / sha256sum)"
     return 1
 }
 
-# ファイルの SHA256 ハッシュ計算（BOM/CR 正規化付き）
+# 计算文件的 SHA256 哈希（附带 BOM/CR 规范化）
 calculate_file_hash() {
     local file="$1"
-    local chars="${2:-8}"  # デフォルト: 先頭8文字
+    local chars="${2:-8}"  # 默认：前 8 位
 
     if [[ ! -f "$file" ]]; then
-        log_error "ファイルが存在しません: $file"
+        log_error "文件不存在: $file"
         return 1
     fi
 
-    # BOM 除去 + CR 除去 + SHA256（クロスプラットフォーム）
+    # 去除 BOM + 去除 CR + 计算 SHA256（跨平台）
     local content
     content=$(sed '1s/^\xEF\xBB\xBF//' "$file" | tr -d '\r')
 
@@ -121,39 +121,39 @@ calculate_file_hash() {
         return 0
     fi
 
-    log_error "SHA256 コマンドが見つかりません"
+    log_error "未找到 SHA256 命令"
     return 1
 }
 
 # ============================================
-# パス検証（Security 強化）
+# 路径校验（加强安全性）
 # ============================================
 
-# リポジトリルート取得
+# 获取仓库根目录
 get_repo_root() {
     git rev-parse --show-toplevel 2>/dev/null || {
-        log_error "Git リポジトリ外です"
+        log_error "当前不在 Git 仓库内"
         return 1
     }
 }
 
-# パスがリポジトリ内かを検証
-# Security: symlink攻撃を防止
-# Note: ファイルが存在しなくても、親ディレクトリが存在すれば検証可能
-# Note: worktree など repo 外パスは validate_worktree_path() を使用
+# 校验路径是否位于仓库内
+# Security: 防止 symlink 攻击
+# Note: 即使文件不存在，只要父目录存在也可以校验
+# Note: 对 worktree 等仓库外路径，请使用 validate_worktree_path()
 validate_repo_path() {
     local path="$1"
     local repo_root
 
     repo_root=$(get_repo_root) || return 1
 
-    # 空パスチェック
+    # 检查空路径
     if [[ -z "$path" ]]; then
-        log_error "パスが空です"
+        log_error "路径为空"
         return 1
     fi
 
-    # パスを実パスに解決
+    # 将路径解析为真实路径
     local real_path
     local target_path
 
@@ -163,79 +163,79 @@ validate_repo_path() {
         target_path="$repo_root/$path"
     fi
 
-    # ファイル/ディレクトリが存在する場合は直接解決
+    # 如果文件/目录存在，则直接解析
     if [[ -e "$target_path" ]]; then
         real_path=$(realpath "$target_path" 2>/dev/null) || {
-            log_error "パスを解決できません: $path"
+            log_error "无法解析路径: $path"
             return 1
         }
     else
-        # 存在しない場合は親ディレクトリを解決して basename を追加
+        # 如果不存在，则解析父目录后再附加 basename
         local parent_dir
         local base_name
         parent_dir=$(dirname "$target_path")
         base_name=$(basename "$target_path")
 
-        # 親ディレクトリが存在するか確認
+        # 确认父目录是否存在
         if [[ -d "$parent_dir" ]]; then
             local real_parent
             real_parent=$(realpath "$parent_dir" 2>/dev/null) || {
-                log_error "親ディレクトリを解決できません: $parent_dir"
+                log_error "无法解析父目录: $parent_dir"
                 return 1
             }
             real_path="$real_parent/$base_name"
         else
-            # 親も存在しない場合、論理的なパス検証のみ
-            # 絶対パス変換して repo_root からの相対位置を確認
+            # 如果父目录也不存在，则仅做逻辑路径校验
+            # 转成绝对路径后检查其相对 repo_root 的位置
             real_path=$(cd "$repo_root" && realpath -m "$path" 2>/dev/null) || {
-                # realpath -m がない環境（一部 BSD）用フォールバック
+                # 没有 realpath -m 的环境（部分 BSD）下的回退
                 real_path="$repo_root/$path"
             }
         fi
     fi
 
-    # リポジトリルートも解決
+    # 同时解析仓库根目录
     local real_repo_root
     real_repo_root=$(realpath "$repo_root" 2>/dev/null) || real_repo_root="$repo_root"
 
-    # 実パスがリポジトリ内か確認（Security: /repo と /repo2 を区別するため / を含めて比較）
+    # 确认真实路径位于仓库内（比较时包含 /，避免混淆 /repo 与 /repo2）
     if [[ "$real_path" != "$real_repo_root" && "$real_path" != "$real_repo_root/"* ]]; then
-        log_error "リポジトリ外のパス: $path (resolved: $real_path)"
+        log_error "路径位于仓库外: $path (resolved: $real_path)"
         return 1
     fi
 
     return 0
 }
 
-# worktree パスの検証
-# Note: worktree は repo 外（../worktrees など）にあることが多いため、repo 内制限は行わない
-# 代わりに、git worktree list で同一リポジトリの worktree であることを検証
+# 校验 worktree 路径
+# Note: worktree 往往位于仓库外（如 ../worktrees），因此不做“仓库内路径”限制
+# 改为通过 git worktree list 验证它是否属于同一仓库
 validate_worktree_path() {
     local worktree="$1"
 
-    # 空パスチェック
+    # 检查空路径
     if [[ -z "$worktree" ]]; then
-        log_error "worktree パスが空です"
+        log_error "worktree 路径为空"
         return 1
     fi
 
-    # ディレクトリ存在確認
+    # 检查目录是否存在
     if [[ ! -d "$worktree" ]]; then
-        log_error "worktree ディレクトリが存在しません: $worktree"
+        log_error "worktree 目录不存在: $worktree"
         return 1
     fi
 
-    # Git リポジトリか確認
+    # 检查是否是 Git 仓库
     if ! (cd "$worktree" && git rev-parse --show-toplevel >/dev/null 2>&1); then
-        log_error "worktree が Git リポジトリではありません: $worktree"
+        log_error "worktree 不是 Git 仓库: $worktree"
         return 1
     fi
 
-    # 同一リポジトリの worktree か確認（厳密一致）
+    # 检查是否为同一仓库的 worktree（严格匹配）
     local worktree_abs
     worktree_abs=$(cd "$worktree" && pwd)
 
-    # git worktree list --porcelain を使用して厳密一致
+    # 使用 git worktree list --porcelain 进行严格匹配
     local found=false
     while IFS= read -r line; do
         if [[ "$line" == "worktree $worktree_abs" ]]; then
@@ -245,15 +245,15 @@ validate_worktree_path() {
     done < <(git worktree list --porcelain 2>/dev/null)
 
     if [[ "$found" != "true" ]]; then
-        log_error "指定されたパスはこのリポジトリの worktree ではありません: $worktree"
-        log_error "git worktree list で確認してください"
+        log_error "指定路径不是该仓库的 worktree: $worktree"
+        log_error "请用 git worktree list 进行确认"
         return 1
     fi
 
     return 0
 }
 
-# パス正規化（./ 除去、\ → / 変換）
+# 路径规范化（去掉 ./，并把 \ 转成 /）
 normalize_path() {
     local path="$1"
     path="${path#./}"
@@ -262,13 +262,13 @@ normalize_path() {
 }
 
 # ============================================
-# 設定ファイル管理
+# 配置文件管理
 # ============================================
 
-# 設定ファイルパス
+# 配置文件路径
 readonly CONFIG_FILE="${CONFIG_FILE:-.claude/state/codex-worker-config.json}"
 
-# デフォルト設定（Security: fail-closed defaults）
+# 默认配置（Security: fail-closed defaults）
 declare -A CONFIG_DEFAULTS=(
     [ttl_minutes]="30"
     [heartbeat_minutes]="10"
@@ -285,13 +285,13 @@ get_config() {
     local key="$1"
     local default="${CONFIG_DEFAULTS[$key]:-}"
 
-    # 設定ファイルが存在しない場合はデフォルト
+    # 如果配置文件不存在，则使用默认值
     if [[ ! -f "$CONFIG_FILE" ]]; then
         echo "$default"
         return 0
     fi
 
-    # jq で値を取得、なければデフォルト
+    # 用 jq 读取值；读取不到就回退到默认值
     local value
     value=$(jq -r --arg key "$key" '.[$key] // empty' "$CONFIG_FILE" 2>/dev/null)
 
@@ -302,7 +302,7 @@ get_config() {
     fi
 }
 
-# 設定ファイル全体を読み込み
+# 读取整个配置文件
 load_config() {
     if [[ -f "$CONFIG_FILE" ]]; then
         cat "$CONFIG_FILE"
@@ -311,23 +311,23 @@ load_config() {
     fi
 }
 
-# 設定ファイルの検証（スキーマベース）
+# 校验配置文件（基于 schema）
 # Returns: 0 if valid, 1 if invalid
 validate_config() {
     local config_file="${1:-$CONFIG_FILE}"
 
     if [[ ! -f "$config_file" ]]; then
-        # 設定ファイルがない場合はデフォルトを使用するため valid
+        # 如果配置文件不存在，则直接使用默认值，因此视为 valid
         return 0
     fi
 
-    # JSON 構文チェック
+    # 检查 JSON 语法
     if ! jq empty "$config_file" 2>/dev/null; then
-        log_error "設定ファイルが不正な JSON です: $config_file"
+        log_error "配置文件不是合法 JSON: $config_file"
         return 1
     fi
 
-    # 必須フィールドの型チェック（基本的な検証）
+    # 检查必需字段的类型（基础校验）
     local validation_errors=()
 
     # ttl_minutes: integer, 1-1440
@@ -366,7 +366,7 @@ validate_config() {
     fi
 
     if [[ ${#validation_errors[@]} -gt 0 ]]; then
-        log_error "設定ファイル検証エラー:"
+        log_error "配置文件校验错误:"
         for err in "${validation_errors[@]}"; do
             log_error "  - $err"
         done
@@ -377,19 +377,19 @@ validate_config() {
 }
 
 # ============================================
-# 依存コマンドチェック
+# 检查依赖命令
 # ============================================
 
-# 必須コマンドの存在確認
-# 引数なしの場合はデフォルトの依存コマンドをチェック
+# 检查必需命令是否存在
+# 若无参数，则检查默认依赖命令
 check_dependencies() {
     local commands=("$@")
     local missing=()
 
-    # 引数なしの場合はデフォルトの依存コマンドを設定
+    # 无参数时，使用默认依赖命令列表
     if [[ ${#commands[@]} -eq 0 ]]; then
         commands=("git" "jq")
-        # SHA256 コマンドは shasum か sha256sum のどちらかがあればOK
+        # SHA256 命令只要有 shasum 或 sha256sum 任意一个即可
         if ! command -v shasum &>/dev/null && ! command -v sha256sum &>/dev/null; then
             missing+=("shasum or sha256sum")
         fi
@@ -402,7 +402,7 @@ check_dependencies() {
     done
 
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "必須コマンドが見つかりません: ${missing[*]}"
+        log_error "未找到必需命令: ${missing[*]}"
         return 1
     fi
 
@@ -410,15 +410,15 @@ check_dependencies() {
 }
 
 # ============================================
-# パッケージマネージャ検出
+# 检测包管理器
 # ============================================
 
-# プロジェクトのパッケージマネージャを検出
+# 检测项目使用的包管理器
 detect_package_manager() {
     local project_dir="${1:-.}"
     local pkg_json="$project_dir/package.json"
 
-    # 1. package.json の packageManager フィールド
+    # 1. 检查 package.json 中的 packageManager 字段
     if [[ -f "$pkg_json" ]]; then
         local pm
         pm=$(jq -r '.packageManager // empty' "$pkg_json" 2>/dev/null | cut -d@ -f1)
@@ -428,7 +428,7 @@ detect_package_manager() {
         fi
     fi
 
-    # 2. ロックファイルで判定
+    # 2. 根据锁文件判断
     if [[ -f "$project_dir/pnpm-lock.yaml" ]]; then
         echo "pnpm"
     elif [[ -f "$project_dir/yarn.lock" ]]; then
@@ -438,12 +438,12 @@ detect_package_manager() {
     elif [[ -f "$project_dir/package-lock.json" ]]; then
         echo "npm"
     else
-        # デフォルト
+        # 默认值
         echo "npm"
     fi
 }
 
-# パッケージマネージャの run コマンド
+# 包管理器的 run 命令
 get_pm_run_command() {
     local pm="${1:-npm}"
 
@@ -457,21 +457,21 @@ get_pm_run_command() {
 }
 
 # ============================================
-# ベースブランチ取得
+# 获取基准分支
 # ============================================
 
-# デフォルトブランチ取得
+# 获取默认分支
 get_default_branch() {
     local config_branch
     config_branch=$(get_config "base_branch")
 
-    # 1. 設定ファイルで指定されている場合
+    # 1. 如果配置文件中已指定
     if [[ -n "$config_branch" ]]; then
         echo "$config_branch"
         return 0
     fi
 
-    # 2. Git の symbolic-ref から取得
+    # 2. 从 Git symbolic-ref 获取
     local remote_head
     remote_head=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')
 
@@ -480,17 +480,17 @@ get_default_branch() {
         return 0
     fi
 
-    # 3. フォールバック
+    # 3. 回退
     echo "main"
 }
 
 # ============================================
-# Worktree メタデータ管理
+# Worktree 元数据管理
 # ============================================
 
 readonly WORKTREE_META_FILE=".codex-worker-meta.json"
 
-# メタデータ保存
+# 保存元数据
 save_worktree_meta() {
     local worktree="$1"
     local task_id="$2"
@@ -517,7 +517,7 @@ save_worktree_meta() {
     chmod 600 "$meta_file"
 }
 
-# メタデータ読み込み
+# 读取元数据
 load_worktree_meta() {
     local worktree="$1"
     local meta_file="$worktree/$WORKTREE_META_FILE"
@@ -529,7 +529,7 @@ load_worktree_meta() {
     fi
 }
 
-# メタデータ更新
+# 更新元数据
 update_worktree_meta() {
     local worktree="$1"
     local key="$2"
@@ -538,7 +538,7 @@ update_worktree_meta() {
     local meta_file="$worktree/$WORKTREE_META_FILE"
 
     if [[ ! -f "$meta_file" ]]; then
-        log_error "メタデータが存在しません: $meta_file"
+        log_error "元数据不存在: $meta_file"
         return 1
     fi
 
@@ -551,39 +551,39 @@ update_worktree_meta() {
 }
 
 # ============================================
-# ゲート結果管理（Security: worktree 外で中央管理）
+# Gate 结果管理（Security: 在 worktree 外集中管理）
 # ============================================
 
 readonly GATE_RESULTS_DIR=".claude/state/gates"
 
-# ゲート結果保存（Worker 改ざん防止のため worktree 外に保存）
+# 保存 Gate 结果（为防止 Worker 篡改，保存到 worktree 之外）
 # Usage: save_gate_result "$worktree" "$status" "$details"
-# Note: CWD に依存せず、worktree から中央リポジトリを解決
+# Note: 不依赖 CWD，而是从 worktree 解析中央仓库路径
 save_gate_result() {
     local worktree="$1"
     local status="$2"
     local details="${3:-}"
 
-    # worktree から中央リポジトリのルートを解決（CWD 依存排除）
+    # 从 worktree 解析中央仓库根目录（排除对 CWD 的依赖）
     local repo_root
     repo_root=$(cd "$worktree" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's|/.git$||') || {
-        # フォールバック: 現在の repo root を使用
+        # 回退：使用当前 repo root
         repo_root=$(get_repo_root) || return 1
     }
 
-    # worktree の HEAD コミットハッシュを取得
+    # 获取 worktree 的 HEAD 提交哈希
     local head_commit
     head_commit=$(cd "$worktree" && git rev-parse HEAD 2>/dev/null) || {
-        log_error "worktree の HEAD を取得できません: $worktree"
+        log_error "无法获取 worktree 的 HEAD: $worktree"
         return 1
     }
 
-    # ゲート結果ディレクトリ作成
+    # 创建 Gate 结果目录
     local gate_dir="$repo_root/$GATE_RESULTS_DIR"
     mkdir -p "$gate_dir"
     chmod 700 "$gate_dir"
 
-    # 結果ファイル（コミットハッシュで識別）
+    # 结果文件（按提交哈希区分）
     local result_file="$gate_dir/${head_commit}.json"
 
     jq -n \
@@ -601,65 +601,65 @@ save_gate_result() {
         }' > "$result_file"
 
     chmod 600 "$result_file"
-    log_info "ゲート結果保存: $result_file (status=$status)"
+    log_info "已保存 Gate 结果: $result_file (status=$status)"
 }
 
-# ゲート結果検証（merge 時に使用）
+# 验证 Gate 结果（在 merge 时使用）
 # Usage: verify_gate_result "$worktree"
 # Returns: 0 if passed, 1 if not passed or not found
-# Note: CWD に依存せず、worktree から中央リポジトリを解決
+# Note: 不依赖 CWD，而是从 worktree 解析中央仓库路径
 verify_gate_result() {
     local worktree="$1"
 
-    # worktree から中央リポジトリのルートを解決（CWD 依存排除）
+    # 从 worktree 解析中央仓库根目录（排除对 CWD 的依赖）
     local repo_root
     repo_root=$(cd "$worktree" && git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's|/.git$||') || {
-        # フォールバック: 現在の repo root を使用
+        # 回退：使用当前 repo root
         repo_root=$(get_repo_root) || return 1
     }
 
-    # worktree の HEAD コミットハッシュを取得
+    # 获取 worktree 的 HEAD 提交哈希
     local head_commit
     head_commit=$(cd "$worktree" && git rev-parse HEAD 2>/dev/null) || {
-        log_error "worktree の HEAD を取得できません: $worktree"
+        log_error "无法获取 worktree 的 HEAD: $worktree"
         return 1
     }
 
-    # ゲート結果ファイル
+    # Gate 结果文件
     local result_file="$repo_root/$GATE_RESULTS_DIR/${head_commit}.json"
 
     if [[ ! -f "$result_file" ]]; then
-        log_error "ゲート結果が見つかりません: $result_file"
-        log_error "品質ゲートを実行してください: ./scripts/codex-worker-quality-gate.sh --worktree $worktree"
+        log_error "未找到 Gate 结果: $result_file"
+        log_error "请先执行质量门: ./scripts/codex-worker-quality-gate.sh --worktree $worktree"
         return 1
     fi
 
-    # ステータス確認
+    # 检查状态
     local status
     status=$(jq -r '.status' "$result_file" 2>/dev/null)
 
     if [[ "$status" == "passed" ]]; then
-        log_info "ゲート結果検証OK: commit=$head_commit, status=$status"
+        log_info "Gate 结果验证通过: commit=$head_commit, status=$status"
         return 0
     else
-        log_error "ゲート未通過: commit=$head_commit, status=$status"
+        log_error "Gate 未通过: commit=$head_commit, status=$status"
         return 1
     fi
 }
 
 # ============================================
-# ファイル権限管理（Security）
+# 文件权限管理（Security）
 # ============================================
 
-# セキュアなファイル作成
+# 创建安全文件
 create_secure_file() {
     local file="$1"
     local content="${2:-}"
 
-    # ディレクトリ作成
+    # 创建目录
     mkdir -p "$(dirname "$file")"
 
-    # umask 077 で作成（本人のみ読み書き可能）
+    # 通过 umask 077 创建（仅当前用户可读写）
     (
         umask 077
         if [[ -n "$content" ]]; then
@@ -670,18 +670,18 @@ create_secure_file() {
     )
 }
 
-# 一時ファイル作成（trap で自動削除、既存 trap を保持）
+# 创建临时文件（通过 trap 自动删除，并保留已有 trap）
 create_temp_file() {
     local prefix="${1:-codex-worker}"
     local tmp_file
 
     tmp_file=$(mktemp "/tmp/${prefix}.XXXXXX")
 
-    # 既存の EXIT trap を保持して追加
+    # 保留并追加现有的 EXIT trap
     local prev_trap
     prev_trap=$(trap -p EXIT 2>/dev/null | sed "s/trap -- '\\(.*\\)' EXIT/\\1/" || echo "")
 
-    # shellcheck disable=SC2064  # 意図的に現在の値でtrapを設定
+    # shellcheck disable=SC2064  # 有意按当前值设置 trap
     if [[ -n "$prev_trap" ]]; then
         trap "rm -f '$tmp_file'; $prev_trap" EXIT
     else
@@ -695,7 +695,7 @@ create_temp_file() {
 # 初期化
 # ============================================
 
-# スクリプトディレクトリ取得ヘルパー
+# 获取脚本目录的辅助函数
 get_script_dir() {
     local source="${BASH_SOURCE[1]:-$0}"
     local dir

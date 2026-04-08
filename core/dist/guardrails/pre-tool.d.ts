@@ -1,14 +1,14 @@
 /**
  * core/src/guardrails/pre-tool.ts
- * PreToolUse フック評価関数
+ * PreToolUse hook 评估函数
  *
- * HookInput を受け取り、rules.ts の宣言的ガードルールテーブルを評価して
- * approve / deny / ask の HookResult を返す。
+ * 接收 HookInput，评估 rules.ts 中的声明式 guard 规则表，
+ * 并返回 approve / deny / ask 形式的 HookResult。
  */
 import { type HookInput, type HookResult } from "../types.js";
 /**
- * PreToolUse フックのエントリポイント。
- * HookInput を受け取り、ガードルールを評価して HookResult を返す。
+ * PreToolUse hook 的入口。
+ * 接收 HookInput，评估 guard 规则并返回 HookResult。
  */
 export declare function evaluatePreTool(input: HookInput): HookResult;
 //# sourceMappingURL=pre-tool.d.ts.map

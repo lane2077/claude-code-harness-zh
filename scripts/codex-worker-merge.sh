@@ -159,44 +159,44 @@ main() {
     require_gate_pass=$(get_config "require_gate_pass_for_merge")
 
     if [[ "$require_gate_pass" == "true" ]]; then
-        # verify_gate_result は worktree の HEAD コミットに対応するゲート結果を検証
-        # Worker が改ざんできない中央管理の結果ファイルを参照
+        # verify_gate_result 会校验与 worktree HEAD 提交对应的 gate 结果
+        # 引用 Worker 无法篡改的中央结果文件
         if ! verify_gate_result "$worktree"; then
-            log_error "品質ゲートを通過してからマージしてください"
-            log_error "--force オプションでスキップ可能ですが推奨しません"
+            log_error "请先通过质量门，再执行合并"
+            log_error "可用 --force 跳过，但不推荐这样做"
 
             if [[ "$force" != "true" ]]; then
                 echo '{"status": "blocked", "reason": "gate_not_passed"}'
                 exit 1
             fi
-            log_warn "⚠️ 品質ゲート未通過でマージを強制実行"
+            log_warn "⚠️ 在未通过质量门的情况下强制执行合并"
         fi
     fi
 
-    # worktree の最新コミット取得
+    # 获取 worktree 的最新提交
     local commit_hash
     commit_hash=$(cd "$worktree" && git log -1 --format="%H")
 
     if [[ -z "$commit_hash" ]]; then
-        log_error "コミットが見つかりません"
+        log_error "未找到提交"
         echo '{"status": "failed", "commit_hash": null, "conflicts": [], "plans_updated": false}'
         exit 1
     fi
 
-    log_info "Worker コミット: $commit_hash"
+    log_info "Worker 提交: $commit_hash"
 
-    # 現在のブランチを確認
+    # 检查当前分支
     local current_branch
     current_branch=$(git branch --show-current)
 
-    # ターゲットブランチの検証
+    # 校验目标分支
     if ! git check-ref-format --branch "$target_branch" 2>/dev/null; then
-        log_error "無効なブランチ名: $target_branch"
+        log_error "无效的分支名: $target_branch"
         echo '{"status": "failed", "commit_hash": null, "conflicts": ["invalid branch name"], "plans_updated": false}'
         exit 1
     fi
 
-    # ターゲットブランチに切り替え
+    # 切换到目标分支
     if [[ "$current_branch" != "$target_branch" ]]; then
         if [[ "$dry_run" == "false" ]]; then
             git switch "$target_branch"
@@ -205,7 +205,7 @@ main() {
         fi
     fi
 
-    # マージ実行
+    # 执行合并
     local merge_status="merged"
     local conflicts=()
 
@@ -224,7 +224,7 @@ main() {
     # Plans.md 更新
     local plans_updated=false
     if [[ "$merge_status" == "merged" ]] && [[ "$dry_run" == "false" ]]; then
-        # worktree 名からタスク ID を推測（worker-1 → task-1 など）
+        # 从 worktree 名推测任务 ID（例如 worker-1 → task-1）
         local worker_id
         worker_id=$(basename "$worktree" | sed 's/worker-//')
 
@@ -252,12 +252,12 @@ main() {
 
     echo "$result"
 
-    # 元のブランチに戻る（マージ後）
+    # 合并后返回原分支
     if [[ "$dry_run" == "false" ]] && [[ -n "$current_branch" ]] && [[ "$current_branch" != "$target_branch" ]]; then
-        git switch "$current_branch" 2>/dev/null || log_warn "元のブランチに戻れませんでした: $current_branch"
+        git switch "$current_branch" 2>/dev/null || log_warn "无法切回原分支: $current_branch"
     fi
 
-    # 終了コード
+    # 退出码
     if [[ "$merge_status" == "merged" ]]; then
         exit 0
     else
@@ -271,19 +271,19 @@ usage() {
 Usage: $0 --worktree PATH [OPTIONS]
 
 Options:
-  --worktree PATH         Worker の worktree パス（必須）
-  --target-branch BRANCH  マージ先ブランチ（デフォルト: main）
-  --squash                squash merge を使用
-  --dry-run               実際にマージせず確認のみ
-  --force                 品質ゲート未通過でも強制マージ（非推奨）
-  -h, --help              ヘルプ表示
+  --worktree PATH         Worker 的 worktree 路径（必填）
+  --target-branch BRANCH  目标合并分支（默认: main）
+  --squash                使用 squash merge
+  --dry-run               仅检查，不实际合并
+  --force                 即使未通过质量门也强制合并（不推荐）
+  -h, --help              显示帮助
 
 Examples:
   $0 --worktree ../worktrees/worker-1
   $0 --worktree ../worktrees/worker-1 --target-branch develop
   $0 --worktree ../worktrees/worker-1 --squash
   $0 --worktree ../worktrees/worker-1 --dry-run
-  $0 --worktree ../worktrees/worker-1 --force  # 品質ゲートスキップ（注意）
+  $0 --worktree ../worktrees/worker-1 --force  # 跳过质量门（注意风险）
 EOF
 }
 

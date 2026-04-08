@@ -1,9 +1,9 @@
 /**
  * core/src/guardrails/permission.ts
- * PermissionRequest フック評価関数
+ * PermissionRequest hook 评估函数
  *
- * permission-request.sh の全ロジックを TypeScript に移植。
- * 安全なコマンド（read-only git、テストコマンド等）を自動承認する。
+ * 将 permission-request.sh 的全部逻辑迁移到 TypeScript。
+ * 自动批准安全命令（只读 git、测试命令等）。
  *
  * 参照元: scripts/permission-request.sh
  */
@@ -18,11 +18,11 @@ function makeAllow() {
     };
 }
 // ============================================================
-// パッケージマネージャー自動承認 許可リスト
+// 包管理器自动批准白名单
 // ============================================================
 /**
- * .claude/config/allowed-pkg-managers.json が存在し、allowed: true であれば
- * npm/pnpm/yarn の test/build/lint 等を自動承認する。
+ * 如果存在 .claude/config/allowed-pkg-managers.json 且 allowed: true，
+ * 就自动批准 npm/pnpm/yarn 的 test/build/lint 等命令。
  */
 function isPkgManagerAllowed(cwd) {
     const allowlistPath = join(cwd, ".claude", "config", "allowed-pkg-managers.json");
@@ -36,65 +36,65 @@ function isPkgManagerAllowed(cwd) {
         }
     }
     catch {
-        // JSON パースエラーは不許可として扱う
+        // JSON 解析失败时按“不允许”处理
     }
     return false;
 }
 // ============================================================
-// 安全なコマンド判定
+// 判定安全命令
 // ============================================================
 /**
- * コマンド文字列が自動承認可能かを判定する。
+ * 判定命令字符串是否可以自动批准。
  *
  * security hardening:
- * - パイプ、リダイレクト、変数展開、コマンド置換を含む場合は不承認（保守的）
- * - シンプルなコマンドのみ自動承認
+ * - 包含管道、重定向、变量展开、命令替换时一律不批准（保守策略）
+ * - 仅自动批准简单命令
  */
 function isSafeCommand(command, cwd) {
-    // 複数行コマンドは不承認
+    // 多行命令不批准
     if (command.includes("\n") || command.includes("\r"))
         return false;
-    // シェル特殊文字（パイプ、リダイレクト、変数展開、コマンド置換）を含む場合は不承認
+    // 包含 shell 特殊字符（管道、重定向、变量展开、命令替换）时不批准
     if (/[;&|<>`$]/.test(command))
         return false;
-    // read-only git コマンドは常に安全
+    // 只读 git 命令始终视为安全
     if (/^git\s+(status|diff|log|branch|rev-parse|show|ls-files)(\s|$)/i.test(command)) {
         return true;
     }
-    // JS/TS テスト・検証コマンドはパッケージマネージャー許可リストを確認
+    // JS/TS 测试与验证命令需要检查包管理器白名单
     if (/^(npm|pnpm|yarn)\s+(test|run\s+(test|lint|typecheck|build|validate)|lint|typecheck|build)(\s|$)/i.test(command)) {
         return isPkgManagerAllowed(cwd);
     }
-    // Python テスト（package.json リスクなし）
+    // Python 测试（不存在 package.json 风险）
     if (/^(pytest|python\s+-m\s+pytest)(\s|$)/i.test(command))
         return true;
-    // Go / Rust テスト
+    // Go / Rust 测试
     if (/^(go\s+test|cargo\s+test)(\s|$)/i.test(command))
         return true;
     return false;
 }
 // ============================================================
-// evaluatePermission: メインエクスポート
+// evaluatePermission: 主导出函数
 // ============================================================
 /**
- * PermissionRequest フックの評価関数。
+ * PermissionRequest hook 的评估函数。
  *
- * Edit/Write は bypassPermissions 相当で自動承認。
- * Bash は安全なコマンドパターンのみ自動承認。
- * その他は何も返さず（デフォルト動作 = ユーザーに確認）。
+ * Edit/Write 按 bypassPermissions 的等价行为自动批准。
+ * Bash 仅对安全命令模式自动批准。
+ * 其他情况不主动拦截（默认行为 = 交由用户确认）。
  */
 export function evaluatePermission(input) {
     const toolName = input.tool_name;
     const cwd = input.cwd ?? process.cwd();
-    // Edit / Write は自動承認（bypassPermissions モード補完）
+    // Edit / Write 自动批准（补足 bypassPermissions 模式）
     if (toolName === "Edit" || toolName === "Write" || toolName === "MultiEdit") {
         return _permissionResponseToHookResult(makeAllow());
     }
-    // Bash 以外はデフォルト動作（スルー）
+    // 非 Bash 走默认行为（直接放行到上层）
     if (toolName !== "Bash") {
         return { decision: "approve" };
     }
-    // Bash: コマンドを取得して安全性チェック
+    // Bash: 取出命令并做安全检查
     const command = input.tool_input["command"];
     if (typeof command !== "string" || command.trim() === "") {
         return { decision: "approve" };
@@ -102,16 +102,16 @@ export function evaluatePermission(input) {
     if (isSafeCommand(command, cwd)) {
         return _permissionResponseToHookResult(makeAllow());
     }
-    // 安全でないコマンドはデフォルト動作（ユーザーに確認を委ねる）
+    // 不安全的命令走默认行为（交给用户确认）
     return { decision: "approve" };
 }
 /**
- * PermissionResponse を HookResult に変換する。
+ * 将 PermissionResponse 转换为 HookResult。
  *
- * PermissionRequest フックは通常の HookResult とは異なる出力形式だが、
- * 内部の型システムでは HookResult として扱い、
- * index.ts の route() で stdout 出力時に formatPermissionOutput() を使って
- * 正しい形式に変換する（Phase 17.1.7 で hooks.json を差し替え後に対応予定）。
+ * PermissionRequest hook 的输出格式与普通 HookResult 不同，
+ * 但在内部类型系统中仍按 HookResult 处理，
+ * 并由 index.ts 的 route() 在输出 stdout 时调用 formatPermissionOutput()
+ * 转成正确格式（计划在 Phase 17.1.7 替换 hooks.json 后正式接通）。
  */
 function _permissionResponseToHookResult(response) {
     return {
@@ -120,11 +120,11 @@ function _permissionResponseToHookResult(response) {
     };
 }
 /**
- * PermissionRequest フック用の stdout 出力を生成する。
- * index.ts の route() から "permission" フックタイプ時に呼び出す。
+ * 为 PermissionRequest hook 生成 stdout 输出。
+ * 由 index.ts 的 route() 在 "permission" hook 类型下调用。
  */
 export function formatPermissionOutput(result) {
-    // systemMessage に PermissionResponse の JSON が入っている場合はそちらを優先
+    // 如果 systemMessage 中已经包含 PermissionResponse 的 JSON，就优先使用它
     if (result.systemMessage !== undefined) {
         try {
             const parsed = JSON.parse(result.systemMessage);
@@ -135,7 +135,7 @@ export function formatPermissionOutput(result) {
             }
         }
         catch {
-            // パース失敗時は通常の HookResult として出力
+            // 解析失败时按普通 HookResult 输出
         }
     }
     return JSON.stringify(result);

@@ -3,89 +3,89 @@ name: session-memory
 description: "管理跨会话学习和记忆持久化。用户询问之前的会话、历史记录，或希望从上次继续时使用。不要用于：实现工作、评审或临时信息查询。"
 description-en: "Manages cross-session learning and memory persistence. Use when user asks about previous sessions, history, or to continue from before. Do NOT load for: implementation work, reviews, or ad-hoc information."
 description-zh: "管理跨会话学习和记忆持久化。用户询问之前的会话、历史记录，或希望从上次继续时使用。不要用于：实现工作、评审或临时信息查询。"
-description-ja: "セッション間の学習と記憶の永続化を管理。Use when user asks about previous sessions, history, or to continue from before. Do NOT load for: implementation work, reviews, or ad-hoc information."
+description-ja: "管理跨会话学习与记忆持久化。用户询问之前的会话、历史记录，或希望从上次继续时使用。不要用于：实现工作、评审或临时信息查询。"
 allowed-tools: ["Read", "Write", "Edit"]
 user-invocable: false
 ---
 
 # Session Memory Skill
 
-セッション間の学習と記憶を管理するスキル。
-過去の作業内容、決定事項、学んだパターンを記録・参照します。
+这是一个管理跨会话学习与记忆的技能。
+它会记录并查阅过去的工作内容、决策事项和学到的模式。
 
 ---
 
-## トリガーフレーズ
+## 触发短语
 
-このスキルは以下のフレーズで自動起動します：
+这个技能会在以下短语出现时自动触发：
 
-- 「前回何をした？」「前回の続きから」
-- 「履歴を見せて」「過去の作業」
-- 「このプロジェクトについて教えて」
+- 「上次做了什么？」「从上次继续」
+- 「给我看看历史记录」「之前做过哪些工作」
+- 「介绍一下这个项目」
 - "what did we do last time?", "continue from before"
 
 ---
 
 ## 概要
 
-このスキルは `.claude/memory/` に作業履歴を保存し、
-セッション間での知識の継続を実現します。
+这个技能会把工作历史保存在 `.claude/memory/` 下，
+从而实现跨会话的知识延续。
 
-あわせて、重要な情報は「どこに残すべきか」を明確にします（詳細: `docs/MEMORY_POLICY.md`）。
+同时，它也会明确“重要信息应该保存到哪里”（详见 `docs/MEMORY_POLICY.md`）。
 
 ---
 
-## メモリ構造
+## 记忆结构
 
 ```
 .claude/
 ├── memory/
-│   ├── session-log.md      # セッションごとのログ
-│   ├── decisions.md        # 重要な決定事項
-│   ├── patterns.md         # 学んだパターン
-│   └── context.json        # プロジェクトコンテキスト
+│   ├── session-log.md      # 按会话记录的日志
+│   ├── decisions.md        # 重要决策
+│   ├── patterns.md         # 学到的模式
+│   └── context.json        # 项目上下文
 └── state/
-    └── agent-trace.jsonl   # Agent Trace（ツール実行履歴）
+    └── agent-trace.jsonl   # Agent Trace（工具执行历史）
 ```
 
-### 推奨運用（SSOT/ローカル分離）
+### 推荐做法（SSOT / 本地分离）
 
-- **SSOT（共有推奨）**: `decisions.md` / `patterns.md`  
-  - 「決定（Why）」と「再利用できる解法（How）」を集約する
-  - 各エントリは **タイトル + タグ**（例: `#decision #db`）を付け、先頭に **Index** を置く
-- **ローカル推奨**: `session-log.md` / `context.json` / `.claude/state/`  
-  - ノイズ/肥大化しやすいため、基本は Git 管理しない（必要なら個別に判断）
+- **SSOT（建议共享）**: `decisions.md` / `patterns.md`  
+  - 集中沉淀“决策（Why）”和“可复用方案（How）”
+  - 每条记录都建议带上 **标题 + 标签**（例如 `#decision #db`），并在开头维护 **Index**
+- **建议本地保留**: `session-log.md` / `context.json` / `.claude/state/`  
+  - 这些文件容易产生噪音并膨胀，通常不建议纳入 Git（必要时再单独判断）
 
 ---
 
-## 自動記録される情報
+## 会自动记录的信息
 
 ### session-log.md
 
-各セッション記録には `${CLAUDE_SESSION_ID}` 環境変数を活用してセッションIDを付与します。
-これにより、セッション間のトレーサビリティが向上します。
+每条会话记录都会使用 `${CLAUDE_SESSION_ID}` 环境变量附上 session ID。
+这样可以提升跨会话追踪能力。
 
 ```markdown
-## セッション: 2024-01-15 14:30 (session: abc123def)
+## 会话: 2024-01-15 14:30 (session: abc123def)
 
-### 実行したタスク
-- [x] ユーザー認証機能の実装
-- [x] ログインページの作成
+### 已执行任务
+- [x] 实现用户认证功能
+- [x] 创建登录页
 
-### 生成したファイル
+### 生成的文件
 - src/lib/auth.ts
 - src/app/login/page.tsx
 
-### 重要な決定
-- 認証方式: Supabase Auth を採用
+### 重要决策
+- 认证方案：采用 Supabase Auth
 
-### 次回への引き継ぎ
-- ログアウト機能が未実装
-- パスワードリセットも必要
+### 留给下次的交接
+- 登出功能尚未实现
+- 还需要补密码重置
 ```
 
-> **Note**: `${CLAUDE_SESSION_ID}` は Claude Code が自動設定する環境変数です。
-> セッションごとに一意のIDが割り当てられ、ログの追跡や問題調査に役立ちます。
+> **Note**: `${CLAUDE_SESSION_ID}` 是 Claude Code 自动设置的环境变量。
+> 每个会话都会分配唯一 ID，方便追踪日志和排查问题。
 
 ### decisions.md
 
@@ -94,31 +94,31 @@ user-invocable: false
 
 | 日付 | 決定事項 | 理由 |
 |------|---------|------|
-| 2024-01-15 | Supabase Auth | 無料枠あり、セットアップ簡単 |
-| 2024-01-14 | Next.js App Router | 最新のベストプラクティス |
+| 2024-01-15 | Supabase Auth | 有免费额度，接入简单 |
+| 2024-01-14 | Next.js App Router | 当前最佳实践 |
 
-## アーキテクチャ
+## 架构
 
-- コンポーネント: `src/components/`
-- ユーティリティ: `src/lib/`
+- 组件: `src/components/`
+- 工具函数: `src/lib/`
 - 型定義: `src/types/`
 ```
 
 ### patterns.md
 
 ```markdown
-## このプロジェクトのパターン
+## 这个项目里的模式
 
-### コンポーネント命名
+### 组件命名
 - PascalCase
 - 例: `UserProfile.tsx`, `LoginForm.tsx`
 
-### API エンドポイント
-- `/api/v1/` プレフィックス
+### API 端点
+- 使用 `/api/v1/` 前缀
 - RESTful 設計
 
-### エラーハンドリング
-- try-catch で囲む
+### 错误处理
+- 用 try-catch 包裹
 - 错误信息优先使用简体中文
 ```
 
@@ -134,136 +134,136 @@ user-invocable: false
     "database": "supabase",
     "styling": "tailwind"
   },
-  "current_phase": "フェーズ2: コア機能",
+  "current_phase": "阶段 2: 核心功能",
   "last_session": "2024-01-15T14:30:00Z"
 }
 ```
 
 ---
 
-## 処理フロー
+## 处理流程
 
-### セッション開始時
+### 会话开始时
 
-1. `.claude/memory/context.json` を読み込み
-2. 前回のセッションログを確認
-3. **Agent Trace から直近の編集履歴を取得**
-4. 未完了タスクを特定
-5. コンテキストサマリーを生成
+1. 读取 `.claude/memory/context.json`
+2. 查看上次会话日志
+3. **从 Agent Trace 获取最近的编辑记录**
+4. 找出未完成任务
+5. 生成上下文摘要
 
-**Agent Trace 活用**:
+**Agent Trace 用法**:
 ```bash
-# 前回の編集ファイル一覧を取得
+# 获取上次编辑过的文件列表
 tail -50 .claude/state/agent-trace.jsonl | jq -r '.files[].path' | sort -u
 
-# プロジェクト情報を取得
+# 获取项目信息
 tail -1 .claude/state/agent-trace.jsonl | jq '.metadata'
 ```
 
-### セッション中
+### 会话进行中
 
-1. 重要な決定を `decisions.md` に記録
-2. 新しいパターンを `patterns.md` に追加
-3. ファイル生成を `session-log.md` に記録
+1. 把重要决策记到 `decisions.md`
+2. 把新模式追加到 `patterns.md`
+3. 把文件生成情况记录到 `session-log.md`
 
-### セッション終了時
+### 会话结束时
 
-1. セッションサマリーを生成
-2. `context.json` を更新
-3. 次回への引き継ぎ事項を記録
+1. 生成会话摘要
+2. 更新 `context.json`
+3. 记录留给下次的交接事项
 
 ---
 
-## メモリ最適化（CC 2.1.49+）
+## 记忆优化（CC 2.1.49+）
 
-Claude Code 2.1.49 以降、セッション再開時のメモリ使用量が **68% 削減** されました。
+从 Claude Code 2.1.49 开始，会话恢复时的内存使用量已 **降低 68%**。
 
-### 推奨ワークフロー
+### 推荐工作流
 
 ```bash
-# 長時間作業は --resume を活用
+# 长时间工作建议使用 --resume
 claude --resume
 
-# 大規模タスクは分割してセッション再開
-claude --resume "続きから"
+# 大任务建议拆分，并通过恢复会话继续
+claude --resume "从上次继续"
 ```
 
-| シナリオ | 推奨 |
+| 场景 | 建议 |
 |---------|------|
-| 長時間実装 | 1-2時間ごとにセッション再開 |
-| 大規模リファクタ | 機能単位でセッション分割 |
-| メモリ不足警告 | 即座に `--resume` で再開 |
+| 长时间实现 | 每 1-2 小时恢复一次会话 |
+| 大规模重构 | 按功能拆分会话 |
+| 内存不足警告 | 立即通过 `--resume` 恢复 |
 
-> 💡 メモリ効率が大幅に改善されたため、セッション再開を積極的に活用してください。
+> 💡 由于内存效率已显著改善，建议积极使用会话恢复。
 
 ---
 
 ## 使用例
 
-### 前回の続きから開始
+### 从上次继续开始
 
 ```
-ユーザー: 「前回の続きから」
+用户: “从上次继续”
 
 Claude Code:
-📋 前回のセッション（2024-01-15）
+📋 上次会话（2024-01-15）
 
-完了したタスク:
-- ユーザー認証機能
-- ログインページ
+已完成任务:
+- 用户认证功能
+- 登录页面
 
-未完了:
-- ログアウト機能
-- パスワードリセット
+未完成:
+- 登出功能
+- 密码重置
 
-「ログアウト機能を作って」と言えば続きを実装します。
+如果你说“做一下登出功能”，我就会继续往下实现。
 ```
 
-### プロジェクトの状況確認
+### 查看项目当前情况
 
 ```
-ユーザー: 「このプロジェクトについて教えて」
+用户: “介绍一下这个项目”
 
 Claude Code:
-📁 プロジェクト: my-blog
+📁 项目: my-blog
 
-技術スタック:
+技术栈:
 - Next.js + Tailwind CSS + Supabase
 
-現在のフェーズ: コア機能開発
-進捗: 40% 完了
+当前阶段: 核心功能开发
+进度: 已完成 40%
 
-最近の決定:
-- Supabase Auth を採用
-- App Router を使用
+最近的决策:
+- 采用 Supabase Auth
+- 使用 App Router
 ```
 
 ---
 
-## Claude Code 自動メモリとの関係（D22）
+## 与 Claude Code 自动记忆的关系（D22）
 
-Claude Code 2.1.32+ には「自動メモリ」機能があり、`~/.claude/projects/<project>/memory/MEMORY.md` にセッション間の学習を自動保存します。
+Claude Code 2.1.32+ 提供“自动记忆”功能，会把跨会话学习自动保存到 `~/.claude/projects/<project>/memory/MEMORY.md`。
 
-Harness のメモリシステムとは**3層アーキテクチャ**として共存します:
+它与 Harness 的记忆系统以**三层架构**方式共存：
 
-| 層 | システム | 内容 | 管理 |
+| 层 | 系统 | 内容 | 管理方式 |
 |----|---------|------|------|
-| **Layer 1** | Claude Code 自動メモリ | 汎用的な学習（ミス回避、ツール使い方） | 暗黙的・自動 |
-| **Layer 2** | Harness SSOT | プロジェクト固有の決定事項・パターン | 明示的・手動 |
-| **Layer 3** | Agent Memory | エージェント別のタスク学習 | エージェント定義 |
+| **Layer 1** | Claude Code 自动记忆 | 通用经验（避免犯错、工具使用方式） | 隐式、自动 |
+| **Layer 2** | Harness SSOT | 项目特有的决策和模式 | 显式、手动 |
+| **Layer 3** | Agent Memory | 按代理维度保存的任务学习 | 代理定义 |
 
-**使い分け**:
-- Layer 1 の知見がプロジェクト全体に重要 → `/memory ssot` で Layer 2 に昇格
-- 日常的な学習は Layer 1 に任せる（無効化しない）
-- Agent Teams 使用時は並列書き込みに注意
+**使用方式**:
+- 如果 Layer 1 的经验对整个项目都重要，就通过 `/memory ssot` 升级到 Layer 2
+- 日常学习交给 Layer 1 即可（不要关闭）
+- 使用 Agent Teams 时要注意并行写入问题
 
-詳細: [D22: 3層メモリアーキテクチャ](../../.claude/memory/decisions.md#d22-3層メモリアーキテクチャ)
+详情见：[D22: 三层记忆架构](../../.claude/memory/decisions.md#d22-3-layer-memory-architecture)
 
 ---
 
 ## 注意事項
 
-- **自動保存**: `hooks/Stop` により、セッション終了時に `session-log.md` へ要約を自動追記する運用を推奨（未導入の場合は手動運用でOK）
-- **プライバシー**: 機密情報は記録しない
-- **Git方針**: `decisions.md`/`patterns.md`は共有推奨、`session-log.md`/`context.json`/`.claude/state/`はローカル推奨（詳細: `docs/MEMORY_POLICY.md`）
-- **容量管理**: ログが大きくなったら「セッションログを整理して」を推奨
+- **自动保存**: 建议通过 `hooks/Stop` 在会话结束时自动把摘要追加到 `session-log.md`（未接入时也可以手动维护）
+- **隐私**: 不要记录敏感信息
+- **Git 策略**: `decisions.md` / `patterns.md` 建议共享，`session-log.md` / `context.json` / `.claude/state/` 建议本地保存（详见 `docs/MEMORY_POLICY.md`）
+- **容量管理**: 如果日志变大，建议执行“整理一下会话日志”

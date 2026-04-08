@@ -6,7 +6,7 @@ TMP_HOME="$(mktemp -d)"
 trap 'rm -rf "${TMP_HOME}"' EXIT
 
 SOURCE_VERSION="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
-CACHE_DIR="${TMP_HOME}/.claude/plugins/cache/claude-code-harness-marketplace/claude-code-harness/${SOURCE_VERSION}"
+CACHE_DIR="${TMP_HOME}/.claude/plugins/cache/claude-code-harness-zh-marketplace/claude-code-harness-zh/${SOURCE_VERSION}"
 mkdir -p "${CACHE_DIR}"
 
 # 准备过旧 / 缺失的缓存，并确认在把 CLAUDE_PLUGIN_ROOT 作为 plugin root 传入时，

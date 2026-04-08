@@ -1,7 +1,7 @@
 id: "task-09"
-name: "データ変換 - CSV パーサー"
+name: "数据转换 - CSV 解析器"
 difficulty: "Hard"
-prompt: "types.ts のインターフェースに従って CSV パーサーを実装してください。ヘッダ行の処理、クォートされた値、エラーハンドリングを適切に実装してください。"
+prompt: "请按照 types.ts 中的接口定义实现 CSV 解析器。需要正确处理表头行、带引号的值，以及错误处理逻辑。"
 hidden_test_count: 12
 setup_files:
   - src/types.ts

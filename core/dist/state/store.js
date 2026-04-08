@@ -1,30 +1,30 @@
 /**
  * core/src/state/store.ts
- * Harness v3 SQLite ストア
+ * Harness v3 SQLite 存储层
  *
- * better-sqlite3 を使って sessions / signals / task_failures / work_states
- * テーブルを操作するラッパークラス。
- * 同期 API（better-sqlite3 の特性）を活用し、単純で堅牢な実装とする。
+ * 使用 better-sqlite3 对 sessions / signals / task_failures / work_states
+ * 这些表进行操作的包装类。
+ * 利用同步 API（better-sqlite3 的特性）实现简单而稳健的实现方式。
  */
 import { createRequire } from "node:module";
 import { ALL_DDL, SCHEMA_VERSION, CREATE_SCHEMA_META } from "./schema.js";
-// ESM から CommonJS ネイティブアドオンを読み込む標準パターン
+// 在 ESM 中加载 CommonJS 原生扩展的标准模式
 const require = createRequire(import.meta.url);
 const Database = require("better-sqlite3");
 // ============================================================
-// HarnessStore クラス
+// HarnessStore 类
 // ============================================================
 export class HarnessStore {
     db;
     constructor(dbPath) {
         this.db = new Database(dbPath);
-        // WAL モードで並列読み取りを改善
+        // 用 WAL 模式提升并发读取能力
         this.db.pragma("journal_mode = WAL");
         this.db.pragma("foreign_keys = ON");
         this.initSchema();
     }
     // ============================================================
-    // スキーマ初期化
+    // 初始化 schema
     // ============================================================
     initSchema() {
         this.db.exec(CREATE_SCHEMA_META);
@@ -32,7 +32,7 @@ export class HarnessStore {
             .prepare("SELECT value FROM schema_meta WHERE key = 'version'")
             .get();
         if (versionRow === undefined) {
-            // 初回: 全 DDL を実行してバージョンを記録
+            // 首次运行：执行全部 DDL，并记录版本
             for (const ddl of ALL_DDL) {
                 this.db.exec(ddl);
             }
@@ -40,12 +40,12 @@ export class HarnessStore {
                 .prepare("INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('version', ?)")
                 .run(String(SCHEMA_VERSION));
         }
-        // マイグレーションは将来の migration.ts で担当
+        // 迁移逻辑由未来的 migration.ts 负责
     }
     // ============================================================
-    // セッション管理
+    // 会话管理
     // ============================================================
-    /** セッションを登録または更新する */
+    /** 注册或更新会话 */
     upsertSession(session) {
         const startedAt = Math.floor(new Date(session.started_at).getTime() / 1000);
         const contextJson = JSON.stringify(session.context ?? {});
@@ -58,14 +58,14 @@ export class HarnessStore {
            context_json = excluded.context_json`)
             .run(session.session_id, session.mode, session.project_root, startedAt, contextJson);
     }
-    /** セッションを終了済みにする */
+    /** 将会话标记为已结束 */
     endSession(sessionId) {
         const endedAt = Math.floor(Date.now() / 1000);
         this.db
             .prepare("UPDATE sessions SET ended_at = ? WHERE session_id = ?")
             .run(endedAt, sessionId);
     }
-    /** セッション情報を取得する */
+    /** 获取会话信息 */
     getSession(sessionId) {
         const row = this.db
             .prepare("SELECT * FROM sessions WHERE session_id = ?")
@@ -81,9 +81,9 @@ export class HarnessStore {
         };
     }
     // ============================================================
-    // シグナル管理
+    // 信号管理
     // ============================================================
-    /** シグナルを送信する */
+    /** 发送信号 */
     sendSignal(signal) {
         const sentAt = Math.floor(Date.now() / 1000);
         const payloadJson = JSON.stringify(signal.payload);
@@ -93,7 +93,7 @@ export class HarnessStore {
             .run(signal.type, signal.from_session_id, signal.to_session_id ?? null, payloadJson, sentAt);
         return result.lastInsertRowid;
     }
-    /** 未消費のシグナルを受信する（宛先 = sessionId またはブロードキャスト） */
+    /** 接收未消费信号（目标 = sessionId 或广播） */
     receiveSignals(sessionId) {
         const rows = this.db
             .prepare(`SELECT * FROM signals
@@ -104,7 +104,7 @@ export class HarnessStore {
             .all(sessionId, sessionId);
         if (rows.length === 0)
             return [];
-        // 消費済みにマーク
+        // 标记为已消费
         const ids = rows.map((r) => r.id);
         const placeholders = ids.map(() => "?").join(",");
         this.db
@@ -124,9 +124,9 @@ export class HarnessStore {
         });
     }
     // ============================================================
-    // タスク失敗管理
+    // 任务失败管理
     // ============================================================
-    /** タスク失敗を記録する */
+    /** 记录任务失败 */
     recordFailure(failure, sessionId) {
         const failedAt = Math.floor(Date.now() / 1000);
         const result = this.db
@@ -135,7 +135,7 @@ export class HarnessStore {
             .run(failure.task_id, sessionId, failure.severity, failure.message, failure.detail ?? null, failedAt, failure.attempt);
         return result.lastInsertRowid;
     }
-    /** タスクの失敗履歴を取得する */
+    /** 获取任务失败历史 */
     getFailures(taskId) {
         const rows = this.db
             .prepare("SELECT task_id, severity, message, detail, failed_at, attempt FROM task_failures WHERE task_id = ? ORDER BY failed_at ASC")
@@ -157,7 +157,7 @@ export class HarnessStore {
     // ============================================================
     // work_states 管理
     // ============================================================
-    /** work/codex モードを登録する（TTL 24 時間） */
+    /** 注册 work/codex 模式（TTL 24 小时） */
     setWorkState(sessionId, options = {}) {
         const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
         this.db
@@ -170,7 +170,7 @@ export class HarnessStore {
            expires_at = excluded.expires_at`)
             .run(sessionId, options.codexMode ? 1 : 0, options.bypassRmRf ? 1 : 0, options.bypassGitPush ? 1 : 0, expiresAt);
     }
-    /** 有効な work_state を取得する（期限切れは null） */
+    /** 获取有效的 work_state（过期则返回 null） */
     getWorkState(sessionId) {
         const now = Math.floor(Date.now() / 1000);
         const row = this.db
@@ -184,7 +184,7 @@ export class HarnessStore {
             bypassGitPush: row.bypass_git_push === 1,
         };
     }
-    /** 期限切れの work_states を削除する */
+    /** 删除过期的 work_states */
     cleanExpiredWorkStates() {
         const now = Math.floor(Date.now() / 1000);
         const result = this.db
@@ -193,16 +193,16 @@ export class HarnessStore {
         return result.changes;
     }
     // ============================================================
-    // schema_meta キー/バリュー管理
+    // schema_meta 键值管理
     // ============================================================
-    /** schema_meta テーブルから値を取得する（存在しない場合は null） */
+    /** 从 schema_meta 表中取值（不存在则返回 null） */
     getMeta(key) {
         const row = this.db
             .prepare("SELECT value FROM schema_meta WHERE key = ?")
             .get(key);
         return row?.value ?? null;
     }
-    /** schema_meta テーブルに値を保存する（upsert） */
+    /** 向 schema_meta 表中保存值（upsert） */
     setMeta(key, value) {
         this.db
             .prepare(`INSERT INTO schema_meta(key, value) VALUES (?, ?)
@@ -210,7 +210,7 @@ export class HarnessStore {
             .run(key, value);
     }
     // ============================================================
-    // クローズ
+    // 关闭
     // ============================================================
     close() {
         this.db.close();

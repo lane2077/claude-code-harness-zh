@@ -1,26 +1,26 @@
 #!/bin/bash
 # ci-status-checker.sh
-# PostToolUse (Bash matcher) で git push / gh pr 後の CI ステータスを非同期チェック
-# CI 失敗検知時に additionalContext で ci-cd-fixer の spawn を推奨するメッセージを注入
+# 在 PostToolUse（Bash matcher）里异步检查 git push / gh pr 之后的 CI 状态
+# 如果检测到 CI 失败，就通过 additionalContext 注入建议，提示启动 ci-cd-fixer
 #
 # Input: stdin JSON from Claude Code hooks (PostToolUse/Bash)
 # Output: JSON to approve the event (with optional additionalContext)
 
-set +e  # エラーで停止しない
+set +e  # 遇错也不要中止
 
-# === stdin から JSON ペイロードを読み取り ===
+# === 从 stdin 读取 JSON payload ===
 INPUT=""
 if [ ! -t 0 ]; then
   INPUT="$(cat 2>/dev/null)"
 fi
 
-# ペイロードが空の場合はスキップ
+# 如果 payload 为空则跳过
 if [ -z "${INPUT}" ]; then
   echo '{"decision":"approve","reason":"ci-status-checker: no payload"}'
   exit 0
 fi
 
-# === Bash ツールの出力からコマンドと終了コードを取得 ===
+# === 从 Bash 工具输出中提取命令和退出码 ===
 TOOL_NAME=""
 BASH_CMD=""
 BASH_EXIT_CODE=""
@@ -60,10 +60,10 @@ except:
   BASH_OUTPUT="$(echo "${_parsed}" | sed -n '4p')"
 fi
 
-# === git push / gh pr コマンドかどうか判定 ===
+# === 判断是否为 git push / gh pr 命令 ===
 is_push_or_pr_command() {
   local cmd="$1"
-  # git push / gh pr create / gh pr merge / gh workflow run などを検知
+  # 检测 git push / gh pr create / gh pr merge / gh workflow run 等命令
   if echo "${cmd}" | grep -Eq '(^|[[:space:]])(git\s+push|gh\s+pr\s+(create|merge|edit)|gh\s+workflow\s+run)'; then
     return 0
   fi
@@ -75,7 +75,7 @@ if ! is_push_or_pr_command "${BASH_CMD}"; then
   exit 0
 fi
 
-# === プロジェクトルートを検出 ===
+# === 检测项目根目录 ===
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 if [ -f "${PARENT_DIR}/path-utils.sh" ]; then
@@ -85,8 +85,8 @@ PROJECT_ROOT="${PROJECT_ROOT:-$(detect_project_root 2>/dev/null || pwd)}"
 STATE_DIR="${PROJECT_ROOT}/.claude/state"
 mkdir -p "${STATE_DIR}" 2>/dev/null || true
 
-# === 非同期で CI ステータスを確認（バックグラウンドジョブ）===
-# CI チェックは最大 60 秒間ポーリング（gh コマンドが存在する場合のみ）
+# === 异步检查 CI 状态（后台任务）===
+# 最多轮询 60 秒（仅在存在 gh 命令时）
 CI_STATUS_FILE="${STATE_DIR}/ci-status.json"
 TS="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
@@ -105,7 +105,7 @@ check_ci_status_async() {
     sleep "${poll_interval}"
     elapsed=$(( elapsed + poll_interval ))
 
-    # 最新の PR チェックを取得
+    # 获取最新 PR 检查结果
     local runs_json
     runs_json="$(gh run list --limit 1 --json status,conclusion,name,url 2>/dev/null)" || runs_json=""
     if [ -z "${runs_json}" ]; then
@@ -117,12 +117,12 @@ check_ci_status_async() {
       conclusion="$(printf '%s' "${runs_json}" | jq -r '.[0].conclusion // "unknown"' 2>/dev/null)" || conclusion="unknown"
     fi
 
-    # completed 以外はまだ実行中
+    # 非 completed 状态说明仍在运行中
     if [ "${status}" != "completed" ]; then
       continue
     fi
 
-    # 結果を記録
+    # 记录结果
     if command -v jq >/dev/null 2>&1; then
       jq -n \
         --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
@@ -133,7 +133,7 @@ check_ci_status_async() {
         > "${CI_STATUS_FILE}" 2>/dev/null || true
     fi
 
-    # CI 失敗の場合はシグナルファイルを書き出す
+    # 若 CI 失败，则写出信号文件
     if [ "${conclusion}" = "failure" ] || [ "${conclusion}" = "timed_out" ] || [ "${conclusion}" = "cancelled" ]; then
       SIGNALS_FILE="${STATE_DIR}/breezing-signals.jsonl"
       if command -v jq >/dev/null 2>&1; then
@@ -151,16 +151,16 @@ check_ci_status_async() {
   done
 }
 
-# バックグラウンドで CI チェックを実行（フックをブロックしない）
+# 在后台执行 CI 检查（不阻塞 hook）
 check_ci_status_async &
 disown 2>/dev/null || true
 
-# === 直近の CI 失敗シグナルをチェックして additionalContext を注入 ===
+# === 检查最近的 CI 失败信号，并注入 additionalContext ===
 ADDITIONAL_CONTEXT=""
 SIGNALS_FILE="${STATE_DIR}/breezing-signals.jsonl"
 
 if [ -f "${SIGNALS_FILE}" ]; then
-  # 直近1件の ci_failure_detected シグナルを取得（10分以内のもの）
+  # 读取最近 1 条 ci_failure_detected 信号（10 分钟内）
   _recent_failure=""
   if command -v jq >/dev/null 2>&1; then
     _recent_failure="$(grep '"ci_failure_detected"' "${SIGNALS_FILE}" 2>/dev/null | tail -1)" || _recent_failure=""
@@ -172,11 +172,11 @@ if [ -f "${SIGNALS_FILE}" ]; then
       _failure_conclusion="$(printf '%s' "${_recent_failure}" | jq -r '.conclusion // ""' 2>/dev/null)" || _failure_conclusion=""
     fi
 
-    ADDITIONAL_CONTEXT="[CI 失敗を検知しました]\nCI ステータス: ${_failure_conclusion}\nトリガーコマンド: ${BASH_CMD}\n\n推奨アクション: /breezing または ci-cd-fixer エージェントを spawn して CI 障害を自動修復してください。\n  例: ci-cd-fixer に「CI が失敗しました。ログを確認して修正してください。」と依頼"
+    ADDITIONAL_CONTEXT="[检测到 CI 失败]\nCI 状态: ${_failure_conclusion}\n触发命令: ${BASH_CMD}\n\n建议动作: 通过 /breezing 或启动 ci-cd-fixer 代理来自动修复 CI 故障。\n  例如：让 ci-cd-fixer 处理“CI 失败了，请检查日志并修复。”"
   fi
 fi
 
-# === レスポンス ===
+# === 响应 ===
 if [ -n "${ADDITIONAL_CONTEXT}" ]; then
   if command -v jq >/dev/null 2>&1; then
     jq -nc \

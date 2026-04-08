@@ -1,16 +1,16 @@
 /**
- * lifecycle.ts — セッションライフサイクル管理
+ * lifecycle.ts — 会话生命周期管理
  *
- * 旧セッション系スキル（session / session-init / session-control /
- * session-state / session-memory）のロジックを吸収。
- * セッション開始・終了・状態遷移を一元管理する。
+ * 吸收旧会话系技能（session / session-init / session-control /
+ * session-state / session-memory）的逻辑。
+ * 统一管理会话开始、结束和状态流转。
  */
 // ============================================================
-// セッション開始（session-init 相当）
+// 会话开始（相当于 session-init）
 // ============================================================
 /**
- * セッション開始処理。
- * 環境チェック・タスク状況把握・引き継ぎ確認を行う。
+ * 会话开始处理。
+ * 负责环境检查、任务状态掌握和交接确认。
  */
 export function initSession(opts) {
     const initialState = {
@@ -28,9 +28,9 @@ export function initSession(opts) {
     };
 }
 // ============================================================
-// セッション状態遷移（session-state / session-control 相当）
+// 会话状态流转（相当于 session-state / session-control）
 // ============================================================
-/** 許可された状態遷移マップ */
+/** 允许的状态流转映射 */
 const VALID_TRANSITIONS = {
     active: ["paused", "completed", "failed"],
     paused: ["active", "completed", "failed"],
@@ -38,8 +38,8 @@ const VALID_TRANSITIONS = {
     failed: [],
 };
 /**
- * セッションフェーズを遷移させる。
- * 不正な遷移の場合は Error をスロー。
+ * 切换会话阶段。
+ * 如果是非法流转，则抛出 Error。
  */
 export function transitionSession(ctx, next) {
     const allowed = VALID_TRANSITIONS[ctx.phase];
@@ -49,8 +49,8 @@ export function transitionSession(ctx, next) {
     return { ...ctx, phase: next };
 }
 /**
- * セッション終了処理。
- * 完了・失敗いずれの場合も呼び出す。
+ * 会话结束处理。
+ * 无论成功还是失败都应调用。
  */
 export function finalizeSession(ctx, signals = []) {
     const duration = Date.now() - ctx.startedAt.getTime();
@@ -62,11 +62,11 @@ export function finalizeSession(ctx, signals = []) {
     };
 }
 // ============================================================
-// セッションフォーク（session-control の --fork 相当）
+// 会话 fork（相当于 session-control 的 --fork）
 // ============================================================
 /**
- * 現在のセッションコンテキストをフォークする。
- * 新しいセッション ID を割り当てた独立したコピーを返す。
+ * fork 当前会话上下文。
+ * 返回一个分配了新 session ID 的独立副本。
  */
 export function forkSession(parent, newSessionId) {
     const forkedState = {
@@ -83,8 +83,8 @@ export function forkSession(parent, newSessionId) {
     };
 }
 /**
- * 過去セッションを再開する。
- * lastPhase が completed / failed の場合は新規セッションとして扱う。
+ * 恢复过去的会话。
+ * 如果 lastPhase 是 completed / failed，则作为新会话处理。
  */
 export function resumeSession(info) {
     const isResumable = info.lastPhase === "active" || info.lastPhase === "paused";

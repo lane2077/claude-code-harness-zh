@@ -1,10 +1,10 @@
 #!/bin/bash
-# Harness Status Line — Claude Code /statusline 用スクリプト
-# コンテキスト使用率・コスト・git ブランチ・Harness バージョンを常時表示
+# Harness Status Line — 用于 Claude Code /statusline 的脚本
+# 持续显示上下文占用率、成本、git 分支和 Harness 版本
 #
 # 設定方法:
-#   /statusline (プロンプトで "use scripts/statusline-harness.sh" と指示)
-#   または settings.json に手動追加:
+#   /statusline（在提示词中写 "use scripts/statusline-harness.sh"）
+#   或手动加入 settings.json:
 #   { "statusLine": { "type": "command", "command": "path/to/statusline-harness.sh" } }
 
 set -euo pipefail

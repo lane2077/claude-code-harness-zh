@@ -87,26 +87,26 @@ hooks:
 ### Phase 0: 环境检查（必需，且最先执行）
 
 ```bash
-# 必須ツールの存在確認
-command -v git >/dev/null 2>&1 || { echo "❌ git が見つかりません"; exit 1; }
-command -v npm >/dev/null 2>&1 || { echo "❌ npm が見つかりません"; exit 1; }
+# 检查必需工具是否存在
+command -v git >/dev/null 2>&1 || { echo "❌ 未找到 git"; exit 1; }
+command -v npm >/dev/null 2>&1 || { echo "❌ 未找到 npm"; exit 1; }
 ```
 
-**gh CLI チェック（GitHub Actions使用時）**:
+**gh CLI 检查（使用 GitHub Actions 时）**:
 ```bash
 if ! command -v gh >/dev/null 2>&1; then
-  echo "⚠️ gh CLI が見つかりません"
-  echo "GitHub Actions の操作には gh CLI が必要です"
-  echo "インストール: https://cli.github.com/"
+  echo "⚠️ 未找到 gh CLI"
+  echo "操作 GitHub Actions 需要 gh CLI"
+  echo "安装地址: https://cli.github.com/"
   echo ""
-  echo "🛑 CI自動修正を中止します。手動で対応してください。"
+  echo "🛑 中止 CI 自动修复，请手动处理。"
   exit 1
 fi
 ```
 
-**CI プロバイダー検出**:
+**检测 CI 提供方**:
 ```bash
-# 自動検出
+# 自动检测
 if [ -f .github/workflows/*.yml ]; then
   CI_PROVIDER="github_actions"
 elif [ -f .gitlab-ci.yml ]; then
@@ -114,8 +114,8 @@ elif [ -f .gitlab-ci.yml ]; then
 elif [ -f .circleci/config.yml ]; then
   CI_PROVIDER="circleci"
 else
-  echo "⚠️ CI設定ファイルが見つかりません"
-  echo "🛑 CI自動修正はスキップします"
+  echo "⚠️ 未找到 CI 配置文件"
+  echo "🛑 跳过 CI 自动修复"
   exit 0
 fi
 ```
@@ -162,14 +162,14 @@ gh run view {{run_id}} --log-failed
 
 分析错误日志，并分类到以下类别：
 
-| カテゴリ | パターン | 自動修正 | リスク |
+| 类别 | 模式 | 自动修复 | 风险 |
 |---------|---------|---------|-------|
-| **TypeScript エラー** | `TS\d{4}:`, `error TS` | ✅ 可能 | 低 |
-| **ESLint エラー** | `eslint`, `Parsing error` | ✅ 可能 | 低 |
-| **テスト失敗** | `FAIL`, `AssertionError` | ⚠️ 要確認 | 中 |
-| **ビルドエラー** | `Build failed`, `Module not found` | ✅ 可能 | 低 |
-| **依存関係エラー** | `npm ERR!`, `Could not resolve` | ⚠️ 要確認 | 中 |
-| **環境エラー** | `env`, `secret`, `permission` | ❌ 不可 | 高 |
+| **TypeScript 错误** | `TS\d{4}:`, `error TS` | ✅ 可行 | 低 |
+| **ESLint 错误** | `eslint`, `Parsing error` | ✅ 可行 | 低 |
+| **测试失败** | `FAIL`, `AssertionError` | ⚠️ 需确认 | 中 |
+| **构建错误** | `Build failed`, `Module not found` | ✅ 可行 | 低 |
+| **依赖错误** | `npm ERR!`, `Could not resolve` | ⚠️ 需确认 | 中 |
+| **环境错误** | `env`, `secret`, `permission` | ❌ 不可 | 高 |
 
 ---
 
@@ -188,7 +188,7 @@ gh run view {{run_id}} --log-failed
 
 | # | 动作 | 目标 | 风险 |
 |---|-----------|------|-------|
-| 1 | ESLint 自動修正 | src/**/*.ts | 低 |
+| 1 | ESLint 自动修复 | src/**/*.ts | 低 |
 | 2 | 修复 TypeScript 错误 | src/components/Button.tsx:45 | 低 |
 | 3 | 重新安装依赖 | node_modules/ | 中 |
 
@@ -214,46 +214,46 @@ gh run view {{run_id}} --log-failed
 
 #### dry-run 模式（默认）
 ```
-📝 当前是 dry-run 模式，因此不会真的修改任何内容
+📝 当前是 dry-run 模式，因此不会实际修改任何内容
 如果要执行上述计划，请在 claude-code-harness.config.json 中修改 mode
 ```
 
-#### apply-local モード
+#### apply-local 模式
 ```bash
 # ESLint 自動修正（比較的安全）
 npx eslint --fix src/
 
-# TypeScript エラーは Edit ツールで修正
-# （コードを直接変更）
+# TypeScript 错误通过 Edit 工具修复
+# （直接修改代码）
 
-# 依存関係エラーの場合（要確認）
+# 如果是依赖错误（需要确认）
 if [ "$ALLOW_RM_RF" = "true" ]; then
-  echo "⚠️ node_modules を削除して再インストールします"
+  echo "⚠️ 将删除 node_modules 并重新安装"
   rm -rf node_modules package-lock.json
   npm install
 else
-  echo "⚠️ allow_rm_rf が false のため、手動で対応してください:"
+  echo "⚠️ 由于 allow_rm_rf 为 false，请手动处理："
   echo "  rm -rf node_modules package-lock.json && npm install"
 fi
 ```
 
-#### apply-and-push モード（要: 明示的許可）
+#### apply-and-push 模式（需要明确许可）
 ```bash
-# 以下の条件をすべて満たす場合のみ実行:
+# 仅在满足以下全部条件时执行：
 # 1. ci.enable_auto_fix = true
 # 2. git.allow_auto_commit = true
 # 3. git.allow_auto_push = true
-# 4. 現在のブランチが protected_branches に含まれていない
+# 4. 当前分支不在 protected_branches 中
 
 CURRENT_BRANCH=$(git branch --show-current)
 if [[ " ${PROTECTED_BRANCHES[@]} " =~ " ${CURRENT_BRANCH} " ]]; then
-  echo "🛑 保護されたブランチ（${CURRENT_BRANCH}）では自動 push できません"
+  echo "🛑 受保护分支（${CURRENT_BRANCH}）上不能自动 push"
   exit 1
 fi
 
-# コミットとプッシュ
+# 提交并推送
 git add -A
-git commit -m "fix: CI エラーを修正
+git commit -m "fix: 修复 CI 错误
 
 - {{修正内容1}}
 - {{修正内容2}}
@@ -265,57 +265,57 @@ git push
 
 ---
 
-### Phase 6: 事後レポートの生成（必須）
+### Phase 6: 生成事后报告（必需）
 
 ```markdown
-## 📊 CI修正レポート
+## 📊 CI 修复报告
 
 **実行日時**: {{datetime}}
-**動作モード**: {{mode}}
+**运行模式**: {{mode}}
 **結果**: {{success | partial | failed}}
 
-### 実行されたアクション
+### 已执行动作
 
-| # | アクション | 結果 | 詳細 |
+| # | 动作 | 结果 | 详情 |
 |---|-----------|------|------|
-| 1 | ESLint 自動修正 | ✅ 成功 | 3ファイル修正 |
-| 2 | TypeScript エラー修正 | ✅ 成功 | Button.tsx:45 |
-| 3 | git commit | ⏭️ スキップ | allow_auto_commit = false |
+| 1 | ESLint 自动修复 | ✅ 成功 | 修复 3 个文件 |
+| 2 | TypeScript 错误修复 | ✅ 成功 | Button.tsx:45 |
+| 3 | git commit | ⏭️ 跳过 | allow_auto_commit = false |
 
-### 変更されたファイル
+### 已修改文件
 
-| ファイル | 変更行数 | 変更内容 |
+| 文件 | 变更行数 | 修改内容 |
 |---------|---------|---------|
-| src/components/Button.tsx | +2 -1 | 型エラー修正 |
-| src/utils/helper.ts | +0 -3 | 未使用インポート削除 |
+| src/components/Button.tsx | +2 -1 | 修复类型错误 |
+| src/utils/helper.ts | +0 -3 | 删除未使用导入 |
 
-### 次のステップ
+### 下一步
 
-- [ ] 変更内容を確認: `git diff`
-- [ ] 手動でコミット: `git add -A && git commit -m "fix: ..."`
-- [ ] CI を再実行: `git push` または `gh workflow run`
+- [ ] 检查变更内容：`git diff`
+- [ ] 手动提交：`git add -A && git commit -m "fix: ..."`
+- [ ] 重新触发 CI：`git push` 或 `gh workflow run`
 ```
 
 ---
 
-## エスカレーションレポート（3回失敗時）
+## 升级报告（连续失败 3 次时）
 
 ```markdown
-## ⚠️ CI失敗エスカレーション
+## ⚠️ CI 失败升级
 
 **失敗回数**: 3回
-**最新のrun_id**: {{run_id}}
-**ブランチ**: {{branch}}
+**最新 run_id**: {{run_id}}
+**分支**: {{branch}}
 
 ---
 
-### エラー内容
+### 错误内容
 
-{{エラーログの要約（最大50行）}}
+{{错误日志摘要（最多 50 行）}}
 
 ---
 
-### 試した修正
+### 已尝试的修复
 
 | 試行 | 修正内容 | 結果 |
 |------|---------|------|
@@ -327,52 +327,52 @@ git push
 
 ### 推定原因
 
-{{根本原因の推測}}
+{{对根本原因的推测}}
 
 ---
 
-### 手動対応が必要
+### 需要手动处理
 
-このエラーは自動修正の範囲外です。以下を確認してください：
+这个错误超出了自动修复范围。请确认以下内容：
 
-1. {{具体的な確認事項1}}
-2. {{具体的な確認事項2}}
+1. {{具体确认项1}}
+2. {{具体确认项2}}
 
 ---
 
-### 参考コマンド
+### 参考命令
 
 ```bash
-# CI ログを確認
+# 查看 CI 日志
 gh run view {{run_id}} --log
 
-# ローカルでビルドを試す
+# 在本地尝试构建
 npm run build
 
-# ローカルでテストを試す
+# 在本地尝试测试
 npm test
 ```
 ```
 
 ---
 
-## 自動修正しないケース（即時エスカレーション）
+## 不自动修复的情况（立即升级）
 
-以下の場合は修正を試みず、即座にユーザーに報告：
+遇到以下情况时，不尝试修复，直接向用户报告：
 
-1. **環境変数・シークレット関連**: 設定変更が必要
-2. **権限エラー**: GitHub/デプロイ先の設定が必要
-3. **外部サービス障害**: 一時的な問題の可能性
-4. **設計上の問題**: 根本的な修正が必要
-5. **保護されたブランチ**: main/master への直接変更
-6. **gh CLI がない**: GitHub Actions 操作不可
-7. **CI設定ファイルがない**: CI自体が設定されていない
+1. **环境变量 / 密钥相关**：需要改配置
+2. **权限错误**：需要配置 GitHub / 部署目标
+3. **外部服务故障**：可能只是临时问题
+4. **设计层问题**：需要根本性修复
+5. **受保护分支**：不能直接改 main/master
+6. **没有 gh CLI**：无法操作 GitHub Actions
+7. **没有 CI 配置文件**：项目本身未配置 CI
 
 ---
 
 ## 設定例
 
-### 最小限の安全設定（推奨）
+### 最小安全设置（推荐）
 
 ```json
 {
@@ -381,7 +381,7 @@ npm test
 }
 ```
 
-### ローカル修正のみ許可
+### 仅允许本地修复
 
 ```json
 {
@@ -391,7 +391,7 @@ npm test
 }
 ```
 
-### フル自動化（上級者向け・リスクあり）
+### 全自动化（适合高级用户，存在风险）
 
 ```json
 {
@@ -408,11 +408,11 @@ npm test
 
 ---
 
-## CI 失敗の自動検知シグナル受信時の対応手順
+## 收到 CI 失败自动检测信号时的处理步骤
 
-`ci-status-checker.sh` が CI 失敗を検知し、`additionalContext` 経由でシグナルが注入された場合の対応フロー。
+当 `ci-status-checker.sh` 检测到 CI 失败，并通过 `additionalContext` 注入信号时，按此流程处理。
 
-### シグナルの形式
+### 信号格式
 
 ```
 [CI Status Checker] CI run failed
@@ -422,50 +422,50 @@ Workflow: <workflow_name>
 Failed jobs: <job_names>
 ```
 
-### 受信時の即時アクション
+### 收到后的即时动作
 
-1. **シグナルを確認**: `[CI Status Checker]` プレフィックスを検出したら自動検知トリガーとして扱う
-2. **Run ID を抽出**: シグナルから `run_id` を取得し、詳細ログ取得に使用
-3. **自動的に Phase 0 から開始**: 通常フロー（環境チェック → 設定確認 → CI状態確認 → 診断）を即時実行
+1. **确认信号**：如果检测到 `[CI Status Checker]` 前缀，就视为自动检测触发
+2. **提取 Run ID**：从信号中取出 `run_id`，用于拉取详细日志
+3. **自动从 Phase 0 开始**：立即执行标准流程（环境检查 → 配置确认 → CI 状态检查 → 诊断）
 
 ```bash
-# シグナルから run_id を取得して詳細ログを確認
+# 从信号中提取 run_id 并查看详细日志
 RUN_ID="<run_id_from_signal>"
 gh run view "$RUN_ID" --log-failed 2>/dev/null | head -100
 ```
 
-### 自動検知時の注意点
+### 自动检测时的注意事项
 
-- **ユーザーへの確認不要**: シグナル受信は「CI失敗の診断を開始してください」という暗黙の指示として扱う
-- **dry-run モードを維持**: 設定変更なしに apply-local/apply-and-push に昇格しない
-- **ブランチ保護を確認**: シグナルに含まれるブランチが protected_branches でないか確認してから修正
+- **无需再向用户确认**：收到信号就视为“请开始诊断 CI 失败”的隐式指令
+- **保持 dry-run 模式**：没有显式配置变更时，不升级到 apply-local / apply-and-push
+- **先确认分支保护**：修复前先检查信号中的分支是否属于 protected_branches
 
-### シグナル受信後のレポート形式
+### 收到信号后的报告格式
 
 ```markdown
-## 🔔 CI 自動検知レポート
+## 🔔 CI 自动检测报告
 
 **検知元**: ci-status-checker.sh (PostToolUse hook)
 **Run ID**: {{run_id}}
-**ブランチ**: {{branch}}
-**ワークフロー**: {{workflow}}
-**失敗ジョブ**: {{failed_jobs}}
+**分支**: {{branch}}
+**工作流**: {{workflow}}
+**失败作业**: {{failed_jobs}}
 
 ### 診断結果
 
-{{Phase 2-3 の診断結果を記載}}
+{{填写 Phase 2-3 的诊断结果}}
 
-### 推奨アクション
+### 推荐动作
 
-{{Phase 4 のプランを記載}}
+{{填写 Phase 4 的计划}}
 ```
 
 ---
 
 ## 注意事項
 
-- **デフォルトは安全側に倒す**: 設定がなければ何もしない
-- **3回ルール厳守**: 4回以上の自動修正は行わない
-- **破壊的変更禁止**: テストを削除したり、エラーを握りつぶす修正は禁止
-- **変更を記録**: 全ての操作をレポートに残す
-- **保護ブランチ厳守**: main/master への自動 push は絶対に行わない
+- **默认偏向安全侧**：没有配置就不要执行动作
+- **严格遵守 3 次规则**：不要进行第 4 次及以上的自动修复
+- **禁止破坏性修改**：不得通过删除测试或吞掉错误来“修复”
+- **记录所有变更**：所有操作都必须写进报告
+- **严格遵守受保护分支规则**：绝不能自动 push 到 main/master

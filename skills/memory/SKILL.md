@@ -15,9 +15,9 @@ context: fork
 
 ## 功能详情
 
-| 機能 | 詳細 |
+| 功能 | 详情 |
 |------|------|
-| **SSOT初期化** | See [references/ssot-initialization.md](${CLAUDE_SKILL_DIR}/references/ssot-initialization.md) |
+| **SSOT 初始化** | See [references/ssot-initialization.md](${CLAUDE_SKILL_DIR}/references/ssot-initialization.md) |
 | **Plans.md 合并** | See [references/plans-merging.md](${CLAUDE_SKILL_DIR}/references/plans-merging.md) |
 | **迁移处理** | See [references/workflow-migration.md](${CLAUDE_SKILL_DIR}/references/workflow-migration.md) |
 | **项目规格同步** | See [references/sync-project-specs.md](${CLAUDE_SKILL_DIR}/references/sync-project-specs.md) |
@@ -37,7 +37,7 @@ Harness 的 SSOT 记忆（Layer 2）会与 Claude Code 的自动记忆（Layer 1
 自动记忆负责隐式记录通用学习结果，SSOT 则显式管理项目特有的决策。
 如果 Layer 1 中的经验对整个项目都重要，请通过 `/memory ssot` 将其提升到 Layer 2。
 
-详情: [D22: 3 层记忆架构](../../.claude/memory/decisions.md#d22-3層メモリアーキテクチャ)
+详情: [D22: 3 层记忆架构](../../.claude/memory/decisions.md#d22-3层记忆架构)
 
 ## 执行步骤
 

@@ -36,12 +36,12 @@ WARNING: CLAUDE_CODE_SIMPLE mode detected (CC v2.1.50+)
 MSG
   elif [ "$lang" = "ja" ]; then
     cat <<'MSG'
-警告: CLAUDE_CODE_SIMPLE モードが検出されました (CC v2.1.50+)
-- スキル無効: /work, /breezing, /plan-with-agent, /harness-review は使用不可
-- エージェント無効: task-worker, code-reviewer, 並列実行は使用不可
-- メモリ無効: プロジェクトメモリ・セッション間学習は使用不可
-- フック有効: 安全ガード・セッション管理は引き続き動作
-→ 詳細は docs/SIMPLE_MODE_COMPATIBILITY.md を参照
+警告：检测到 CLAUDE_CODE_SIMPLE 模式 (CC v2.1.50+)
+- 技能无效：/work、/breezing、/plan-with-agent、/harness-review 不可用
+- Agent 无效：task-worker、code-reviewer、并行执行不可用
+- Memory 无效：项目记忆与跨会话学习不可用
+- Hook 仍有效：安全防护与会话管理会继续运行
+→ 详情请查看 docs/SIMPLE_MODE_COMPATIBILITY.md
 MSG
   else
     cat <<'MSG'

@@ -1,57 +1,57 @@
 ---
 name: health-check
-description: "環境診断（依存/設定/利用可能機能の確認）。環境が正しくセットアップされているか確認したい場合に使用します。"
+description: "环境诊断（依赖、配置、可用功能检查）。当你想确认环境是否已经正确配置时使用。"
 allowed-tools: ["Read", "Bash"]
 ---
 
 # Health Check Skill
 
-プラグインを使用する前に、環境が正しくセットアップされているかを診断するスキル。
+这是一个在使用插件前，用来诊断环境是否已经正确配置的技能。
 
 ---
 
-## トリガーフレーズ
+## 触发短语
 
-- 「この環境で動くかチェックして」
-- 「何が足りない？」
-- 「環境を診断して」
-- 「使える機能を教えて」
+- “帮我检查这个环境能不能跑”
+- “还缺什么？”
+- “帮我诊断一下环境”
+- “告诉我现在能用哪些功能”
 
 ---
 
-## チェック項目
+## 检查项
 
-### 必須ツール
+### 必需工具
 - Git
-- Node.js / npm（該当する場合）
-- GitHub CLI（オプション）
+- Node.js / npm（如适用）
+- GitHub CLI（可选）
 
-### 設定ファイル
-- `claude-code-harness.config.json` の存在と妥当性
-- `.claude/settings.json` の存在
+### 配置文件
+- `claude-code-harness.config.json` 是否存在且有效
+- `.claude/settings.json` 是否存在
 
-### ワークフローファイル
-- `Plans.md` の存在
-- `AGENTS.md` の存在
-- `CLAUDE.md` の存在
+### 工作流文件
+- `Plans.md` 是否存在
+- `AGENTS.md` 是否存在
+- `CLAUDE.md` 是否存在
 
 ---
 
-## 出力形式
+## 输出格式
 
 ```
-## 環境診断レポート
+## 环境诊断报告
 
-### 必須ツール
+### 必需工具
 ✅ git (2.40.0)
 ✅ node (v20.10.0)
-⚠️ gh (未インストール - CI自動修正に必要)
+⚠️ gh（未安装 - CI 自动修复需要）
 
-### 設定ファイル
+### 配置文件
 ✅ claude-code-harness.config.json
 ✅ .claude/settings.json
 
-### 利用可能な機能
+### 可用功能
 ✅ /work, /plan-with-agent, /sync-status
-⚠️ CI自動修正 (gh が必要)
+⚠️ CI 自动修复（需要 gh）
 ```

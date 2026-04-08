@@ -1,9 +1,9 @@
 /**
  * core/src/types.ts
- * Harness v3 共通型定義
+ * Harness v3 共享类型定义
  *
- * Claude Code Hooks の stdin/stdout JSON スキーマと
- * ガードレールエンジンの内部型を定義する。
+ * 定义 Claude Code Hooks 使用的 stdin/stdout JSON schema，
+ * 以及 guardrail 引擎内部使用的类型。
  */
 export {};
 //# sourceMappingURL=types.js.map
